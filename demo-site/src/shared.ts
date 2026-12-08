@@ -1,14 +1,18 @@
 import Play from 'reicon/icons/Play';
 
-const MEDIA_BASE = import.meta.env.DEV
+const VIDEO_URL = import.meta.env.DEV
+  ? '/local-media/try/mp4/View_From_A_Blue_Moon_Trailer-1080p.mp4'
+  : 'https://cdn.plyr.io/static/demo/View_From_A_Blue_Moon_Trailer-1080p.mp4';
+
+const AUDIO_BASE = import.meta.env.DEV
   ? '/local-media/try/mp4'
   : 'https://cdn.cristianobleve.com/video/try/mp4';
 
 export const LOCAL_MEDIA = {
-  trailer: `${MEDIA_BASE}/View_From_A_Blue_Moon_Trailer-1080p.mp4`,
-  ambient: `${MEDIA_BASE}/View_From_A_Blue_Moon_Trailer-1080p.mp4`,
-  audioOdyssey: `${MEDIA_BASE}/The Odyssey (Trailer Music).mp3`,
-  audioSample: `${MEDIA_BASE}/sample.mp3`,
+  trailer: VIDEO_URL,
+  ambient: VIDEO_URL,
+  audioOdyssey: `${AUDIO_BASE}/The Odyssey (Trailer Music).mp3`,
+  audioSample: `${AUDIO_BASE}/sample.mp3`,
   hlsMux: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
   youtubeDemo: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
   vimeoDemo: 'https://vimeo.com/76979871',
