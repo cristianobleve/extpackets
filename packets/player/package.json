@@ -1,6 +1,6 @@
 {
   "name": "@cristianobleve/player",
-  "version": "1.0.15",
+  "version": "1.0.16",
   "description": "Ultra-modular HTML5, HLS & DASH Video Player with EME/DRM, Glassmorphism UI, Themes, and Plugin support",
   "type": "module",
   "main": "./dist/ext-player.cjs",
