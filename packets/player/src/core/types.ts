@@ -2,17 +2,39 @@
  * ExtPlayer Core Types & Interfaces
  */
 
+export type DRMRobustness =
+  | 'SW_SECURE_CRYPTO'
+  | 'SW_SECURE_DECODE'
+  | 'HW_SECURE_CRYPTO'
+  | 'HW_SECURE_DECODE'
+  | 'HW_SECURE_ALL';
+
 export interface DRMKeySystemConfig {
   licenseUrl: string;
   certificateUrl?: string;
   headers?: Record<string, string>;
   withCredentials?: boolean;
+  robustness?: DRMRobustness;
+  audioRobustness?: DRMRobustness;
 }
 
 export interface DRMOptions {
   widevine?: DRMKeySystemConfig;
   fairplay?: DRMKeySystemConfig;
   playready?: DRMKeySystemConfig;
+  /** Remote W3C ClearKey license server endpoint (supports JWT headers & onLicenseRequest) */
+  clearKeyServer?: DRMKeySystemConfig;
+  /** ClearKey map of keyIdHex -> keyHex (32-char hex strings) for local/testing EME */
+  clearKey?: Record<string, string>;
+  /** Optional bearer/JWT token automatically injected into license requests */
+  token?: string;
+  /** Header name used when injecting token (default: 'Authorization' with 'Bearer ' prefix) */
+  tokenHeader?: string;
+  /** Async hook invoked before each DRM license request to attach dynamic headers */
+  onLicenseRequest?: (
+    system: 'widevine' | 'fairplay' | 'playready' | 'clearkey',
+    info: { uri: string; method: string }
+  ) => Promise<Record<string, string> | void> | Record<string, string> | void;
 }
 
 export interface QualityLevel {
@@ -121,10 +143,23 @@ export type PlayerEventMap = {
   'qualitieschange': { qualities: QualityLevel[] };
   'autoplaypolicy': { status: 'success' | 'fallback_muted' | 'blocked'; muted: boolean };
   'postergenerated': { posterUrl: string };
-  'drmstatus': { status: 'requesting' | 'authorized' | 'failed'; error?: Error };
+  'drmstatus': {
+    status: 'requesting' | 'authorized' | 'failed' | 'unsupported';
+    system?: string;
+    code?: string;
+    message?: string;
+    error?: Error;
+  };
   'error': { error: Error | MediaError };
   'destroy': void;
 };
+
+export type PlaybackEngineKind = 'native' | 'hls' | 'shaka';
+
+export interface PlaybackEngineHandler {
+  load(src: string, options?: Partial<ExtPlayerOptions>): void;
+  destroy(): void;
+}
 
 export interface ExtPlayerInstance {
   readonly videoElement: HTMLVideoElement;
@@ -157,6 +192,7 @@ export interface ExtPlayerInstance {
   isCastAvailable(): boolean;
   loadSource(src: string, options?: Partial<ExtPlayerOptions>): void;
   handleAutoplay(): Promise<void>;
+  registerEngine(kind: PlaybackEngineKind, handler: PlaybackEngineHandler): void;
 
   on<K extends keyof PlayerEventMap>(event: K, handler: (payload: PlayerEventMap[K]) => void): void;
   off<K extends keyof PlayerEventMap>(event: K, handler: (payload: PlayerEventMap[K]) => void): void;

@@ -1,4 +1,5 @@
 import { resolveCloudMediaUrl } from '../utils/cloud';
+import { PlaybackEngineKind } from './types';
 
 export type SupportedMediaType =
   | 'hls'
@@ -18,8 +19,10 @@ export interface ResolvedMediaSource {
   mediaType: SupportedMediaType;
   mimeType: string;
   isHLS: boolean;
+  isDASH: boolean;
   isAudio: boolean;
   canPlayNatively: boolean;
+  engine: PlaybackEngineKind;
 }
 
 const MIME_BY_EXT: Record<string, { type: SupportedMediaType; mime: string; isAudio?: boolean }> = {
@@ -48,9 +51,9 @@ const MIME_BY_EXT: Record<string, { type: SupportedMediaType; mime: string; isAu
 export class SmartMediaEngine {
   /**
    * Inspects, normalizes and classifies any media URL
-   * (.mp4, .webm, .ogv, .mov, .mkv, .m4v, .m3u8, .mp3, .wav, .ogg, .flac, cloud links, blob/data URIs).
+   * (.mp4, .webm, .ogv, .mov, .mkv, .m4v, .m3u8, .mpd, .mp3, .wav, .ogg, .flac, cloud links, blob/data URIs).
    */
-  public static analyzeSourceSync(url: string): ResolvedMediaSource {
+  public static analyzeSourceSync(url: string, hasDrm = false): ResolvedMediaSource {
     const cloudResolved = resolveCloudMediaUrl(url);
     const trimmed = cloudResolved.trim();
     const lower = trimmed.toLowerCase();
@@ -63,8 +66,10 @@ export class SmartMediaEngine {
         mediaType: isAudioData ? 'audio' : 'blob',
         mimeType: isAudioData ? 'audio/*' : 'video/*',
         isHLS: false,
+        isDASH: false,
         isAudio: isAudioData,
         canPlayNatively: true,
+        engine: 'native',
       };
     }
 
@@ -77,21 +82,41 @@ export class SmartMediaEngine {
         mediaType: 'hls',
         mimeType: 'application/vnd.apple.mpegurl',
         isHLS: true,
+        isDASH: false,
         isAudio: false,
         canPlayNatively: this.checkCanPlay('application/vnd.apple.mpegurl'),
+        engine: hasDrm ? 'shaka' : 'hls',
+      };
+    }
+
+    if (pathOnly.endsWith('.mpd') || lower.includes('.mpd')) {
+      return {
+        originalUrl: url,
+        resolvedUrl: trimmed,
+        mediaType: 'dash',
+        mimeType: 'application/dash+xml',
+        isHLS: false,
+        isDASH: true,
+        isAudio: false,
+        canPlayNatively: false,
+        engine: 'shaka',
       };
     }
 
     for (const [ext, info] of Object.entries(MIME_BY_EXT)) {
       if (pathOnly.endsWith(ext)) {
+        const isHLS = info.type === 'hls';
+        const isDASH = info.type === 'dash';
         return {
           originalUrl: url,
           resolvedUrl: trimmed,
           mediaType: info.type,
           mimeType: info.mime,
-          isHLS: info.type === 'hls',
+          isHLS,
+          isDASH,
           isAudio: Boolean(info.isAudio),
           canPlayNatively: this.checkCanPlay(info.mime),
+          engine: isDASH || (isHLS && hasDrm) ? 'shaka' : isHLS ? 'hls' : 'native',
         };
       }
     }
@@ -102,13 +127,15 @@ export class SmartMediaEngine {
       mediaType: 'mp4',
       mimeType: 'video/mp4',
       isHLS: false,
+      isDASH: false,
       isAudio: false,
       canPlayNatively: true,
+      engine: 'native',
     };
   }
 
-  public static async analyzeSource(url: string): Promise<ResolvedMediaSource> {
-    return this.analyzeSourceSync(url);
+  public static async analyzeSource(url: string, hasDrm = false): Promise<ResolvedMediaSource> {
+    return this.analyzeSourceSync(url, hasDrm);
   }
 
   private static checkCanPlay(mime: string): boolean {

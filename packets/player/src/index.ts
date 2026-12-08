@@ -145,4 +145,6 @@ export * from './i18n/i18nRegistry';
 export * from './plugins/youtube/YouTubePlugin';
 export * from './plugins/vimeo/VimeoPlugin';
 export * from './plugins/provider/VideoProviderPlugin';
+export * from './plugins/drm/DRMPlugin';
+export * from './plugins/shaka/ShakaPlugin';
 export * from './core/SmartMediaEngine';

@@ -1,10 +1,12 @@
 import { generateAutoPoster, getProviderAutoPoster } from '../utils/poster';
 import { EventEmitter } from './EventEmitter';
 import { PluginManager } from './PluginManager';
-import { ExtPlayerInstance, ExtPlayerOptions, ExtPlayerPlugin, PlayerEventMap, QualityLevel } from './types';
+import { ExtPlayerInstance, ExtPlayerOptions, ExtPlayerPlugin, PlaybackEngineHandler, PlaybackEngineKind, PlayerEventMap, QualityLevel } from './types';
 import { getElement } from '../utils/dom';
 import { UIPlugin } from '../plugins/ui/UIPlugin';
 import { HLSPlugin } from '../plugins/hls/HLSPlugin';
+import { ShakaPlugin } from '../plugins/shaka/ShakaPlugin';
+import { DRMPlugin } from '../plugins/drm/DRMPlugin';
 import { YouTubePlugin } from '../plugins/youtube/YouTubePlugin';
 import { VimeoPlugin } from '../plugins/vimeo/VimeoPlugin';
 import { VideoProviderPlugin } from '../plugins/provider/VideoProviderPlugin';
@@ -20,6 +22,8 @@ export class PlayerCore implements ExtPlayerInstance {
   private eventEmitter: EventEmitter = new EventEmitter();
   private pluginManager: PluginManager;
   private currentQuality?: QualityLevel;
+  private engines = new Map<PlaybackEngineKind, PlaybackEngineHandler>();
+  private activeEngine: PlaybackEngineKind = 'native';
   private destroyed: boolean = false;
   private abortController: AbortController = new AbortController();
 
@@ -41,7 +45,7 @@ export class PlayerCore implements ExtPlayerInstance {
       src: opts.src || '',
       thumbsVttUrl: opts.thumbsVttUrl || '',
       poster: opts.poster || '',
-      autoPoster: opts.autoPoster ?? true,
+      autoPoster: Boolean(opts.drm && Object.keys(opts.drm).length > 0) ? false : (opts.autoPoster ?? true),
       posterTime: opts.posterTime ?? 1.5,
       title: opts.title || '',
       showTitle: opts.showTitle ?? true,
@@ -130,6 +134,8 @@ export class PlayerCore implements ExtPlayerInstance {
     // 4. Initialize Plugin Manager & Default Plugins
     this.pluginManager = new PluginManager(this);
     this.registerPlugin(new HLSPlugin());
+    this.registerPlugin(new ShakaPlugin());
+    this.registerPlugin(new DRMPlugin());
     this.registerPlugin(new VideoProviderPlugin());
     this.registerPlugin(new YouTubePlugin());
     this.registerPlugin(new VimeoPlugin());
@@ -751,10 +757,15 @@ export class PlayerCore implements ExtPlayerInstance {
         this.videoElement.poster = options.poster;
       }
     }
+    const hasDrm = Boolean(this.options.drm && Object.keys(this.options.drm).length > 0);
     this.containerElement.classList.remove('is-error', 'is-buffering', 'is-portrait');
-    const analyzed = SmartMediaEngine.analyzeSourceSync(src);
+    const analyzed = SmartMediaEngine.analyzeSourceSync(src, hasDrm);
     const resolvedSrc = analyzed.resolvedUrl;
     this.options.src = resolvedSrc;
+
+    if (this.activeEngine !== 'native') {
+      this.engines.get(this.activeEngine)?.destroy();
+    }
 
     const isAudio = this.options.preset === 'audio' || analyzed.isAudio || this.isAudioOnlySource(resolvedSrc);
     this.containerElement.classList.toggle('preset-audio', isAudio);
@@ -771,8 +782,16 @@ export class PlayerCore implements ExtPlayerInstance {
       (this.videoElement as any).disablePictureInPicture = false;
     }
 
-    this.videoElement.src = resolvedSrc;
-    this.videoElement.load();
+    const targetEngine = analyzed.engine;
+    const engineHandler = targetEngine !== 'native' ? this.engines.get(targetEngine) : undefined;
+    if (engineHandler) {
+      this.activeEngine = targetEngine;
+      engineHandler.load(resolvedSrc, options);
+    } else {
+      this.activeEngine = 'native';
+      this.videoElement.src = resolvedSrc;
+      this.videoElement.load();
+    }
     if (!this.options.poster && this.options.autoPoster) {
       const providerPoster = getProviderAutoPoster(resolvedSrc);
       if (providerPoster) {
@@ -803,6 +822,10 @@ export class PlayerCore implements ExtPlayerInstance {
     this.eventEmitter.emit(event, payload);
   }
 
+  public registerEngine(kind: PlaybackEngineKind, handler: PlaybackEngineHandler): void {
+    this.engines.set(kind, handler);
+  }
+
   // --- Plugin API ---
 
   public registerPlugin(plugin: ExtPlayerPlugin): void {
@@ -815,6 +838,8 @@ export class PlayerCore implements ExtPlayerInstance {
 
     this.abortController.abort();
     this.eventEmitter.emit('destroy');
+    this.engines.forEach((engine) => engine.destroy());
+    this.engines.clear();
     this.pluginManager.destroyAll();
     this.eventEmitter.removeAllListeners();
 

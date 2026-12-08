@@ -1,7 +1,7 @@
 {
   "name": "@cristianobleve/player",
   "version": "1.0.15",
-  "description": "Ultra-modular, modern Glassmorphism HTML5 Video Player with DRM, Themes, and Plugin support",
+  "description": "Ultra-modular HTML5, HLS & DASH Video Player with EME/DRM, Glassmorphism UI, Themes, and Plugin support",
   "type": "module",
   "main": "./dist/ext-player.cjs",
   "module": "./dist/ext-player.js",
@@ -67,5 +67,13 @@
     "hls.js": "^1.6.18",
     "react-icons": "^5.7.0",
     "reicon": "^1.2.6"
+  },
+  "peerDependencies": {
+    "shaka-player": "^4.0.0"
+  },
+  "peerDependenciesMeta": {
+    "shaka-player": {
+      "optional": true
+    }
   }
 }

@@ -236,7 +236,6 @@ export class UIPlugin implements ExtPlayerPlugin {
 
     if (opts.drm && Object.keys(opts.drm).length > 0) {
       this.drmBadge.style.display = 'inline-block';
-      this.drmBadge.classList.add('drm-active');
     }
 
     // Control Array Filtering & Feature Availability Detection
@@ -517,6 +516,19 @@ export class UIPlugin implements ExtPlayerPlugin {
       this.sampleContrast();
     });
     this.player.on('ended', () => this.updatePlayState());
+    this.player.on('drmstatus', ({ status }) => {
+      if (!this.drmBadge) return;
+      this.drmBadge.style.display = 'inline-block';
+      this.drmBadge.classList.remove('drm-active', 'drm-requesting', 'drm-error');
+      if (status === 'authorized') {
+        this.drmBadge.classList.add('drm-active');
+      } else if (status === 'requesting') {
+        this.drmBadge.classList.add('drm-requesting');
+      } else if (status === 'failed' || status === 'unsupported') {
+        this.drmBadge.classList.add('drm-error');
+      }
+    });
+
     this.player.on('ready', () => this.sampleContrast());
     this.player.on('postergenerated', ({ posterUrl }) => {
       this.setPoster(posterUrl);
@@ -927,7 +939,7 @@ export class UIPlugin implements ExtPlayerPlugin {
           <span>Auto</span>
           ${this.activeQuality === 'Auto' ? PLAYER_ICONS.check : ''}
         </div>
-        ${qualities.map(q => {
+        ${qualities.filter(q => String(q.id).toLowerCase() !== 'auto').map(q => {
           const isActive = this.activeQuality === String(q.id) || this.activeQuality === q.label;
           return `
             <div class="v10-submenu-item ${isActive ? 'active' : ''}" data-quality-id="${q.id}">

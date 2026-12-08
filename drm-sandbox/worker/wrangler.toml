@@ -1,0 +1,12 @@
+name = "clavis-drm-sandbox"
+main = "src/index.ts"
+compatibility_date = "2025-02-14"
+workers_dev = false
+
+routes = [
+  { pattern = "clavis-api.cristianobleve.com", custom_domain = true }
+]
+
+[vars]
+ALLOWED_ORIGIN = "https://clavis.cristianobleve.com"
+SUPABASE_URL = "https://bxomepvgfswzzjhnpdsx.supabase.co"

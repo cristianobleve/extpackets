@@ -14,13 +14,16 @@ export default defineConfig({
       formats: ['es', 'cjs', 'umd']
     },
     rollupOptions: {
+      external: ['shaka-player'],
       output: {
         assetFileNames: (assetInfo) => {
           if (assetInfo.name === 'style.css') return 'ext-player.css';
           return assetInfo.name || 'ext-player.[ext]';
         },
         exports: 'named',
-        globals: {}
+        globals: {
+          'shaka-player': 'shaka'
+        }
       }
     },
     sourcemap: true,

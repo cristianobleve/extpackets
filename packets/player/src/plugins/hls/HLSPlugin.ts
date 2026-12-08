@@ -27,20 +27,17 @@ export class HLSPlugin implements ExtPlayerPlugin {
     };
     this.player.on('qualitychange', this.onQualityChangeBound);
 
-    // Listen to loadSource calls to intercept .m3u8 URLs automatically
-    const originalLoadSource = player.loadSource.bind(player);
-
-    player.loadSource = (src: string, options?: any) => {
-      if (src.includes('.m3u8') || options?.isHLS) {
+    this.player.registerEngine('hls', {
+      load: (src: string) => {
         this.loadHLSStream(src);
-      } else {
+      },
+      destroy: () => {
         if (this.hlsInstance) {
           this.hlsInstance.destroy();
           this.hlsInstance = undefined;
         }
-        originalLoadSource(src, options);
-      }
-    };
+      },
+    });
   }
 
   public loadHLSStream(src: string): void {

@@ -63,7 +63,8 @@ export class ThumbnailsPlugin implements ExtPlayerPlugin {
     this.currentSeekSrc = src;
     this.frameCache.clear();
 
-    if (this.isYouTubeUrl(src)) {
+    const hasDrm = Boolean(this.player.options.drm && Object.keys(this.player.options.drm).length > 0);
+    if (hasDrm || this.isYouTubeUrl(src) || src.toLowerCase().includes('.mpd')) {
       this.seekVideo.removeAttribute('src');
       return;
     }

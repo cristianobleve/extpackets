@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clavis - Enterprise DRM Sandbox</title>
+  <meta name="description" content="Invite-only Enterprise DRM Sandbox for @cristianobleve/player featuring self-hosted ClearKey JWK, Widevine JWT Proxy, and live EME telemetry." />
+  <link rel="stylesheet" href="/src/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <div class="brand">
+        <span class="brand-scope">@cristianobleve/</span><span class="brand-name">player</span>
+        <span class="brand-divider"></span>
+        <span class="brand-env">Clavis DRM</span>
+      </div>
+      <div id="session-bar" class="session-bar hidden">
+        <span id="session-company" class="session-company"></span>
+        <span id="session-quota" class="session-quota"></span>
+        <button id="signout-btn" type="button" class="btn-ghost">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- Gate View: Unauthenticated -->
+    <section id="gate-view" class="gate-grid">
+      <div class="gate-main">
+        <h1 class="gate-title">Private DRM testing environment for engineering teams.</h1>
+        <p class="gate-lead">
+          Validate CENC ClearKey JWK licensing, short-lived JWT entitlement, and Widevine proxy enforcement against @cristianobleve/player before moving to production.
+        </p>
+
+        <form id="invite-form" class="invite-box" novalidate>
+          <label for="invite-code" class="field-label">Company Invite Code</label>
+          <div class="invite-row">
+            <input
+              id="invite-code"
+              name="inviteCode"
+              type="text"
+              class="input-control input-mono"
+              placeholder="EXT-XXXX-XXXX"
+              autocomplete="off"
+              required
+            />
+            <button id="verify-btn" type="submit" class="btn-primary">Unlock Sandbox</button>
+          </div>
+          <p id="invite-error" class="field-error" aria-live="polite"></p>
+          <p class="field-hint">Local verification key: <code>EXT-DEMO-2026</code></p>
+        </form>
+      </div>
+
+      <aside class="request-panel">
+        <h2 class="panel-heading">Request Sandbox Access</h2>
+        <p class="panel-copy">
+          Access is granted manually per organization to protect license server quotas.
+        </p>
+
+        <form id="request-form" class="stack-form" novalidate>
+          <div class="field-group">
+            <label for="req-company" class="field-label">Company Name</label>
+            <input id="req-company" name="companyName" type="text" class="input-control" required />
+          </div>
+          <div class="field-group">
+            <label for="req-email" class="field-label">Work Email</label>
+            <input id="req-email" name="email" type="email" class="input-control" required />
+          </div>
+          <div class="field-group">
+            <label for="req-usecase" class="field-label">Use Case</label>
+            <textarea id="req-usecase" name="useCase" rows="3" class="input-control" placeholder="OTT platform, e-learning, corporate streaming"></textarea>
+          </div>
+          <button id="request-submit" type="submit" class="btn-secondary">Submit Access Request</button>
+          <p id="request-feedback" class="field-feedback" aria-live="polite"></p>
+        </form>
+      </aside>
+    </section>
+
+    <!-- Studio Workspace: Authenticated -->
+    <section id="workspace-view" class="workspace-grid hidden" aria-hidden="true">
+      <div class="stage-column">
+        <div class="stage-header">
+          <div>
+            <h1 id="asset-title" class="asset-title">Select an asset</h1>
+            <p id="asset-subtitle" class="asset-subtitle"></p>
+          </div>
+          <div class="stage-controls">
+            <span id="drm-status-pill" class="status-pill">IDLE</span>
+            <button id="tamper-btn" type="button" class="btn-outline">Test Invalid JWT (401)</button>
+          </div>
+        </div>
+
+        <div class="player-frame">
+          <div id="sandbox-player"></div>
+        </div>
+
+        <div class="telemetry-box">
+          <div class="telemetry-header">
+            <span>Entitlement &amp; License Telemetry</span>
+            <button id="clear-log-btn" type="button" class="btn-ghost">Clear</button>
+          </div>
+          <div id="telemetry-log" class="telemetry-log"></div>
+        </div>
+      </div>
+
+      <aside class="sidebar-column">
+        <div class="sidebar-section">
+          <h2 class="sidebar-heading">Available Test Streams</h2>
+          <div id="asset-list" class="asset-list"></div>
+        </div>
+
+        <div class="sidebar-section">
+          <h2 class="sidebar-heading">Active Playback Policy</h2>
+          <dl id="policy-meta" class="policy-meta">
+            <div><dt>Asset</dt><dd id="meta-asset">-</dd></div>
+            <div><dt>DRM Mode</dt><dd id="meta-drm">-</dd></div>
+            <div><dt>Token TTL</dt><dd id="meta-ttl">90s HS256</dd></div>
+            <div><dt>Endpoint</dt><dd id="meta-endpoint">-</dd></div>
+          </dl>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
