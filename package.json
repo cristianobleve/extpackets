@@ -8,9 +8,13 @@
   ],
   "scripts": {
     "dev:player": "npm --prefix packets/player run dev",
+    "dev:pdfvisualizer": "npm --prefix packets/pdfvisualizer run dev",
+    "dev:pdf": "npm --prefix packets/pdfvisualizer run dev",
     "build:player": "npm --prefix packets/player run build",
     "build:transcoder": "npm --prefix packets/transcoder run build",
-    "build": "npm --prefix packets/player run build && npm --prefix packets/transcoder run build"
+    "build:pdfvisualizer": "npm --prefix packets/pdfvisualizer run build",
+    "build:pdf": "npm --prefix packets/pdfvisualizer run build",
+    "build": "npm --prefix packets/player run build && npm --prefix packets/transcoder run build && npm --prefix packets/pdfvisualizer run build"
   },
   "keywords": [],
   "author": "Cristiano Bleve",

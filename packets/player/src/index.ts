@@ -1,112 +1,148 @@
+/**
+ * Video.js v10 Architecture & Component Exports
+ */
+
 import { PlayerCore } from './core/PlayerCore';
-import { ExtPlayerOptions } from './core/types';
-import { UIPlugin } from './plugins/ui/UIPlugin';
-import { ShortcutsPlugin } from './plugins/shortcuts/ShortcutsPlugin';
-import { DRMPlugin } from './plugins/drm/DRMPlugin';
-import { HLSPlugin } from './plugins/hls/HLSPlugin';
-import { VideoProviderPlugin } from './plugins/provider/VideoProviderPlugin';
+import '@fontsource-variable/instrument-sans';
+import './plugins/ui/styles.css';
+import { createPlayer } from './core/createPlayer';
+import { ProviderMixin, ContainerMixin, MediaAttachMixin } from './core/Mixins';
+import { VideoPlayerElement } from './components/VideoPlayerElement';
+import { MediaContainerElement } from './components/MediaContainerElement';
+import { MediaControlsElement } from './components/MediaControlsElement';
+import { MediaPlayButton } from './components/MediaPlayButton';
+import { MediaMuteButton } from './components/MediaMuteButton';
+import { MediaVolumeSlider } from './components/MediaVolumeSlider';
+import { MediaTimeSlider } from './components/MediaTimeSlider';
+import { MediaTimeDisplay } from './components/MediaTimeDisplay';
+import { MediaFullscreenButton } from './components/MediaFullscreenButton';
+import { MediaPipButton } from './components/MediaPipButton';
+import { MediaBufferingIndicator } from './components/MediaBufferingIndicator';
+import { MediaPoster } from './components/MediaPoster';
+import { MediaQualityRadioGroup } from './components/MediaQualityRadioGroup';
+import { MediaCaptionsButton } from './components/MediaCaptionsButton';
+import { MediaThumbnail } from './components/MediaThumbnail';
+import { HlsjsVideoElement } from './media/HlsjsVideoElement';
+import { NativeHlsVideoElement } from './media/NativeHlsVideoElement';
+import { VideoSkinElement } from './skins/VideoSkinElement';
 
-export class ExtPlayer extends PlayerCore {
-  constructor(target: string | HTMLElement, options: Partial<ExtPlayerOptions> = {}) {
-    const fullOptions: ExtPlayerOptions = {
-      target,
-      ...options
-    };
+import {
+  videoFeatures,
+  audioFeatures,
+  backgroundFeatures,
+  liveVideoFeatures,
+  liveAudioFeatures,
+} from './features/bundles';
+import {
+  presets,
+  videoPreset,
+  audioPreset,
+  backgroundPreset,
+  liveVideoPreset,
+  liveAudioPreset,
+  getPreset,
+} from './presets';
+import { usePlayer } from './core/usePlayer';
 
-    super(fullOptions);
+// Core Infrastructure & Legacy ExtPlayer Constructor
+export { PlayerCore, PlayerCore as ExtPlayer };
+export default PlayerCore;
 
-    // Register Automatic HLS Engine Plugin
-    this.registerPlugin(new HLSPlugin());
-
-    // Register Automatic Video Provider Plugin (YouTube, Vimeo, Dailymotion, Twitch, Cloud Storage)
-    this.registerPlugin(new VideoProviderPlugin());
-
-    // Register Default UI if enabled
-    if (this.options.useDefaultUI) {
-      this.registerPlugin(new UIPlugin());
-    }
-
-    // Register Keyboard Shortcuts if enabled
-    if (this.options.useShortcuts) {
-      this.registerPlugin(new ShortcutsPlugin());
-    }
-
-    // Register DRM Plugin if DRM settings provided
-    if (this.options.drm && Object.keys(this.options.drm).length > 0) {
-      this.registerPlugin(new DRMPlugin(this.options.drm));
-    }
-  }
-
-  /**
-   * Static helper for quick mounting via selector or element
-   */
-  public static attach(target: string | HTMLElement, options: Partial<ExtPlayerOptions> = {}): ExtPlayer {
-    return new ExtPlayer(target, options);
-  }
-
-  /**
-   * Auto-initializes any DOM elements with [data-ext-player]
-   */
-  public static autoInit(): ExtPlayer[] {
-    const elements = document.querySelectorAll<HTMLElement>('[data-ext-player]');
-    const instances: ExtPlayer[] = [];
-
-    elements.forEach((el) => {
-      const src = el.getAttribute('data-src') || el.getAttribute('data-ext-src') || undefined;
-      const poster = el.getAttribute('data-poster') || undefined;
-      const autoPoster = el.getAttribute('data-auto-poster') !== 'false';
-      const title = el.getAttribute('data-title') || undefined;
-      const rawTheme = el.getAttribute('data-theme') || undefined;
-      const isPresetTheme = rawTheme && ['obsidian', 'cinema', 'nordic', 'monochrome'].includes(rawTheme);
-      const theme = isPresetTheme ? rawTheme : undefined;
-      const themeColor = !isPresetTheme ? rawTheme : undefined;
-      const fontFamily = el.getAttribute('data-font') || el.getAttribute('data-font-family') || undefined;
-      const fontUrl = el.getAttribute('data-font-url') || undefined;
-      
-      const rawAutoplay = el.getAttribute('data-autoplay');
-      const autoplay = rawAutoplay === 'muted' ? 'muted' : el.hasAttribute('data-autoplay');
-      const loop = el.hasAttribute('data-loop') || el.getAttribute('data-loop') === 'true';
-      const showControls = el.getAttribute('data-show-controls') !== 'false' && el.getAttribute('data-controls') !== 'false';
-      const showTime = el.getAttribute('data-show-time') !== 'false' && el.getAttribute('data-time') !== 'false';
-      const showTitle = el.getAttribute('data-show-title') !== 'false';
-      const ambientGlow = el.hasAttribute('data-ambient') || el.getAttribute('data-ambient-glow') === 'true';
-
-      const instance = new ExtPlayer(el, {
-        src,
-        poster,
-        autoPoster,
-        title,
-        showTitle,
-        theme,
-        themeColor,
-        fontFamily,
-        fontUrl,
-        autoplay,
-        loop,
-        showControls,
-        showTime,
-        ambientGlow
-      });
-      instances.push(instance);
-    });
-
-    return instances;
-  }
-}
-
-// Auto init on DOMContentLoaded if script is loaded via CDN tag
+// Window Global Binding for UMD browser scripts
 if (typeof window !== 'undefined') {
-  (window as any).ExtPlayer = ExtPlayer;
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => ExtPlayer.autoInit());
-  } else {
-    ExtPlayer.autoInit();
-  }
+  (window as any).ExtPlayer = PlayerCore;
+  Object.assign((window as any).ExtPlayer, {
+    PlayerCore,
+    ExtPlayer: PlayerCore,
+    createPlayer,
+    usePlayer,
+    ProviderMixin,
+    ContainerMixin,
+    MediaAttachMixin,
+    videoFeatures,
+    audioFeatures,
+    backgroundFeatures,
+    liveVideoFeatures,
+    liveAudioFeatures,
+    presets,
+    videoPreset,
+    audioPreset,
+    backgroundPreset,
+    liveVideoPreset,
+    liveAudioPreset,
+    getPreset,
+    VideoPlayerElement,
+    MediaContainerElement,
+    MediaControlsElement,
+    MediaPlayButton,
+    MediaMuteButton,
+    MediaVolumeSlider,
+    MediaTimeSlider,
+    MediaTimeDisplay,
+    MediaFullscreenButton,
+    MediaPipButton,
+    MediaBufferingIndicator,
+    MediaPoster,
+    MediaQualityRadioGroup,
+    MediaCaptionsButton,
+    MediaThumbnail,
+    HlsjsVideoElement,
+    NativeHlsVideoElement,
+    VideoSkinElement,
+  });
 }
 
 export * from './core/types';
-export { PlayerCore } from './core/PlayerCore';
-export { UIPlugin } from './plugins/ui/UIPlugin';
-export { ShortcutsPlugin } from './plugins/shortcuts/ShortcutsPlugin';
-export { DRMPlugin } from './plugins/drm/DRMPlugin';
+export * from './core/Context';
+export * from './core/Store';
+export * from './core/PlayerController';
+export * from './core/Mixins';
+export * from './core/createPlayer';
+export * from './core/usePlayer';
+
+// Features (Store Slices & Bundles)
+export * from './features/PlaybackFeature';
+export * from './features/VolumeFeature';
+export * from './features/TimeFeature';
+export * from './features/FullscreenFeature';
+export * from './features/PipFeature';
+export * from './features/QualityFeature';
+export * from './features/TextTracksFeature';
+export * from './features/HotkeysFeature';
+export * from './features/bundles';
+
+// Presets
+export * from './presets';
+
+// Custom Element UI Components
+export * from './components/VideoPlayerElement';
+export * from './components/MediaContainerElement';
+export * from './components/MediaControlsElement';
+export * from './components/MediaPlayButton';
+export * from './components/MediaMuteButton';
+export * from './components/MediaVolumeSlider';
+export * from './components/MediaTimeSlider';
+export * from './components/MediaTimeDisplay';
+export * from './components/MediaFullscreenButton';
+export * from './components/MediaPipButton';
+export * from './components/MediaBufferingIndicator';
+export * from './components/MediaPoster';
+export * from './components/MediaQualityRadioGroup';
+export * from './components/MediaCaptionsButton';
+export * from './components/MediaThumbnail';
+
+// Custom Media Elements
+export * from './media/HlsjsVideoElement';
+export * from './media/NativeHlsVideoElement';
+
+// Skins
+export * from './skins/VideoSkinElement';
+
+// i18n
+export * from './i18n/i18nRegistry';
+
+// Plugins
+export * from './plugins/youtube/YouTubePlugin';
+export * from './plugins/vimeo/VimeoPlugin';
+export * from './plugins/provider/VideoProviderPlugin';
+export * from './core/SmartMediaEngine';

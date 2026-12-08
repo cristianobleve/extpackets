@@ -7,9 +7,25 @@ export class HLSPlugin implements ExtPlayerPlugin {
 
   private player!: ExtPlayerInstance;
   private hlsInstance?: Hls;
+  private onQualityChangeBound!: (payload: { quality: QualityLevel }) => void;
 
   public init(player: ExtPlayerInstance): void {
     this.player = player;
+
+    this.onQualityChangeBound = ({ quality }) => {
+      if (this.hlsInstance) {
+        const idStr = String(quality.id);
+        if (idStr === 'auto') {
+          this.hlsInstance.currentLevel = -1;
+        } else {
+          const levelIndex = parseInt(idStr, 10);
+          if (!isNaN(levelIndex) && levelIndex >= 0) {
+            this.hlsInstance.currentLevel = levelIndex;
+          }
+        }
+      }
+    };
+    this.player.on('qualitychange', this.onQualityChangeBound);
 
     // Listen to loadSource calls to intercept .m3u8 URLs automatically
     const originalLoadSource = player.loadSource.bind(player);
@@ -35,15 +51,7 @@ export class HLSPlugin implements ExtPlayerPlugin {
       this.hlsInstance = undefined;
     }
 
-    // 1. Safari Native HLS Support
-    if (video.canPlayType('application/vnd.apple.mpegurl')) {
-      console.log('[ExtPlayerHLS] Using native Safari HLS engine for:', src);
-      video.src = src;
-      video.load();
-      return;
-    }
-
-    // 2. HLS.js Engine Support
+    // 1. HLS.js Engine Support (Preferred for Chrome, Edge, Firefox, Mac Safari)
     if (Hls.isSupported()) {
       console.log('[ExtPlayerHLS] Initializing Hls.js engine for:', src);
       const hls = new Hls({
@@ -55,10 +63,13 @@ export class HLSPlugin implements ExtPlayerPlugin {
       hls.loadSource(src);
       hls.attachMedia(video);
 
-      hls.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
-        console.log(`[ExtPlayerHLS] Manifest parsed. Found ${data.levels.length} quality levels.`);
+      let networkRetries = 0;
+      let mediaRetries = 0;
 
-        // Map HLS levels to ExtPlayer QualityLevel format
+      hls.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
+        networkRetries = 0;
+        mediaRetries = 0;
+
         const qualities: QualityLevel[] = [
           { id: 'auto', label: 'Auto (ABR)', bitrate: 0 }
         ];
@@ -75,49 +86,58 @@ export class HLSPlugin implements ExtPlayerPlugin {
 
         this.player.setQualities(qualities);
         this.player.emit('ready');
-      });
-
-      // Handle quality level switches from ExtPlayer
-      this.player.on('qualitychange', ({ quality }) => {
-        if (this.hlsInstance) {
-          const idStr = String(quality.id);
-          if (idStr === 'auto') {
-            this.hlsInstance.currentLevel = -1; // Auto ABR
-            console.log('[ExtPlayerHLS] Switched to Auto ABR');
-          } else {
-            const levelIndex = parseInt(idStr, 10);
-            if (!isNaN(levelIndex) && levelIndex >= 0) {
-              this.hlsInstance.currentLevel = levelIndex;
-              console.log(`[ExtPlayerHLS] HLS Level set to index: ${levelIndex} (${quality.label})`);
-            }
-          }
+        if (this.player.options.autoplay) {
+          this.player.handleAutoplay();
         }
       });
 
       hls.on(Hls.Events.ERROR, (_, data) => {
         if (data.fatal) {
-          console.error('[ExtPlayerHLS] Fatal HLS error:', data.type);
           switch (data.type) {
             case Hls.ErrorTypes.NETWORK_ERROR:
-              hls.startLoad();
+              if (networkRetries < 3) {
+                networkRetries += 1;
+                hls.startLoad();
+              } else {
+                this.player.containerElement.classList.add('is-error');
+                this.player.emit('error', { error: new Error(`HLS network error: ${data.details}`) });
+                hls.destroy();
+              }
               break;
             case Hls.ErrorTypes.MEDIA_ERROR:
-              hls.recoverMediaError();
+              if (mediaRetries < 2) {
+                mediaRetries += 1;
+                hls.recoverMediaError();
+              } else {
+                this.player.containerElement.classList.add('is-error');
+                this.player.emit('error', { error: new Error(`HLS media error: ${data.details}`) });
+                hls.destroy();
+              }
               break;
             default:
+              this.player.containerElement.classList.add('is-error');
+              this.player.emit('error', { error: new Error(`HLS fatal error: ${data.details}`) });
               hls.destroy();
               break;
           }
         }
       });
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      console.log('[ExtPlayerHLS] Using native Safari HLS fallback for:', src);
+      video.src = src;
+      video.load();
     } else {
       console.warn('[ExtPlayerHLS] HLS is not supported in this browser environment.');
     }
   }
 
   public destroy(): void {
+    if (this.onQualityChangeBound) {
+      this.player.off('qualitychange', this.onQualityChangeBound);
+    }
     if (this.hlsInstance) {
       this.hlsInstance.destroy();
+      this.hlsInstance = undefined;
     }
   }
 }

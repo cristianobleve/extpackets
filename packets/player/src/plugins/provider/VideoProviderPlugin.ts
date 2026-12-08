@@ -2,7 +2,7 @@ import { ExtPlayerInstance, ExtPlayerPlugin } from '../../core/types';
 import { resolveCloudMediaUrl } from '../../utils/cloud';
 
 export interface ProviderMatch {
-  type: 'youtube' | 'vimeo' | 'dailymotion' | 'twitch' | 'cloud' | 'direct';
+  type: 'dailymotion' | 'twitch' | 'loom' | 'streamable' | 'wistia' | 'cloud' | 'direct';
   embedUrl?: string;
   directUrl?: string;
 }
@@ -45,57 +45,63 @@ export class VideoProviderPlugin implements ExtPlayerPlugin {
   public resolveProvider(url: string): ProviderMatch {
     if (!url) return { type: 'direct' };
 
-    // 1. YouTube
-    const ytReg = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
-    const ytMatch = url.match(ytReg);
-    if (ytMatch && ytMatch[2].length === 11) {
-      const ytId = ytMatch[2];
-      return {
-        type: 'youtube',
-        embedUrl: `https://www.youtube-nocookie.com/embed/${ytId}?enablejsapi=1&modestbranding=1&rel=0`
-      };
-    }
-
-    // 2. Vimeo
-    const vimeoReg = /(?:vimeo\.com\/|player\.vimeo\.com\/video\/)([0-9]+)/;
-    const vimeoMatch = url.match(vimeoReg);
-    if (vimeoMatch && vimeoMatch[1]) {
-      const vimeoId = vimeoMatch[1];
-      return {
-        type: 'vimeo',
-        embedUrl: `https://player.vimeo.com/video/${vimeoId}?autoplay=0&dnt=1`
-      };
-    }
-
-    // 3. Dailymotion
+    // 1. Dailymotion
     const dmReg = /(?:dailymotion\.com\/(?:video|embed\/video)\/|dai\.ly\/)([a-zA-Z0-9]+)/;
     const dmMatch = url.match(dmReg);
     if (dmMatch && dmMatch[1]) {
-      const dmId = dmMatch[1];
       return {
         type: 'dailymotion',
-        embedUrl: `https://www.dailymotion.com/embed/video/${dmId}?autoplay=0`
+        embedUrl: `https://www.dailymotion.com/embed/video/${dmMatch[1]}?autoplay=0`,
       };
     }
 
-    // 4. Twitch
+    // 2. Twitch (VODs & Clips)
     const twitchReg = /(?:twitch\.tv\/videos\/)([0-9]+)/;
     const twitchMatch = url.match(twitchReg);
     if (twitchMatch && twitchMatch[1]) {
-      const twitchId = twitchMatch[1];
       const parentDomain = window.location.hostname || 'localhost';
       return {
         type: 'twitch',
-        embedUrl: `https://player.twitch.tv/?video=${twitchId}&parent=${parentDomain}&autoplay=false`
+        embedUrl: `https://player.twitch.tv/?video=${twitchMatch[1]}&parent=${parentDomain}&autoplay=false`,
       };
     }
 
-    // 5. Google Drive / Dropbox / Cloud Storage Direct Streams
+    // 3. Loom
+    const loomReg = /loom\.com\/(?:share|embed)\/([a-zA-Z0-9]+)/;
+    const loomMatch = url.match(loomReg);
+    if (loomMatch && loomMatch[1]) {
+      return {
+        type: 'loom',
+        embedUrl: `https://www.loom.com/embed/${loomMatch[1]}`,
+      };
+    }
+
+    // 4. Streamable
+    const streamableReg = /streamable\.com\/(?:e\/)?([a-zA-Z0-9]+)/;
+    const streamableMatch = url.match(streamableReg);
+    if (streamableMatch && streamableMatch[1]) {
+      return {
+        type: 'streamable',
+        embedUrl: `https://streamable.com/e/${streamableMatch[1]}`,
+      };
+    }
+
+    // 5. Wistia
+    const wistiaReg = /(?:wistia\.com\/medias|fast\.wistia\.net\/embed\/iframe)\/([a-zA-Z0-9]+)/;
+    const wistiaMatch = url.match(wistiaReg);
+    if (wistiaMatch && wistiaMatch[1]) {
+      return {
+        type: 'wistia',
+        embedUrl: `https://fast.wistia.net/embed/iframe/${wistiaMatch[1]}`,
+      };
+    }
+
+    // 6. Google Drive / Dropbox / Cloud Storage Direct Streams
     const resolvedCloud = resolveCloudMediaUrl(url);
     if (resolvedCloud !== url) {
       return {
         type: 'cloud',
-        directUrl: resolvedCloud
+        directUrl: resolvedCloud,
       };
     }
 

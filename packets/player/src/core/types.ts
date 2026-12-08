@@ -46,8 +46,8 @@ export interface ExtPlayerOptions {
   muted?: boolean;
   /** Initial volume (0.0 to 1.0) */
   volume?: number;
-  /** Preset theme name ('obsidian', 'cinema', 'nordic', 'monochrome') or custom theme string */
-  theme?: 'obsidian' | 'cinema' | 'nordic' | 'monochrome' | string;
+  /** Preset theme name ('obsidian', 'cinema', 'nordic', 'monochrome', 'v10') or custom theme string */
+  theme?: 'obsidian' | 'cinema' | 'nordic' | 'monochrome' | 'v10' | string;
   /** Primary accent color for controls (CSS color string, default: #3b82f6) */
   themeColor?: string;
   /** Custom font family string for UI elements */
@@ -78,6 +78,18 @@ export interface ExtPlayerOptions {
   useDefaultUI?: boolean;
   /** Enable keyboard shortcuts plugin */
   useShortcuts?: boolean;
+  /** Video.js v10 Preset selection ('video', 'audio', 'background', 'live-video', 'live-audio') */
+  preset?: 'video' | 'audio' | 'background' | 'live-video' | 'live-audio' | string;
+  /** Custom feature slices array or feature names */
+  features?: any[];
+  /** Enabled control buttons array (e.g. ['play', 'volume', 'time', 'captions', 'quality', 'settings', 'pip', 'fullscreen']) or boolean */
+  controls?: boolean | string[];
+  /** Custom UI component list */
+  components?: string[];
+  /** Explicit CSS aspect-ratio override (e.g. '16/9', '9/16', '4/3', '1/1', 'auto') */
+  aspectRatio?: string;
+  /** Disable right-click, drag, download controlsList and Ctrl+S on media surface (default: true) */
+  protectSource?: boolean;
 }
 
 export interface ExtPlayerPlugin {
@@ -92,6 +104,9 @@ export type PlayerEventMap = {
   'play': void;
   'pause': void;
   'ended': void;
+  'waiting': void;
+  'buffering': { isBuffering: boolean };
+  'sourcechange': { src: string };
   'timeupdate': { currentTime: number; duration: number; progressPercentage: number };
   'progress': { bufferedPercentage: number };
   'volumechange': { volume: number; muted: boolean };
@@ -99,6 +114,7 @@ export type PlayerEventMap = {
   'loopchange': { loop: boolean };
   'fullscreenchange': { isFullscreen: boolean };
   'pipchange': { isPip: boolean };
+  'castchange': { isCasting: boolean };
   'qualitychange': { quality: QualityLevel; bitrate?: number };
   'qualitieschange': { qualities: QualityLevel[] };
   'autoplaypolicy': { status: 'success' | 'fallback_muted' | 'blocked'; muted: boolean };
@@ -112,10 +128,15 @@ export interface ExtPlayerInstance {
   readonly videoElement: HTMLVideoElement;
   readonly containerElement: HTMLElement;
   readonly options: Required<ExtPlayerOptions>;
-  
+
   play(): Promise<void>;
   pause(): void;
   togglePlay(): void;
+  isPaused(): boolean;
+  isMuted(): boolean;
+  getCurrentTime(): number;
+  getDuration(): number;
+  getVolume(): number;
   seek(timeInSeconds: number): void;
   setVolume(volume: number): void;
   setMuted(muted: boolean): void;
@@ -130,12 +151,15 @@ export interface ExtPlayerInstance {
   getPlugin<T extends ExtPlayerPlugin = ExtPlayerPlugin>(name: string): T | undefined;
   toggleFullscreen(): void;
   togglePictureInPicture(): void;
+  toggleCast(): Promise<{ ok: boolean; reason?: string }>;
+  isCastAvailable(): boolean;
   loadSource(src: string, options?: Partial<ExtPlayerOptions>): void;
-  
+  handleAutoplay(): Promise<void>;
+
   on<K extends keyof PlayerEventMap>(event: K, handler: (payload: PlayerEventMap[K]) => void): void;
   off<K extends keyof PlayerEventMap>(event: K, handler: (payload: PlayerEventMap[K]) => void): void;
   emit<K extends keyof PlayerEventMap>(event: K, payload?: PlayerEventMap[K]): void;
-  
+
   registerPlugin(plugin: ExtPlayerPlugin): void;
   destroy(): void;
 }

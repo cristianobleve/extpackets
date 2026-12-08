@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Builder - @cristianobleve/player</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/src/site.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="site-shell">
+    <div class="builder-layout">
+      <section class="builder-stage" aria-label="Live preview">
+        <div>
+          <h1 class="section-title">Interactive Builder</h1>
+          <p class="section-desc">Configure source, format, theme, and controls. Both the live player and code snippet update in real time.</p>
+        </div>
+
+        <div class="seg-group" role="group" aria-label="Viewport width simulator">
+          <button type="button" class="seg-btn is-active" data-viewport="100%">Desktop (100%)</button>
+          <button type="button" class="seg-btn" data-viewport="768px">Tablet (768px)</button>
+          <button type="button" class="seg-btn" data-viewport="390px">Phone (390px)</button>
+          <button type="button" class="seg-btn" data-viewport="280px">Mini (280px)</button>
+        </div>
+
+        <div class="preview-frame">
+          <div id="preview-viewport" class="preview-viewport">
+            <div id="builder-player-host"></div>
+          </div>
+        </div>
+
+        <div class="code-panel">
+          <div class="code-panel-header">
+            <div class="seg-group" role="group" aria-label="Code format">
+              <button type="button" class="seg-btn is-active" data-code-tab="ts">TypeScript / ESM</button>
+              <button type="button" class="seg-btn" data-code-tab="html">HTML / CDN</button>
+            </div>
+            <button type="button" id="copy-code-btn" class="btn">Copy code</button>
+          </div>
+          <pre class="code-pre"><code id="generated-code"></code></pre>
+        </div>
+      </section>
+
+      <aside class="inspector-panel" aria-label="Options configurator">
+        <div class="inspector-group">
+          <span class="inspector-label">Media Source</span>
+          <div class="seg-group" role="group" aria-label="Quick source">
+            <button type="button" class="seg-btn is-active" data-src-preset="trailer">MP4</button>
+            <button type="button" class="seg-btn" data-src-preset="hls">HLS</button>
+            <button type="button" class="seg-btn" data-src-preset="audio">Audio</button>
+            <button type="button" class="seg-btn" data-src-preset="youtube">YouTube</button>
+            <button type="button" class="seg-btn" data-src-preset="vimeo">Vimeo</button>
+          </div>
+          <div class="field-row">
+            <label for="opt-src">Source URL (src)</label>
+            <input id="opt-src" type="text" class="input-control" />
+          </div>
+          <div class="field-row">
+            <label for="opt-title">Overlay Title (title)</label>
+            <input id="opt-title" type="text" class="input-control" value="Live Preview" />
+          </div>
+        </div>
+
+        <div class="inspector-group">
+          <span class="inspector-label">Preset</span>
+          <div class="seg-group" role="group" aria-label="Player preset">
+            <button type="button" class="seg-btn is-active" data-preset="video">Video</button>
+            <button type="button" class="seg-btn" data-preset="audio">Audio</button>
+            <button type="button" class="seg-btn" data-preset="background">Background</button>
+            <button type="button" class="seg-btn" data-preset="live-video">Live</button>
+          </div>
+        </div>
+
+        <div class="inspector-group">
+          <span class="inspector-label">Aspect Ratio</span>
+          <div class="seg-group" role="group" aria-label="Aspect ratio">
+            <button type="button" class="seg-btn is-active" data-aspect="">Auto</button>
+            <button type="button" class="seg-btn" data-aspect="16/9">16:9</button>
+            <button type="button" class="seg-btn" data-aspect="9/16">9:16</button>
+            <button type="button" class="seg-btn" data-aspect="4/3">4:3</button>
+            <button type="button" class="seg-btn" data-aspect="1/1">1:1</button>
+          </div>
+        </div>
+
+        <div class="inspector-group">
+          <span class="inspector-label">Theme &amp; Accent Color</span>
+          <div class="seg-group" role="group" aria-label="Player theme">
+            <button type="button" class="seg-btn is-active" data-theme="monochrome">Monochrome</button>
+            <button type="button" class="seg-btn" data-theme="obsidian">Obsidian</button>
+            <button type="button" class="seg-btn" data-theme="cinema">Cinema</button>
+            <button type="button" class="seg-btn" data-theme="nordic">Nordic</button>
+          </div>
+          <div class="swatch-row" role="group" aria-label="Accent color">
+            <button type="button" class="swatch-btn is-active" data-color="#ffffff" style="background:#ffffff" aria-label="White"></button>
+            <button type="button" class="swatch-btn" data-color="#0052cc" style="background:#0052cc" aria-label="Blue"></button>
+            <button type="button" class="swatch-btn" data-color="#e11d48" style="background:#e11d48" aria-label="Red"></button>
+            <button type="button" class="swatch-btn" data-color="#16a34a" style="background:#16a34a" aria-label="Green"></button>
+            <button type="button" class="swatch-btn" data-color="#f59e0b" style="background:#f59e0b" aria-label="Amber"></button>
+            <input id="opt-theme-color" type="color" class="swatch-btn" value="#ffffff" aria-label="Custom color" />
+          </div>
+        </div>
+
+        <div class="inspector-group">
+          <span class="inspector-label">Behavior &amp; UI</span>
+          <div class="switch-list">
+            <label class="ui-switch-row"><span>autoplay</span><input id="opt-autoplay" type="checkbox" class="ui-switch-input" /></label>
+            <label class="ui-switch-row"><span>muted</span><input id="opt-muted" type="checkbox" class="ui-switch-input" /></label>
+            <label class="ui-switch-row"><span>loop</span><input id="opt-loop" type="checkbox" class="ui-switch-input" /></label>
+            <label class="ui-switch-row"><span>showControls</span><input id="opt-show-controls" type="checkbox" class="ui-switch-input" checked /></label>
+            <label class="ui-switch-row"><span>showTitle</span><input id="opt-show-title" type="checkbox" class="ui-switch-input" checked /></label>
+            <label class="ui-switch-row"><span>showTime</span><input id="opt-show-time" type="checkbox" class="ui-switch-input" checked /></label>
+            <label class="ui-switch-row"><span>unmuteBanner</span><input id="opt-unmute-banner" type="checkbox" class="ui-switch-input" checked /></label>
+            <label class="ui-switch-row"><span>autoPoster</span><input id="opt-auto-poster" type="checkbox" class="ui-switch-input" checked /></label>
+            <label class="ui-switch-row"><span>useShortcuts</span><input id="opt-shortcuts" type="checkbox" class="ui-switch-input" checked /></label>
+          </div>
+        </div>
+
+        <div class="inspector-group">
+          <span class="inspector-label">Control Bar Buttons</span>
+          <div class="chip-group" role="group" aria-label="Visible buttons">
+            <button type="button" class="chip-btn is-active" data-ctrl="play">play</button>
+            <button type="button" class="chip-btn is-active" data-ctrl="volume">volume</button>
+            <button type="button" class="chip-btn is-active" data-ctrl="time">time</button>
+            <button type="button" class="chip-btn is-active" data-ctrl="settings">settings</button>
+            <button type="button" class="chip-btn is-active" data-ctrl="cast">cast</button>
+            <button type="button" class="chip-btn is-active" data-ctrl="pip">pip</button>
+            <button type="button" class="chip-btn is-active" data-ctrl="fullscreen">fullscreen</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script type="module" src="/src/main-builder.ts"></script>
+</body>
+</html>

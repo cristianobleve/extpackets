@@ -25,7 +25,7 @@ export async function generateAutoPoster(
           return;
         }
       } catch (err) {
-        console.warn('[ExtPlayer] Auto-poster frame extraction note:', err);
+        // Tainted cross-origin canvas; return null silently
       }
       resolve(null);
     };

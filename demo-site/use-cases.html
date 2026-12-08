@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Use Cases - @cristianobleve/player</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/src/site.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main>
+    <section class="hero-section">
+      <div class="site-shell">
+        <div class="hero-grid">
+          <h1 class="hero-title">Every format, every container.</h1>
+          <p class="hero-lead">
+            From adaptive multi-bitrate streaming and 9:16 vertical feeds to compact sidebar embeds and declarative Web Components.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block">
+      <div class="site-shell split-layout">
+        <div id="hls-player"></div>
+        <div>
+          <h2 class="section-title">Adaptive HLS (ABR)</h2>
+          <p class="section-desc">
+            Automatic Hls.js playback with quality level selection in the settings menu, network error recovery, and live timeline thumbnail scrubbing.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block">
+      <div class="site-shell split-layout is-balanced">
+        <div>
+          <h2 class="section-title">Vertical 9:16 Format</h2>
+          <p class="section-desc">
+            Designed for mobile feeds, reels, and vertical product showcases. The 9:16 frame adapts automatically to viewport height up to 85dvh.
+          </p>
+        </div>
+        <div class="portrait-stage">
+          <div id="portrait-player"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block">
+      <div class="site-shell split-layout is-balanced">
+        <div class="mini-stage">
+          <div id="mini-player"></div>
+        </div>
+        <div>
+          <h2 class="section-title">Mini Embed &amp; Sidebar</h2>
+          <p class="section-desc">
+            Inside narrow containers, secondary controls collapse automatically while keeping play, timeline scrubbing, and fullscreen within easy reach.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block">
+      <div class="site-shell split-layout">
+        <video-player>
+          <video-skin>
+            <hlsjs-video src="https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"></hlsjs-video>
+          </video-skin>
+        </video-player>
+        <div>
+          <h2 class="section-title">Declarative Web Component</h2>
+          <p class="section-desc">
+            Native custom elements (&lt;video-player&gt;, &lt;video-skin&gt;, &lt;hlsjs-video&gt;) ready for plain HTML markup without JavaScript boilerplate.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block">
+      <div class="site-shell">
+        <div class="upcoming-panel">
+          <div class="upcoming-header">
+            <div>
+              <h2 class="section-title">Enterprise DRM &amp; Content Protection</h2>
+              <span class="upcoming-tag">Coming soon</span>
+            </div>
+            <p class="section-desc">
+              End-to-end media security pipeline combining server-side key management, license proxy validation, and hardware-backed client EME playback.
+            </p>
+          </div>
+
+          <div class="matrix-grid">
+            <article class="matrix-col">
+              <h3>Server-Side Keys &amp; Packaging</h3>
+              <p class="section-desc">
+                CENC and CBCS media encryption with CPIX key exchange, short-lived signed playback tokens, and origin-restricted manifest delivery.
+              </p>
+            </article>
+            <article class="matrix-col">
+              <h3>Widevine, FairPlay &amp; PlayReady</h3>
+              <p class="section-desc">
+                Unified license proxy integration with per-session key rotation, concurrency limits, and domain-bound authorization headers.
+              </p>
+            </article>
+            <article class="matrix-col">
+              <h3>Client-Side EME &amp; Surface Lock</h3>
+              <p class="section-desc">
+                Hardware-backed Encrypted Media Extensions paired with protectSource DOM shielding, nodownload constraints, and pointer isolation.
+              </p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script type="module" src="/src/main-casi.ts"></script>
+</body>
+</html>

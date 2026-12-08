@@ -1,18 +1,8 @@
 import { ExtPlayerInstance, ExtPlayerPlugin } from '../../core/types';
 import { formatTime } from '../../utils/time';
 import { createElement } from '../../utils/dom';
+import { PLAYER_ICONS } from '../../utils/icons';
 import './styles.css';
-
-const SVG_ICONS = {
-  play: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="6,3 20,12 6,21"/></svg>`,
-  pause: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg>`,
-  volumeHigh: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`,
-  volumeMute: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>`,
-  loop: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>`,
-  settings: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>`,
-  pip: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 9V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><rect width="9" height="6" x="11" y="12" rx="1" fill="currentColor" stroke="none"/></svg>`,
-  fullscreen: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>`
-};
 
 export class UIPlugin implements ExtPlayerPlugin {
   public name = 'ExtPlayerUI';
@@ -36,16 +26,27 @@ export class UIPlugin implements ExtPlayerPlugin {
   private timelineProgress!: HTMLElement;
   private timelineBuffered!: HTMLElement;
   private timelineTooltip!: HTMLElement;
-  private loopBtn?: HTMLElement;
+  private timelineHoverDot!: HTMLElement;
   private settingsBtn!: HTMLElement;
   private settingsMenu!: HTMLElement;
+  private bufferingSpinner!: HTMLElement;
+  private errorOverlay!: HTMLElement;
   private drmBadge!: HTMLElement;
+  private castBtn!: HTMLElement;
   private pipBtn!: HTMLElement;
   private fullscreenBtn!: HTMLElement;
+  private actionTooltip!: HTMLElement;
 
   private activeSpeed: number = 1.0;
   private activeQuality: string = 'Auto';
+  private currentMenuView: 'main' | 'speed' | 'quality' = 'main';
   private hideControlsTimeout?: number;
+  private isHoveringControls: boolean = false;
+  private isPipSupported: boolean = false;
+  private isCastSupported: boolean = false;
+
+  private resizeObserver?: ResizeObserver;
+  private abortController: AbortController = new AbortController();
 
   public init(player: ExtPlayerInstance): void {
     this.player = player;
@@ -53,30 +54,70 @@ export class UIPlugin implements ExtPlayerPlugin {
 
     this.renderUI();
     this.bindEvents();
-    // Initialize activeQuality based on defaultQuality option or fallback to 'Auto'
+    this.setupResizeObserver();
+    
     const defaultQ = this.player.options.defaultQuality;
     this.activeQuality = defaultQ !== undefined ? String(defaultQ) : 'Auto';
     this.updatePlayState();
-    this.updateLoopState(this.player.videoElement.loop);
-    this.updateVolumeState(this.player.videoElement.volume, this.player.videoElement.muted);
+    this.updateVolumeState(this.player.getVolume(), this.player.isMuted());
+  }
+
+  private setupResizeObserver(): void {
+    if (typeof ResizeObserver === 'undefined') return;
+
+    const updateSizeClasses = (width: number, height: number) => {
+      this.root.classList.remove('size-xl', 'size-lg', 'size-md', 'size-sm', 'size-xs');
+
+      if (width >= 800) {
+        this.root.classList.add('size-xl');
+      } else if (width >= 600) {
+        this.root.classList.add('size-lg');
+      } else if (width >= 440) {
+        this.root.classList.add('size-md');
+      } else if (width >= 320) {
+        this.root.classList.add('size-sm');
+      } else {
+        this.root.classList.add('size-xs');
+      }
+
+      if (height < 220) {
+        this.root.classList.add('height-compact');
+      } else {
+        this.root.classList.remove('height-compact');
+      }
+    };
+
+    this.resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const { width, height } = entry.contentRect;
+        updateSizeClasses(width, height);
+      }
+    });
+
+    this.resizeObserver.observe(this.root);
+    updateSizeClasses(this.root.clientWidth, this.root.clientHeight);
   }
 
   private renderUI(): void {
     const opts = this.player.options;
 
+    // Floating Tooltip Pill for Action Buttons
+    this.actionTooltip = createElement('div', 'ext-player-action-tooltip');
+    this.root.appendChild(this.actionTooltip);
+
     // 1. Overlay Gradient
     this.overlayGradient = createElement('div', 'ext-player-overlay-gradient');
     this.root.appendChild(this.overlayGradient);
 
-    // 2. Header Title Overlay (if title provided)
+    // 2. Header Title Overlay
     if (opts.title) {
       this.headerTitleBar = createElement('div', `ext-player-header-title ${!opts.showTitle ? 'hidden' : ''}`, `<span>${opts.title}</span>`);
       this.root.appendChild(this.headerTitleBar);
     }
 
-    // 3. Unmute Banner Overlay (if muted & autoplaying)
+    // 3. Unmute Banner Overlay
     if (opts.muted && opts.showUnmuteBanner) {
-      this.unmuteBanner = createElement('div', 'ext-player-unmute-banner', `${SVG_ICONS.volumeMute} Click per Attivare l'Audio`);
+      this.unmuteBanner = createElement('div', 'ext-player-unmute-banner', `${PLAYER_ICONS.volumeMute} Attiva audio`);
       this.root.appendChild(this.unmuteBanner);
       this.unmuteBanner.addEventListener('click', () => {
         this.player.setMuted(false);
@@ -85,43 +126,62 @@ export class UIPlugin implements ExtPlayerPlugin {
       });
     }
 
-    // 4. Big Play Button
-    this.bigPlayBtn = createElement('div', 'ext-player-big-play', SVG_ICONS.play);
+    // 4. Buffering Spinner & Error Overlay
+    this.bufferingSpinner = createElement('div', 'ext-player-buffering');
+    this.root.appendChild(this.bufferingSpinner);
+
+    this.errorOverlay = createElement(
+      'div',
+      'ext-player-error-overlay',
+      `<div class="ext-player-error-message">Impossibile riprodurre il video.</div>
+       <button type="button" class="ext-player-error-retry">Riprova</button>`
+    );
+    this.root.appendChild(this.errorOverlay);
+
+    // 5. Big Play Button
+    this.bigPlayBtn = createElement('div', 'ext-player-big-play', PLAYER_ICONS.play);
     this.root.appendChild(this.bigPlayBtn);
 
-    // 5. Settings Menu Popup
+    // 6. Settings Menu Popup (Video.js v10 Style)
     this.settingsMenu = createElement('div', 'ext-player-settings-menu');
     this.root.appendChild(this.settingsMenu);
 
-    // 6. Controls Bar Container
+    // 7. Controls Bar Container (Video.js v10 Floating Pill)
     this.controlsBar = createElement('div', `ext-player-controls ${!opts.showControls ? 'hidden' : ''}`);
     this.controlsBar.innerHTML = `
-      <div class="ext-player-timeline-container">
-        <div class="ext-player-timeline-track">
-          <div class="ext-player-timeline-buffered"></div>
-          <div class="ext-player-timeline-progress">
-            <div class="ext-player-timeline-handle"></div>
-          </div>
-        </div>
-        <div class="ext-player-timeline-tooltip">00:00</div>
-      </div>
       <div class="ext-player-controls-row">
-        <div class="ext-player-controls-left">
-          <button class="ext-player-btn play-pause-btn">${SVG_ICONS.play}</button>
-          <div class="ext-player-volume-group">
-            <button class="ext-player-btn volume-btn">${SVG_ICONS.volumeHigh}</button>
-            <input type="range" class="ext-player-volume-slider" min="0" max="1" step="0.05" value="1">
-          </div>
-          <div class="ext-player-time ${!opts.showTime ? 'hidden' : ''}">
-            <span class="current-time">00:00</span> / <span class="duration-time">00:00</span>
+        <button class="ext-player-btn play-pause-btn" data-tooltip="Riproduci (k)" aria-label="Play/Pause">${PLAYER_ICONS.play}</button>
+        
+        <div class="ext-player-volume-group">
+          <button class="ext-player-btn volume-btn" data-tooltip="Disattiva audio (m)" aria-label="Mute/Unmute">${PLAYER_ICONS.volumeHigh}</button>
+          
+          <!-- Vertical Volume Slider Popover (Video.js v10 style) -->
+          <div class="ext-player-volume-popover">
+            <input type="range" class="ext-player-volume-slider" min="0" max="1" step="0.05" value="1" orient="vertical">
           </div>
         </div>
+        
+        <span class="current-time ${!opts.showTime ? 'hidden' : ''}">0:00</span>
+
+        <div class="ext-player-timeline-container">
+          <div class="ext-player-timeline-track">
+            <div class="ext-player-timeline-buffered"></div>
+            <div class="ext-player-timeline-progress">
+              <div class="ext-player-timeline-handle"></div>
+            </div>
+            <div class="ext-player-timeline-hover-dot"></div>
+          </div>
+          <div class="ext-player-timeline-tooltip">0:00</div>
+        </div>
+
+        <span class="remaining-time ${!opts.showTime ? 'hidden' : ''}">-0:00</span>
+
         <div class="ext-player-controls-right">
           <span class="ext-player-badge drm-badge" style="display: none;">DRM</span>
-          
-          <button class="ext-player-btn settings-btn" title="Settings">${SVG_ICONS.settings}</button>
-          <button class="ext-player-btn pip-btn" title="Picture-in-Picture">${SVG_ICONS.pip}</button>
-          <button class="ext-player-btn fullscreen-btn" title="Fullscreen">${SVG_ICONS.fullscreen}</button>
+          <button class="ext-player-btn settings-btn" data-tooltip="Impostazioni" aria-label="Settings">${PLAYER_ICONS.settings}</button>
+          <button class="ext-player-btn cast-btn" data-tooltip="Trasmetti (c)" aria-label="Cast">${PLAYER_ICONS.cast}</button>
+          <button class="ext-player-btn pip-btn" data-tooltip="Picture-in-Picture (i)" aria-label="Picture-in-Picture">${PLAYER_ICONS.pip}</button>
+          <button class="ext-player-btn fullscreen-btn" data-tooltip="Schermo intero (f)" aria-label="Fullscreen">${PLAYER_ICONS.fullscreen}</button>
         </div>
       </div>
     `;
@@ -133,16 +193,15 @@ export class UIPlugin implements ExtPlayerPlugin {
     this.volumeBtn = this.controlsBar.querySelector('.volume-btn')!;
     this.volumeSlider = this.controlsBar.querySelector('.ext-player-volume-slider')!;
     this.currentTimeEl = this.controlsBar.querySelector('.current-time')!;
-    this.durationEl = this.controlsBar.querySelector('.duration-time')!;
+    this.durationEl = this.controlsBar.querySelector('.remaining-time')!;
     this.timelineContainer = this.controlsBar.querySelector('.ext-player-timeline-container')!;
     this.timelineProgress = this.controlsBar.querySelector('.ext-player-timeline-progress')!;
     this.timelineBuffered = this.controlsBar.querySelector('.ext-player-timeline-buffered')!;
     this.timelineTooltip = this.controlsBar.querySelector('.ext-player-timeline-tooltip')!;
-    if (opts.showLoopBtn) {
-      this.loopBtn = this.controlsBar.querySelector('.loop-btn') || undefined;
-    }
+    this.timelineHoverDot = this.controlsBar.querySelector('.ext-player-timeline-hover-dot')!;
     this.settingsBtn = this.controlsBar.querySelector('.settings-btn')!;
     this.drmBadge = this.controlsBar.querySelector('.drm-badge')!;
+    this.castBtn = this.controlsBar.querySelector('.cast-btn')!;
     this.pipBtn = this.controlsBar.querySelector('.pip-btn')!;
     this.fullscreenBtn = this.controlsBar.querySelector('.fullscreen-btn')!;
 
@@ -150,48 +209,158 @@ export class UIPlugin implements ExtPlayerPlugin {
       this.drmBadge.style.display = 'inline-block';
       this.drmBadge.classList.add('drm-active');
     }
+
+    // Control Array Filtering & Feature Availability Detection
+    if (!opts.showControls || opts.controls === false || opts.preset === 'background') {
+      this.controlsBar.classList.add('hidden');
+    } else if (Array.isArray(opts.controls)) {
+      const ctrlList = opts.controls as string[];
+      if (!ctrlList.includes('cast')) this.castBtn.style.display = 'none';
+      if (!ctrlList.includes('pip')) this.pipBtn.style.display = 'none';
+      if (!ctrlList.includes('fullscreen')) this.fullscreenBtn.style.display = 'none';
+      if (!ctrlList.includes('settings') && !ctrlList.includes('quality')) this.settingsBtn.style.display = 'none';
+      if (!ctrlList.includes('volume')) {
+        const volGroup = this.controlsBar.querySelector('.ext-player-volume-group') as HTMLElement;
+        if (volGroup) volGroup.style.display = 'none';
+      }
+    }
+
+    // Check Cast & Picture-in-Picture API availability
+    const isAudioOnly = opts.preset === 'audio';
+    this.isCastSupported = !isAudioOnly && this.player.isCastAvailable();
+    if (!this.isCastSupported) {
+      this.castBtn.setAttribute('data-availability', 'unsupported');
+      this.castBtn.style.display = 'none';
+    } else {
+      this.castBtn.setAttribute('data-availability', 'available');
+    }
+
+    this.isPipSupported = !isAudioOnly && typeof document !== 'undefined' && (Boolean(document.pictureInPictureEnabled) || Boolean((this.player.videoElement as any).webkitSetPresentationMode));
+    if (!this.isPipSupported) {
+      this.pipBtn.setAttribute('data-availability', 'unsupported');
+      this.pipBtn.style.display = 'none';
+    } else {
+      this.pipBtn.setAttribute('data-availability', 'available');
+    }
+
+    if (isAudioOnly) {
+      this.fullscreenBtn.style.display = 'none';
+    }
   }
 
   private bindEvents(): void {
-    // Play/Pause toggles
-    this.bigPlayBtn.addEventListener('click', () => this.player.togglePlay());
-    this.playPauseBtn.addEventListener('click', () => this.player.togglePlay());
+    const signal = this.abortController.signal;
 
-    // Single Click to Play/Pause on video element
-    this.player.videoElement.addEventListener('click', () => this.player.togglePlay());
+    // Retry button on error overlay
+    const retryBtn = this.errorOverlay.querySelector('.ext-player-error-retry');
+    retryBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (this.player.options.src) {
+        this.player.loadSource(this.player.options.src);
+        this.player.play();
+      }
+    }, { signal });
 
-    // Double Click for Fullscreen
-    this.player.videoElement.addEventListener('dblclick', () => this.player.toggleFullscreen());
+    // Play/Pause & Fullscreen toggles (disabled for background preset)
+    this.bigPlayBtn.addEventListener('click', () => this.player.togglePlay(), { signal });
+    this.playPauseBtn.addEventListener('click', () => this.player.togglePlay(), { signal });
+    if (this.player.options.preset !== 'background' && this.player.options.preset !== 'audio') {
+      let lastTouchTapTime = 0;
+      let lastTouchX = 0;
 
-    // Loop Toggle Button
-    if (this.loopBtn) {
-      this.loopBtn.addEventListener('click', () => this.player.toggleLoop());
+      const handleSurfacePointerUp = (e: PointerEvent) => {
+        const target = e.target as HTMLElement;
+        if (
+          target.closest('.ext-player-controls') ||
+          target.closest('.ext-player-settings-menu') ||
+          target.closest('.ext-player-big-play') ||
+          target.closest('.ext-player-unmute-banner') ||
+          target.closest('.ext-player-header-title') ||
+          target.closest('.ext-player-error-overlay')
+        ) {
+          return;
+        }
+
+        if (e.pointerType === 'touch') {
+          const now = Date.now();
+          const rect = this.root.getBoundingClientRect();
+          const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
+
+          // Double-tap left/right edges to seek -10s / +10s
+          if (now - lastTouchTapTime < 300 && Math.abs(e.clientX - lastTouchX) < 60) {
+            lastTouchTapTime = 0;
+            if (relX < 0.35) {
+              this.player.seek(this.player.getCurrentTime() - 10);
+              this.handleUserActivity();
+              return;
+            } else if (relX > 0.65) {
+              this.player.seek(this.player.getCurrentTime() + 10);
+              this.handleUserActivity();
+              return;
+            }
+          }
+          lastTouchTapTime = now;
+          lastTouchX = e.clientX;
+
+          // First tap on hidden controls reveals them instead of pausing immediately
+          if (!this.root.classList.contains('user-active') && !this.player.isPaused()) {
+            this.handleUserActivity();
+            return;
+          }
+          this.player.togglePlay();
+          return;
+        }
+
+        this.player.togglePlay();
+      };
+
+      const handleSurfaceDblClick = (e: MouseEvent) => {
+        const target = e.target as HTMLElement;
+        if (
+          target.closest('.ext-player-controls') ||
+          target.closest('.ext-player-settings-menu') ||
+          target.closest('.ext-player-error-overlay')
+        ) {
+          return;
+        }
+        this.player.toggleFullscreen();
+      };
+
+      this.root.addEventListener('pointerup', handleSurfacePointerUp, { signal });
+      this.root.addEventListener('dblclick', handleSurfaceDblClick, { signal });
     }
 
-    // Volume & Mute
-    this.volumeBtn.addEventListener('click', () => this.player.toggleMute());
+    // Volume Popover toggle on hover/click
+    this.volumeBtn.addEventListener('click', () => this.player.toggleMute(), { signal });
+
     this.volumeSlider.addEventListener('input', (e) => {
       const val = parseFloat((e.target as HTMLInputElement).value);
       this.player.setVolume(val);
-    });
+    }, { signal });
 
-    // Timeline Scrubber Dragging (YouTube Style)
+    // Unified Pointer Events Timeline Scrubber (Mouse + Touch + Pen)
     let isScrubbing = false;
 
-    const updateTooltipOnHover = (e: MouseEvent) => {
+    const getPointerProgress = (clientX: number) => {
       const rect = this.timelineContainer.getBoundingClientRect();
-      const pos = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-      const duration = this.player.videoElement.duration || 0;
+      return rect.width > 0 ? Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)) : 0;
+    };
+
+    const updateTooltipOnHover = (clientX: number) => {
+      const pos = getPointerProgress(clientX);
+      const duration = this.player.getDuration();
       const time = pos * duration;
 
       this.timelineTooltip.textContent = formatTime(time);
       this.timelineTooltip.style.left = `${pos * 100}%`;
+      if (this.timelineHoverDot) {
+        this.timelineHoverDot.style.left = `${pos * 100}%`;
+      }
     };
 
-    const updateScrubberOnDrag = (e: MouseEvent) => {
-      const rect = this.timelineContainer.getBoundingClientRect();
-      const pos = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-      const duration = this.player.videoElement.duration || 0;
+    const updateScrubberOnDrag = (clientX: number) => {
+      const pos = getPointerProgress(clientX);
+      const duration = this.player.getDuration();
       const time = pos * duration;
 
       this.timelineProgress.style.width = `${pos * 100}%`;
@@ -200,55 +369,111 @@ export class UIPlugin implements ExtPlayerPlugin {
       this.player.seek(time);
     };
 
-    this.timelineContainer.addEventListener('mousedown', (e) => {
+    this.timelineContainer.addEventListener('pointerdown', (e: PointerEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
       isScrubbing = true;
+      this.timelineContainer.classList.add('is-scrubbing');
       this.root.classList.add('user-active');
-      updateScrubberOnDrag(e);
-    });
+      try {
+        this.timelineContainer.setPointerCapture(e.pointerId);
+      } catch (_) {}
+      updateScrubberOnDrag(e.clientX);
+    }, { signal });
 
-    document.addEventListener('mousemove', (e) => {
+    this.timelineContainer.addEventListener('pointermove', (e: PointerEvent) => {
       if (isScrubbing) {
-        updateScrubberOnDrag(e);
+        updateScrubberOnDrag(e.clientX);
+      } else if (e.pointerType !== 'touch') {
+        updateTooltipOnHover(e.clientX);
       }
-    });
+    }, { signal });
 
-    document.addEventListener('mouseup', () => {
+    const endScrubbing = (e: PointerEvent) => {
       if (isScrubbing) {
         isScrubbing = false;
+        this.timelineContainer.classList.remove('is-scrubbing');
+        try {
+          if (this.timelineContainer.hasPointerCapture(e.pointerId)) {
+            this.timelineContainer.releasePointerCapture(e.pointerId);
+          }
+        } catch (_) {}
+        this.handleUserActivity();
       }
-    });
+    };
 
-    this.timelineContainer.addEventListener('mousemove', (e) => {
-      if (!isScrubbing) {
-        updateTooltipOnHover(e);
-      }
-    });
+    this.timelineContainer.addEventListener('pointerup', endScrubbing, { signal });
+    this.timelineContainer.addEventListener('pointercancel', endScrubbing, { signal });
+
+    // Stop click propagation inside settings menu to prevent toggling play/pause or closing
+    this.settingsMenu.addEventListener('click', (e) => {
+      e.stopPropagation();
+    }, { signal });
+
+    // Track mouse hover on controls & settings menu to prevent auto-hiding
+    this.controlsBar.addEventListener('mouseenter', () => {
+      this.isHoveringControls = true;
+      this.handleUserActivity();
+    }, { signal });
+
+    this.controlsBar.addEventListener('mouseleave', () => {
+      this.isHoveringControls = false;
+      this.handleUserActivity();
+    }, { signal });
+
+    this.settingsMenu.addEventListener('mouseenter', () => {
+      this.isHoveringControls = true;
+      this.handleUserActivity();
+    }, { signal });
+
+    this.settingsMenu.addEventListener('mouseleave', () => {
+      this.isHoveringControls = false;
+      this.handleUserActivity();
+    }, { signal });
 
     // Settings Menu toggle
     this.settingsBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       this.toggleSettingsMenu();
-    });
+    }, { signal });
 
-    document.addEventListener('click', () => {
-      this.settingsMenu.classList.remove('visible');
-    });
+    document.addEventListener('click', (e) => {
+      if (!this.settingsMenu.contains(e.target as Node) && e.target !== this.settingsBtn) {
+        this.closeSettingsMenu();
+      }
+    }, { signal });
 
-    // PiP & Fullscreen
-    this.pipBtn.addEventListener('click', () => this.player.togglePictureInPicture());
-    this.fullscreenBtn.addEventListener('click', () => this.player.toggleFullscreen());
+    // Cast, PiP & Fullscreen
+    this.castBtn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const result = await this.player.toggleCast();
+      if (!result.ok && result.reason && result.reason !== 'cancelled' && this.actionTooltip) {
+        const targetRect = this.castBtn.getBoundingClientRect();
+        const rootRect = this.root.getBoundingClientRect();
+        if (targetRect.width && rootRect.width) {
+          this.actionTooltip.textContent = result.reason;
+          const centerX = targetRect.left + targetRect.width / 2 - rootRect.left;
+          const halfW = (this.actionTooltip.offsetWidth || 120) / 2;
+          const clampedX = Math.max(halfW + 12, Math.min(rootRect.width - halfW - 12, centerX));
+          this.actionTooltip.style.left = `${clampedX}px`;
+          this.actionTooltip.classList.add('visible');
+          window.setTimeout(() => this.actionTooltip.classList.remove('visible'), 2200);
+        }
+      }
+    }, { signal });
+    this.pipBtn.addEventListener('click', () => this.player.togglePictureInPicture(), { signal });
+    this.fullscreenBtn.addEventListener('click', () => this.player.toggleFullscreen(), { signal });
 
-    // Activity tracker for hiding controls (only if controls enabled)
+    // Activity tracker for hiding controls
     if (this.player.options.showControls) {
-      this.root.addEventListener('mousemove', () => this.handleUserActivity());
-      this.root.addEventListener('click', () => this.handleUserActivity());
-      this.root.addEventListener('touchstart', () => this.handleUserActivity());
+      this.root.addEventListener('mousemove', () => this.handleUserActivity(), { signal });
+      this.root.addEventListener('click', () => this.handleUserActivity(), { signal });
+      this.root.addEventListener('touchstart', () => this.handleUserActivity(), { signal, passive: true });
       this.root.addEventListener('mouseleave', () => {
-        if (!this.player.videoElement.paused) {
+        if (!this.player.isPaused() && !this.settingsMenu.classList.contains('visible') && !this.isHoveringControls) {
           this.root.classList.remove('user-active');
         }
-      });
-      // Initial trigger so controls show on play start then hide after delay
+      }, { signal });
       this.handleUserActivity();
     }
 
@@ -256,11 +481,11 @@ export class UIPlugin implements ExtPlayerPlugin {
     this.player.on('play', () => this.updatePlayState());
     this.player.on('pause', () => this.updatePlayState());
     this.player.on('ended', () => this.updatePlayState());
-    this.player.on('loopchange', ({ loop }) => this.updateLoopState(loop));
     
     this.player.on('timeupdate', ({ currentTime, duration, progressPercentage }) => {
       this.currentTimeEl.textContent = formatTime(currentTime);
-      this.durationEl.textContent = formatTime(duration);
+      const remaining = Math.max(0, duration - currentTime);
+      this.durationEl.textContent = `-${formatTime(remaining)}`;
       if (!isScrubbing) {
         this.timelineProgress.style.width = `${progressPercentage}%`;
       }
@@ -270,23 +495,46 @@ export class UIPlugin implements ExtPlayerPlugin {
       this.timelineBuffered.style.width = `${bufferedPercentage}%`;
     });
 
-    
-    this.player.on('autoplaypolicy', ({ status }) => {
-      if (status === 'fallback_muted' && this.player.options.showUnmuteBanner) {
-        this.showUnmuteBannerOverlay();
+    this.player.on('fullscreenchange', ({ isFullscreen }) => {
+      if (isFullscreen) {
+        this.fullscreenBtn.innerHTML = PLAYER_ICONS.exitFullscreen;
+        this.fullscreenBtn.setAttribute('data-tooltip', 'Esci da schermo intero (f)');
+      } else {
+        this.fullscreenBtn.innerHTML = PLAYER_ICONS.fullscreen;
+        this.fullscreenBtn.setAttribute('data-tooltip', 'Schermo intero (f)');
       }
+    });
+
+    this.player.on('pipchange', ({ isPip }) => {
+      this.pipBtn.innerHTML = isPip ? PLAYER_ICONS.exitPip : PLAYER_ICONS.pip;
+      this.pipBtn.setAttribute('data-tooltip', isPip ? 'Esci da Picture-in-Picture (i)' : 'Picture-in-Picture (i)');
+    });
+
+    this.player.on('castchange', ({ isCasting }) => {
+      this.castBtn.innerHTML = isCasting ? PLAYER_ICONS.castActive : PLAYER_ICONS.cast;
+      this.castBtn.setAttribute('data-tooltip', isCasting ? 'Interrompi trasmissione (c)' : 'Trasmetti (c)');
     });
 
     this.player.on('volumechange', ({ volume, muted }) => {
       this.updateVolumeState(volume, muted);
-      if (!muted && this.unmuteBanner) {
-        this.unmuteBanner.style.display = 'none';
+    });
+
+    this.player.on('ratechange', ({ rate }) => {
+      this.activeSpeed = rate;
+      if (this.settingsMenu.classList.contains('visible')) {
+        this.renderSettingsContent();
+      }
+    });
+
+    this.player.on('qualitychange', ({ quality }) => {
+      this.activeQuality = String(quality.id);
+      if (this.settingsMenu.classList.contains('visible')) {
+        this.renderSettingsContent();
       }
     });
 
     this.player.on('qualitieschange', ({ qualities }) => {
       if (qualities && qualities.length > 0) {
-        // Respect defaultQuality: find matching level or fallback to first
         const defaultQ = this.player.options.defaultQuality;
         const match = qualities.find(
           (q) => String(q.id) === String(defaultQ) || q.label === String(defaultQ)
@@ -296,10 +544,60 @@ export class UIPlugin implements ExtPlayerPlugin {
       }
     });
 
-    this.player.on('qualitychange', ({ quality }) => {
-      this.activeQuality = String(quality.id);
-      this.renderSettingsContent();
-    });
+    // Global Floating Tooltip Pill Manager
+    let currentTooltipTarget: HTMLElement | null = null;
+    let tooltipTimeout: number | undefined;
+
+    const hideTooltip = () => {
+      if (tooltipTimeout) window.clearTimeout(tooltipTimeout);
+      currentTooltipTarget = null;
+      if (this.actionTooltip) this.actionTooltip.classList.remove('visible');
+    };
+
+    const showTooltipFor = (target: HTMLElement) => {
+      if (currentTooltipTarget === target) return;
+      currentTooltipTarget = target;
+
+      const text = target.getAttribute('data-tooltip');
+      if (!text) {
+        hideTooltip();
+        return;
+      }
+
+      this.actionTooltip.textContent = text;
+
+      const targetRect = target.getBoundingClientRect();
+      const rootRect = this.root.getBoundingClientRect();
+      if (!targetRect.width || !rootRect.width) return;
+
+      const centerX = targetRect.left + targetRect.width / 2 - rootRect.left;
+      const tooltipW = this.actionTooltip.offsetWidth || 80;
+      const halfW = tooltipW / 2;
+      const clampedX = Math.max(halfW + 12, Math.min(rootRect.width - halfW - 12, centerX));
+      this.actionTooltip.style.left = `${clampedX}px`;
+
+      if (tooltipTimeout) window.clearTimeout(tooltipTimeout);
+      tooltipTimeout = window.setTimeout(() => {
+        if (currentTooltipTarget === target) {
+          this.actionTooltip.classList.add('visible');
+        }
+      }, 60);
+    };
+
+    this.root.addEventListener('mousemove', (e: MouseEvent) => {
+      const target = (e.target as HTMLElement).closest('[data-tooltip]') as HTMLElement | null;
+      if (target) {
+        if (target.hasAttribute('title')) {
+          target.removeAttribute('title');
+        }
+        showTooltipFor(target);
+      } else {
+        hideTooltip();
+      }
+    }, { signal });
+
+    this.root.addEventListener('mouseleave', () => hideTooltip(), { signal });
+    this.root.addEventListener('click', () => hideTooltip(), { signal });
   }
 
   private handleUserActivity(): void {
@@ -308,113 +606,202 @@ export class UIPlugin implements ExtPlayerPlugin {
     if (this.hideControlsTimeout) {
       window.clearTimeout(this.hideControlsTimeout);
     }
+
+    if (this.settingsMenu.classList.contains('visible') || this.isHoveringControls) {
+      return;
+    }
+
     this.hideControlsTimeout = window.setTimeout(() => {
-      if (!this.player.videoElement.paused) {
+      if (!this.player.isPaused() && !this.settingsMenu.classList.contains('visible') && !this.isHoveringControls) {
         this.root.classList.remove('user-active');
       }
-    }, 2500);
-  }
-
-  
-  private showUnmuteBannerOverlay(): void {
-    if (!this.unmuteBanner) {
-      this.unmuteBanner = createElement('div', 'ext-player-unmute-banner', `${SVG_ICONS.volumeMute} Click per Attivare l'Audio`);
-      this.root.appendChild(this.unmuteBanner);
-      this.unmuteBanner.addEventListener('click', () => {
-        this.player.setMuted(false);
-        this.player.setVolume(1.0);
-        if (this.unmuteBanner) this.unmuteBanner.style.display = 'none';
-      });
-    } else {
-      this.unmuteBanner.style.display = 'flex';
-    }
+    }, 3500);
   }
 
   private updatePlayState(): void {
-    const isPaused = this.player.videoElement.paused;
+    const isPaused = this.player.isPaused();
     if (isPaused) {
       this.root.classList.add('paused');
-      this.playPauseBtn.innerHTML = SVG_ICONS.play;
+      this.playPauseBtn.innerHTML = PLAYER_ICONS.play;
+      this.playPauseBtn.setAttribute('data-tooltip', 'Riproduci (k)');
     } else {
       this.root.classList.remove('paused');
-      this.playPauseBtn.innerHTML = SVG_ICONS.pause;
-    }
-  }
-
-  private updateLoopState(loop: boolean): void {
-    if (this.loopBtn) {
-      if (loop) {
-        this.loopBtn.classList.add('loop-active');
-        this.loopBtn.title = 'Loop Active (Click to disable)';
-      } else {
-        this.loopBtn.classList.remove('loop-active');
-        this.loopBtn.title = 'Loop Disabled (Click to enable)';
-      }
+      this.playPauseBtn.innerHTML = PLAYER_ICONS.pause;
+      this.playPauseBtn.setAttribute('data-tooltip', 'Pausa (k)');
     }
   }
 
   private updateVolumeState(volume: number, muted: boolean): void {
     if (muted || volume === 0) {
-      this.volumeBtn.innerHTML = SVG_ICONS.volumeMute;
+      this.volumeBtn.innerHTML = PLAYER_ICONS.volumeMute;
+      this.volumeBtn.setAttribute('data-tooltip', 'Attiva audio (m)');
       this.volumeSlider.value = '0';
     } else {
-      this.volumeBtn.innerHTML = SVG_ICONS.volumeHigh;
+      this.volumeBtn.innerHTML = volume < 0.5 ? PLAYER_ICONS.volumeLow : PLAYER_ICONS.volumeHigh;
+      this.volumeBtn.setAttribute('data-tooltip', 'Disattiva audio (m)');
       this.volumeSlider.value = volume.toString();
     }
+  }
+
+  private closeSettingsMenu(): void {
+    this.settingsMenu.classList.remove('visible', 'anim-forward', 'anim-back');
+    this.root.classList.remove('menu-open');
+    this.handleUserActivity();
   }
 
   private toggleSettingsMenu(): void {
     const isVisible = this.settingsMenu.classList.contains('visible');
     if (isVisible) {
-      this.settingsMenu.classList.remove('visible');
+      this.closeSettingsMenu();
     } else {
+      this.currentMenuView = 'main';
+      this.settingsMenu.classList.remove('anim-forward', 'anim-back');
       this.renderSettingsContent();
       this.settingsMenu.classList.add('visible');
+      this.root.classList.add('menu-open');
     }
   }
 
   private renderSettingsContent(): void {
-    const speeds = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
-    const qualities = this.player.getQualities();
+    if (this.currentMenuView === 'main') {
+      this.renderMainMenu();
+    } else if (this.currentMenuView === 'speed') {
+      this.renderSpeedMenu();
+    } else if (this.currentMenuView === 'quality') {
+      this.renderQualityMenu();
+    }
+  }
 
-    const isLooping = this.player.videoElement.loop;
+  private renderMainMenu(): void {
+    const qualities = this.player.getQualities();
+    const hasQualities = qualities && qualities.length > 0;
+    const activeQObj = hasQualities ? qualities.find(q => String(q.id) === this.activeQuality || q.label === this.activeQuality) : undefined;
+    const activeQualityLabel = activeQObj ? activeQObj.label : (this.activeQuality.toLowerCase() === 'auto' ? 'Auto' : this.activeQuality);
 
     this.settingsMenu.innerHTML = `
-      <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #94a3b8; padding: 4px 8px;">Playback Options</div>
-      <div class="ext-player-menu-item ${isLooping ? 'active' : ''}" data-action="toggle-loop">
-        <span>Loop Video</span>
-        ${isLooping ? '✓' : ''}
+      ${hasQualities ? `
+      <div class="ext-player-v10-menu-item" data-navigate="quality">
+        <div class="v10-menu-left">
+          <span class="v10-menu-icon">${PLAYER_ICONS.quality}</span>
+          <span class="v10-menu-label">Qualità</span>
+        </div>
+        <div class="v10-menu-right">
+          <span class="v10-menu-value">${activeQualityLabel}</span>
+          ${PLAYER_ICONS.chevronRight}
+        </div>
+      </div>` : ''}
+
+      <div class="ext-player-v10-menu-item" data-navigate="speed">
+        <div class="v10-menu-left">
+          <span class="v10-menu-icon">${PLAYER_ICONS.speed}</span>
+          <span class="v10-menu-label">Velocità</span>
+        </div>
+        <div class="v10-menu-right">
+          <span class="v10-menu-value">${this.activeSpeed === 1.0 ? 'Standard' : this.activeSpeed + '×'}</span>
+          ${PLAYER_ICONS.chevronRight}
+        </div>
       </div>
 
-      <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #94a3b8; padding: 8px 8px 4px 8px; margin-top: 4px; border-top: 1px solid rgba(255,255,255,0.1);">Speed</div>
-      ${speeds.map(speed => `
-        <div class="ext-player-menu-item ${this.activeSpeed === speed ? 'active' : ''}" data-speed="${speed}">
-          <span>${speed === 1.0 ? 'Normal' : speed + 'x'}</span>
-          ${this.activeSpeed === speed ? '✓' : ''}
+      ${this.isPipSupported ? `
+      <div class="ext-player-v10-menu-item" data-action="pip">
+        <div class="v10-menu-left">
+          <span class="v10-menu-icon">${PLAYER_ICONS.pip}</span>
+          <span class="v10-menu-label">Picture-in-Picture</span>
         </div>
-      `).join('')}
-      
-      ${qualities.length > 0 ? `
-        <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #94a3b8; padding: 8px 8px 4px 8px; margin-top: 4px; border-top: 1px solid rgba(255,255,255,0.1);">Quality</div>
-        ${qualities.map(q => {
-          const isActive = this.activeQuality === String(q.id) || this.activeQuality === q.label;
+      </div>` : ''}
+    `;
+
+    this.settingsMenu.querySelectorAll('[data-navigate]').forEach(item => {
+      item.addEventListener('click', (e) => {
+        const target = (e.currentTarget as HTMLElement).dataset.navigate as 'speed' | 'quality';
+        this.currentMenuView = target;
+        this.settingsMenu.classList.remove('anim-back', 'anim-forward');
+        void this.settingsMenu.offsetWidth;
+        this.settingsMenu.classList.add('anim-forward');
+        this.renderSettingsContent();
+      });
+    });
+
+    const pipItem = this.settingsMenu.querySelector('[data-action="pip"]');
+    if (pipItem) {
+      pipItem.addEventListener('click', () => {
+        this.player.togglePictureInPicture();
+        this.toggleSettingsMenu();
+      });
+    }
+  }
+
+  private renderSpeedMenu(): void {
+    const speeds = [0.2, 0.5, 0.7, 1.0, 1.2, 1.5, 2.0];
+
+    this.settingsMenu.innerHTML = `
+      <div class="v10-submenu-header" id="back-to-main">
+        ${PLAYER_ICONS.chevronLeft}
+        <span>Velocità</span>
+      </div>
+      <div class="v10-submenu-list">
+        ${speeds.map(speed => {
+          const isActive = this.activeSpeed === speed;
+          const label = speed === 1.0 ? '1×' : `${speed}×`;
           return `
-            <div class="ext-player-menu-item ${isActive ? 'active' : ''}" data-quality-id="${q.id}">
-              <span>${q.label}</span>
-              ${isActive ? '✓' : ''}
+            <div class="v10-submenu-item ${isActive ? 'active' : ''}" data-speed="${speed}">
+              <span>${label}</span>
+              ${isActive ? PLAYER_ICONS.check : ''}
             </div>
           `;
         }).join('')}
-      ` : ''}
+      </div>
     `;
+
+    this.settingsMenu.querySelector('#back-to-main')!.addEventListener('click', () => {
+      this.currentMenuView = 'main';
+      this.settingsMenu.classList.remove('anim-back', 'anim-forward');
+      void this.settingsMenu.offsetWidth;
+      this.settingsMenu.classList.add('anim-back');
+      this.renderSettingsContent();
+    });
 
     this.settingsMenu.querySelectorAll('[data-speed]').forEach(item => {
       item.addEventListener('click', (e) => {
         const speed = parseFloat((e.currentTarget as HTMLElement).dataset.speed || '1.0');
         this.activeSpeed = speed;
         this.player.setPlaybackRate(speed);
-        this.settingsMenu.classList.remove('visible');
+        this.closeSettingsMenu();
       });
+    });
+  }
+
+  private renderQualityMenu(): void {
+    const qualities = this.player.getQualities();
+
+    this.settingsMenu.innerHTML = `
+      <div class="v10-submenu-header" id="back-to-main">
+        ${PLAYER_ICONS.chevronLeft}
+        <span>Qualità</span>
+      </div>
+      <div class="v10-submenu-list">
+        <div class="v10-submenu-item ${this.activeQuality === 'Auto' ? 'active' : ''}" data-quality-id="auto">
+          <span>Auto</span>
+          ${this.activeQuality === 'Auto' ? PLAYER_ICONS.check : ''}
+        </div>
+        ${qualities.map(q => {
+          const isActive = this.activeQuality === String(q.id) || this.activeQuality === q.label;
+          return `
+            <div class="v10-submenu-item ${isActive ? 'active' : ''}" data-quality-id="${q.id}">
+              <span>${q.label}</span>
+              ${isActive ? PLAYER_ICONS.check : ''}
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+
+    this.settingsMenu.querySelector('#back-to-main')!.addEventListener('click', () => {
+      this.currentMenuView = 'main';
+      this.settingsMenu.classList.remove('anim-back', 'anim-forward');
+      void this.settingsMenu.offsetWidth;
+      this.settingsMenu.classList.add('anim-back');
+      this.renderSettingsContent();
     });
 
     this.settingsMenu.querySelectorAll('[data-quality-id]').forEach(item => {
@@ -422,23 +809,36 @@ export class UIPlugin implements ExtPlayerPlugin {
         const qId = (e.currentTarget as HTMLElement).dataset.qualityId || 'auto';
         this.activeQuality = String(qId);
         this.player.setQuality(qId);
-        this.settingsMenu.classList.remove('visible');
+        this.closeSettingsMenu();
       });
     });
   }
 
   public destroy(): void {
-    if (this.controlsBar && this.controlsBar.parentNode) {
-      this.controlsBar.parentNode.removeChild(this.controlsBar);
+    this.abortController.abort();
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect();
+      this.resizeObserver = undefined;
     }
-    if (this.bigPlayBtn && this.bigPlayBtn.parentNode) {
-      this.bigPlayBtn.parentNode.removeChild(this.bigPlayBtn);
+    if (this.hideControlsTimeout) {
+      window.clearTimeout(this.hideControlsTimeout);
     }
-    if (this.headerTitleBar && this.headerTitleBar.parentNode) {
-      this.headerTitleBar.parentNode.removeChild(this.headerTitleBar);
-    }
-    if (this.unmuteBanner && this.unmuteBanner.parentNode) {
-      this.unmuteBanner.parentNode.removeChild(this.unmuteBanner);
+
+    const elementsToRemove = [
+      this.actionTooltip,
+      this.overlayGradient,
+      this.headerTitleBar,
+      this.unmuteBanner,
+      this.bufferingSpinner,
+      this.errorOverlay,
+      this.bigPlayBtn,
+      this.settingsMenu,
+      this.controlsBar,
+    ];
+    for (const el of elementsToRemove) {
+      if (el && el.parentNode) {
+        el.parentNode.removeChild(el);
+      }
     }
   }
 }

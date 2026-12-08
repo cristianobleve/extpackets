@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Audio &amp; Ambient - @cristianobleve/player</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/src/site.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="is-flush-top">
+    <section class="ambient-hero">
+      <div class="ambient-video-layer">
+        <div id="ambient-player"></div>
+      </div>
+      <div class="ambient-scrim"></div>
+      <div class="site-shell ambient-content">
+        <h1 class="hero-title">Background Preset</h1>
+        <p class="hero-lead">
+          Full-bleed ambient playback with controls disabled, muted autoplay, seamless looping, and cover sizing behind page typography.
+        </p>
+      </div>
+      <svg class="ambient-arch" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0,110 Q720,-20 1440,110 L1440,110 L0,110 Z" fill="var(--bg)" />
+      </svg>
+    </section>
+
+    <section class="section-block">
+      <div class="site-shell split-layout is-balanced">
+        <div>
+          <h2 class="section-title">Audio-Only Preset</h2>
+          <p class="section-desc">
+            With preset: 'audio' or direct audio files (.mp3, .wav, .ogg, .flac), the player hides the video surface and renders only the compact control bar.
+          </p>
+
+          <div class="track-list" role="list">
+            <button type="button" class="track-row is-active" data-track="odyssey">
+              <span>The Odyssey (Trailer Music)</span>
+              <span class="track-meta">MP3</span>
+            </button>
+            <button type="button" class="track-row" data-track="sample">
+              <span>Sample Ambient Track</span>
+              <span class="track-meta">MP3</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div id="audio-player"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script type="module" src="/src/main-audio.ts"></script>
+</body>
+</html>

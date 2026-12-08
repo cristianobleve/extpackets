@@ -1,72 +1,119 @@
 import { resolveCloudMediaUrl } from '../utils/cloud';
 
-export type SupportedMediaType = 'hls' | 'mp4' | 'webm' | 'mov_transcode' | 'unknown';
+export type SupportedMediaType =
+  | 'hls'
+  | 'dash'
+  | 'mp4'
+  | 'webm'
+  | 'ogg'
+  | 'mov'
+  | 'mkv'
+  | 'audio'
+  | 'blob'
+  | 'unknown';
 
 export interface ResolvedMediaSource {
   originalUrl: string;
   resolvedUrl: string;
   mediaType: SupportedMediaType;
+  mimeType: string;
   isHLS: boolean;
-  needsTranscode: boolean;
+  isAudio: boolean;
+  canPlayNatively: boolean;
 }
+
+const MIME_BY_EXT: Record<string, { type: SupportedMediaType; mime: string; isAudio?: boolean }> = {
+  '.m3u8': { type: 'hls', mime: 'application/vnd.apple.mpegurl' },
+  '.mpd': { type: 'dash', mime: 'application/dash+xml' },
+  '.mp4': { type: 'mp4', mime: 'video/mp4' },
+  '.m4v': { type: 'mp4', mime: 'video/mp4' },
+  '.3gp': { type: 'mp4', mime: 'video/3gpp' },
+  '.webm': { type: 'webm', mime: 'video/webm' },
+  '.ogv': { type: 'ogg', mime: 'video/ogg' },
+  '.mov': { type: 'mov', mime: 'video/quicktime' },
+  '.mkv': { type: 'mkv', mime: 'video/x-matroska' },
+  '.avi': { type: 'unknown', mime: 'video/x-msvideo' },
+  '.flv': { type: 'unknown', mime: 'video/x-flv' },
+  '.ts': { type: 'unknown', mime: 'video/mp2t' },
+  '.mp3': { type: 'audio', mime: 'audio/mpeg', isAudio: true },
+  '.wav': { type: 'audio', mime: 'audio/wav', isAudio: true },
+  '.ogg': { type: 'audio', mime: 'audio/ogg', isAudio: true },
+  '.oga': { type: 'audio', mime: 'audio/ogg', isAudio: true },
+  '.aac': { type: 'audio', mime: 'audio/aac', isAudio: true },
+  '.flac': { type: 'audio', mime: 'audio/flac', isAudio: true },
+  '.m4a': { type: 'audio', mime: 'audio/mp4', isAudio: true },
+  '.opus': { type: 'audio', mime: 'audio/opus', isAudio: true },
+};
 
 export class SmartMediaEngine {
   /**
-   * Automatically inspects, normalizes and routes ANY video URL
-   * (.m3u8, .mp4, .mov, .mkv, .webm, Google Drive, S3, etc.)
-   * into a client-playable format.
+   * Inspects, normalizes and classifies any media URL
+   * (.mp4, .webm, .ogv, .mov, .mkv, .m4v, .m3u8, .mp3, .wav, .ogg, .flac, cloud links, blob/data URIs).
    */
-  public static async analyzeSource(url: string): Promise<ResolvedMediaSource> {
+  public static analyzeSourceSync(url: string): ResolvedMediaSource {
     const cloudResolved = resolveCloudMediaUrl(url);
-    const lowercaseUrl = cloudResolved.toLowerCase().split('?')[0];
+    const trimmed = cloudResolved.trim();
+    const lower = trimmed.toLowerCase();
 
-    // 1. Check if it's an HLS Manifest (.m3u8)
-    if (lowercaseUrl.endsWith('.m3u8') || lowercaseUrl.includes('m3u8')) {
+    if (lower.startsWith('blob:') || lower.startsWith('data:')) {
+      const isAudioData = lower.startsWith('data:audio/');
       return {
         originalUrl: url,
-        resolvedUrl: cloudResolved,
+        resolvedUrl: trimmed,
+        mediaType: isAudioData ? 'audio' : 'blob',
+        mimeType: isAudioData ? 'audio/*' : 'video/*',
+        isHLS: false,
+        isAudio: isAudioData,
+        canPlayNatively: true,
+      };
+    }
+
+    const pathOnly = lower.split('?')[0].split('#')[0];
+
+    if (pathOnly.endsWith('.m3u8') || lower.includes('.m3u8')) {
+      return {
+        originalUrl: url,
+        resolvedUrl: trimmed,
         mediaType: 'hls',
+        mimeType: 'application/vnd.apple.mpegurl',
         isHLS: true,
-        needsTranscode: false
+        isAudio: false,
+        canPlayNatively: this.checkCanPlay('application/vnd.apple.mpegurl'),
       };
     }
 
-    // 2. Check if it's standard MP4 or WebM
-    if (lowercaseUrl.endsWith('.mp4') || lowercaseUrl.endsWith('.webm') || lowercaseUrl.endsWith('.ogv')) {
-      return {
-        originalUrl: url,
-        resolvedUrl: cloudResolved,
-        mediaType: lowercaseUrl.endsWith('.webm') ? 'webm' : 'mp4',
-        isHLS: false,
-        needsTranscode: false
-      };
+    for (const [ext, info] of Object.entries(MIME_BY_EXT)) {
+      if (pathOnly.endsWith(ext)) {
+        return {
+          originalUrl: url,
+          resolvedUrl: trimmed,
+          mediaType: info.type,
+          mimeType: info.mime,
+          isHLS: info.type === 'hls',
+          isAudio: Boolean(info.isAudio),
+          canPlayNatively: this.checkCanPlay(info.mime),
+        };
+      }
     }
 
-    // 3. Check for MOV, MKV, AVI, FLV or unknown containers requiring automatic client transcode/wrap
-    if (
-      lowercaseUrl.endsWith('.mov') ||
-      lowercaseUrl.endsWith('.mkv') ||
-      lowercaseUrl.endsWith('.avi') ||
-      lowercaseUrl.endsWith('.flv') ||
-      lowercaseUrl.endsWith('.ts')
-    ) {
-      console.log(`[SmartMediaEngine] Detected container format (${lowercaseUrl}). Routing through client transcode engine.`);
-      return {
-        originalUrl: url,
-        resolvedUrl: cloudResolved,
-        mediaType: 'mov_transcode',
-        isHLS: false,
-        needsTranscode: true
-      };
-    }
-
-    // 4. Default fallback: treatment as MP4 with auto-cloud resolution
     return {
       originalUrl: url,
-      resolvedUrl: cloudResolved,
+      resolvedUrl: trimmed,
       mediaType: 'mp4',
+      mimeType: 'video/mp4',
       isHLS: false,
-      needsTranscode: false
+      isAudio: false,
+      canPlayNatively: true,
     };
+  }
+
+  public static async analyzeSource(url: string): Promise<ResolvedMediaSource> {
+    return this.analyzeSourceSync(url);
+  }
+
+  private static checkCanPlay(mime: string): boolean {
+    if (typeof document === 'undefined') return true;
+    const video = document.createElement('video');
+    return video.canPlayType(mime) !== '';
   }
 }

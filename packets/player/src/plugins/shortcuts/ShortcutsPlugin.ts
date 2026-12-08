@@ -5,15 +5,41 @@ export class ShortcutsPlugin implements ExtPlayerPlugin {
   public version = '1.0.0';
 
   private player!: ExtPlayerInstance;
-  private onKeyDownBound!: (e: KeyboardEvent) => void;
+  private abortController: AbortController = new AbortController();
+  private static activePlayer: ExtPlayerInstance | null = null;
 
   public init(player: ExtPlayerInstance): void {
     this.player = player;
-    this.onKeyDownBound = this.handleKeyDown.bind(this);
-    window.addEventListener('keydown', this.onKeyDownBound);
+    const signal = this.abortController.signal;
+
+    // Mark this player as active when user interacts with it
+    const markActive = () => {
+      ShortcutsPlugin.activePlayer = this.player;
+    };
+    this.player.containerElement.addEventListener('pointerdown', markActive, { signal });
+    this.player.containerElement.addEventListener('focusin', markActive, { signal });
+
+    window.addEventListener('keydown', (e) => this.handleKeyDown(e), { signal });
   }
 
   private handleKeyDown(e: KeyboardEvent): void {
+    // Ignore keyboard shortcuts for background video preset
+    if (this.player.options.preset === 'background') {
+      return;
+    }
+
+    // Scope shortcuts to focused, fullscreen, or last-interacted player
+    const container = this.player.containerElement;
+    const doc = document as any;
+    const fsElement = document.fullscreenElement || doc.webkitFullscreenElement;
+    const isFocused = container === document.activeElement || container.contains(document.activeElement);
+    const isFullscreen = fsElement === container;
+    const isActivePlayer = ShortcutsPlugin.activePlayer === this.player;
+
+    if (!isFocused && !isFullscreen && !isActivePlayer) {
+      return;
+    }
+
     // Ignore if focus is in an input/textarea
     const active = document.activeElement;
     if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || (active as HTMLElement).isContentEditable)) {
@@ -21,6 +47,15 @@ export class ShortcutsPlugin implements ExtPlayerPlugin {
     }
 
     const key = e.key.toLowerCase();
+    const duration = this.player.getDuration();
+
+    // Number keys 0-9 for seeking to percentage
+    if (/^[0-9]$/.test(key) && duration > 0) {
+      e.preventDefault();
+      const pct = parseInt(key, 10) * 0.1;
+      this.player.seek(duration * pct);
+      return;
+    }
 
     switch (key) {
       case ' ':
@@ -30,28 +65,37 @@ export class ShortcutsPlugin implements ExtPlayerPlugin {
         break;
 
       case 'arrowleft':
+        e.preventDefault();
+        this.player.seek(this.player.getCurrentTime() - 5);
+        break;
+
       case 'j':
         e.preventDefault();
-        this.player.seek(this.player.videoElement.currentTime - 5);
+        this.player.seek(this.player.getCurrentTime() - 10);
         break;
 
       case 'arrowright':
+        e.preventDefault();
+        this.player.seek(this.player.getCurrentTime() + 5);
+        break;
+
       case 'l':
         e.preventDefault();
-        this.player.seek(this.player.videoElement.currentTime + 5);
+        this.player.seek(this.player.getCurrentTime() + 10);
         break;
 
       case 'arrowup':
         e.preventDefault();
-        this.player.setVolume(this.player.videoElement.volume + 0.1);
+        this.player.setVolume(this.player.getVolume() + 0.05);
         break;
 
       case 'arrowdown':
         e.preventDefault();
-        this.player.setVolume(this.player.videoElement.volume - 0.1);
+        this.player.setVolume(this.player.getVolume() - 0.05);
         break;
 
       case 'f':
+        if (this.player.options.preset === 'audio') return;
         e.preventDefault();
         this.player.toggleFullscreen();
         break;
@@ -60,12 +104,49 @@ export class ShortcutsPlugin implements ExtPlayerPlugin {
         e.preventDefault();
         this.player.toggleMute();
         break;
+
+      case 'i':
+        if (this.player.options.preset === 'audio') return;
+        e.preventDefault();
+        this.player.togglePictureInPicture();
+        break;
+
+      case 'c':
+        if (this.player.options.preset === 'audio') return;
+        e.preventDefault();
+        this.player.toggleCast();
+        break;
+
+      case 'home':
+        e.preventDefault();
+        this.player.seek(0);
+        break;
+
+      case 'end':
+        if (duration > 0) {
+          e.preventDefault();
+          this.player.seek(duration);
+        }
+        break;
+
+      case '>':
+      case '.':
+        e.preventDefault();
+        this.player.setPlaybackRate(Math.min(2.0, (this.player.videoElement.playbackRate || 1.0) + 0.25));
+        break;
+
+      case '<':
+      case ',':
+        e.preventDefault();
+        this.player.setPlaybackRate(Math.max(0.25, (this.player.videoElement.playbackRate || 1.0) - 0.25));
+        break;
     }
   }
 
   public destroy(): void {
-    if (this.onKeyDownBound) {
-      window.removeEventListener('keydown', this.onKeyDownBound);
+    this.abortController.abort();
+    if (ShortcutsPlugin.activePlayer === this.player) {
+      ShortcutsPlugin.activePlayer = null;
     }
   }
 }

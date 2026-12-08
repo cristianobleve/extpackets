@@ -12,6 +12,7 @@
 | [`@cristianobleve/audio`](./packets/audio) | Glassmorphism Audio Player with Realtime Web Audio Waveform Visualizer & Playlist | `1.0.0` | [![npm](https://img.shields.io/npm/v/@cristianobleve/audio.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/audio) |
 | [`@cristianobleve/lightbox`](./packets/lightbox) | High-performance Image & Video Gallery Viewer with Pinch-Zoom & Pan | `1.0.0` | [![npm](https://img.shields.io/npm/v/@cristianobleve/lightbox.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/lightbox) |
 | [`@cristianobleve/uploader`](./packets/uploader) | Drag & Drop File Uploader with Chunking, Instant Preview & Progress Bar | `1.0.0` | [![npm](https://img.shields.io/npm/v/@cristianobleve/uploader.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/uploader) |
+| [`@cristianobleve/pdfvisualizer`](./packets/pdfvisualizer) | Modular PDF Visualizer & Document Intelligence Analyzer with 1Password Aesthetic | `1.0.0` | [![npm](https://img.shields.io/npm/v/@cristianobleve/pdfvisualizer.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/pdfvisualizer) |
 
 ---
 
@@ -114,6 +115,29 @@ const player = new ExtPlayer('#video-container', {
     endpoint: '/api/upload',
     maxFileSizeMB: 50,
     onSuccess: (res) => console.log('File uploaded successfully!', res)
+  });
+</script>
+```
+
+---
+
+### 5. 📑 PdfVisualizer (`@cristianobleve/pdfvisualizer`)
+
+```html
+<link rel="stylesheet" href="https://cdn.cristianobleve.com/packets/pdfvisualizer/latest/pdf-visualizer.css">
+<script src="https://cdn.cristianobleve.com/packets/pdfvisualizer/latest/pdf-visualizer.min.js"></script>
+
+<div id="pdf-viewer" style="width: 100%; height: 750px;"></div>
+
+<script>
+  // Initialize with modular external config or inline settings
+  const viewer = new PdfVisualizer('#pdf-viewer', {
+    configUrl: './pdfvisualizer.config.json',
+    src: 'https://example.com/contratto.pdf',
+    theme: '1password-dark',
+    onLoaded: (intel) => {
+      console.log('Document Intelligence Extracted:', intel);
+    }
   });
 </script>
 ```

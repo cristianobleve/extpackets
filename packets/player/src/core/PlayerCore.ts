@@ -3,7 +3,14 @@ import { EventEmitter } from './EventEmitter';
 import { PluginManager } from './PluginManager';
 import { ExtPlayerInstance, ExtPlayerOptions, ExtPlayerPlugin, PlayerEventMap, QualityLevel } from './types';
 import { getElement } from '../utils/dom';
-import { resolveCloudMediaUrl } from '../utils/cloud';
+import { UIPlugin } from '../plugins/ui/UIPlugin';
+import { HLSPlugin } from '../plugins/hls/HLSPlugin';
+import { YouTubePlugin } from '../plugins/youtube/YouTubePlugin';
+import { VimeoPlugin } from '../plugins/vimeo/VimeoPlugin';
+import { VideoProviderPlugin } from '../plugins/provider/VideoProviderPlugin';
+import { ShortcutsPlugin } from '../plugins/shortcuts/ShortcutsPlugin';
+import { ThumbnailsPlugin } from '../plugins/thumbnails/ThumbnailsPlugin';
+import { SmartMediaEngine } from './SmartMediaEngine';
 
 export class PlayerCore implements ExtPlayerInstance {
   public readonly videoElement: HTMLVideoElement;
@@ -14,42 +21,78 @@ export class PlayerCore implements ExtPlayerInstance {
   private pluginManager: PluginManager;
   private currentQuality?: QualityLevel;
   private destroyed: boolean = false;
+  private abortController: AbortController = new AbortController();
 
-  constructor(userOptions: ExtPlayerOptions) {
+  constructor(targetOrOptions: string | HTMLElement | ExtPlayerOptions, userOptions?: Omit<ExtPlayerOptions, 'target'> | Partial<ExtPlayerOptions>) {
+    let opts: ExtPlayerOptions;
+    if (typeof targetOrOptions === 'string' || targetOrOptions instanceof HTMLElement) {
+      opts = { target: targetOrOptions, ...(userOptions || {}) };
+    } else {
+      opts = targetOrOptions;
+    }
+
     // 1. Resolve Target Container
-    this.containerElement = getElement(userOptions.target);
+    this.containerElement = getElement(opts.target);
     this.containerElement.classList.add('ext-player-root');
 
     // 2. Set Default Options
     this.options = {
-      target: userOptions.target,
-      src: userOptions.src || '',
-      thumbsVttUrl: userOptions.thumbsVttUrl || '',
-      poster: userOptions.poster || '',
-      autoPoster: userOptions.autoPoster ?? true,
-      title: userOptions.title || '',
-      showTitle: userOptions.showTitle ?? true,
-      autoplay: userOptions.autoplay ?? false,
-      loop: userOptions.loop ?? false,
-      muted: userOptions.muted ?? false,
-      volume: userOptions.volume ?? 1.0,
-      theme: userOptions.theme || 'monochrome',
-      themeColor: userOptions.themeColor || '',
-      fontFamily: userOptions.fontFamily || "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-      fontUrl: userOptions.fontUrl || "",
-      showControls: userOptions.showControls ?? true,
-      showTime: userOptions.showTime ?? true,
-      ambientGlow: userOptions.ambientGlow ?? false,
-      showLoopBtn: userOptions.showLoopBtn ?? true,
-      showUnmuteBanner: userOptions.showUnmuteBanner ?? true,
-      drm: userOptions.drm || {},
-      preload: userOptions.preload || 'metadata',
-      crossOrigin: (userOptions.crossOrigin as any) || '',
-      qualities: userOptions.qualities || [],
-      defaultQuality: userOptions.defaultQuality || 'auto',
-      useDefaultUI: userOptions.useDefaultUI ?? true,
-      useShortcuts: userOptions.useShortcuts ?? true,
+      target: opts.target,
+      src: opts.src || '',
+      thumbsVttUrl: opts.thumbsVttUrl || '',
+      poster: opts.poster || '',
+      autoPoster: opts.autoPoster ?? true,
+      title: opts.title || '',
+      showTitle: opts.showTitle ?? true,
+      autoplay: opts.autoplay ?? false,
+      loop: opts.loop ?? false,
+      muted: opts.muted ?? false,
+      volume: opts.volume ?? 1.0,
+      theme: opts.theme || 'monochrome',
+      themeColor: opts.themeColor || '',
+      fontFamily: opts.fontFamily || "'Instrument Sans Variable', 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      fontUrl: opts.fontUrl || "",
+      showControls: opts.showControls ?? true,
+      showTime: opts.showTime ?? true,
+      ambientGlow: opts.ambientGlow ?? false,
+      showLoopBtn: opts.showLoopBtn ?? true,
+      showUnmuteBanner: opts.showUnmuteBanner ?? true,
+      drm: opts.drm || {},
+      preload: opts.preload || 'metadata',
+      crossOrigin: (opts.crossOrigin as any) || '',
+      qualities: opts.qualities || [],
+      defaultQuality: opts.defaultQuality || 'auto',
+      useDefaultUI: opts.useDefaultUI ?? true,
+      useShortcuts: opts.useShortcuts ?? true,
+      preset: opts.preset || 'video',
+      features: opts.features || [],
+      controls: opts.controls ?? true,
+      components: opts.components || [],
+      aspectRatio: opts.aspectRatio || '',
+      protectSource: opts.protectSource ?? true,
     };
+
+    if (this.options.preset === 'background') {
+      this.containerElement.classList.add('preset-background');
+      this.options.showControls = false;
+      this.options.autoplay = true;
+      this.options.muted = true;
+      this.options.loop = true;
+      this.options.showUnmuteBanner = false;
+      this.options.showTitle = false;
+    } else if (this.options.preset === 'audio' || this.isAudioOnlySource(this.options.src)) {
+      this.options.preset = 'audio';
+      this.containerElement.classList.add('preset-audio');
+      this.options.autoPoster = false;
+    }
+
+    if (this.options.aspectRatio) {
+      this.containerElement.style.aspectRatio = this.options.aspectRatio;
+    }
+
+    if (this.options.preset !== 'background' && !this.containerElement.hasAttribute('tabindex')) {
+      this.containerElement.setAttribute('tabindex', '0');
+    }
 
     // Apply Theme & CSS Custom Variables
     if (this.options.fontUrl) {
@@ -76,8 +119,19 @@ export class PlayerCore implements ExtPlayerInstance {
 
     this.setupVideoAttributes();
 
-    // 4. Initialize Plugin Manager
+    // 4. Initialize Plugin Manager & Default Plugins
     this.pluginManager = new PluginManager(this);
+    this.registerPlugin(new HLSPlugin());
+    this.registerPlugin(new VideoProviderPlugin());
+    this.registerPlugin(new YouTubePlugin());
+    this.registerPlugin(new VimeoPlugin());
+    this.registerPlugin(new ThumbnailsPlugin());
+    if (this.options.useDefaultUI) {
+      this.registerPlugin(new UIPlugin());
+    }
+    if (this.options.useShortcuts) {
+      this.registerPlugin(new ShortcutsPlugin());
+    }
 
     // 5. Bind Native Video Events
     this.bindNativeEvents();
@@ -101,63 +155,114 @@ export class PlayerCore implements ExtPlayerInstance {
     }
   }
 
+  private isAudioOnlySource(src?: string): boolean {
+    if (!src) return false;
+    const clean = src.toLowerCase().split('?')[0].split('#')[0];
+    return /\.(mp3|wav|ogg|aac|flac|m4a|opus|oga)$/.test(clean);
+  }
+
   private setupVideoAttributes(): void {
     const v = this.videoElement;
     v.classList.add('ext-player-video');
     v.playsInline = true;
     v.preload = this.options.preload;
+    if (this.options.protectSource) {
+      v.setAttribute('controlsList', 'nodownload');
+      (v as any).disablePictureInPicture = false;
+      (v as any).disableRemotePlayback = false;
+      this.containerElement.classList.add('is-source-protected');
+    }
+    if (this.options.preset === 'audio') {
+      v.style.display = 'none';
+      v.setAttribute('aria-hidden', 'true');
+      (v as any).disablePictureInPicture = true;
+    }
     if (this.options.crossOrigin) {
       v.crossOrigin = this.options.crossOrigin;
     } else {
       v.removeAttribute('crossorigin');
     }
     if (this.options.poster) v.poster = this.options.poster;
-    if (this.options.autoplay) v.autoplay = !!this.options.autoplay;
-    v.loop = this.options.loop;
-    v.muted = this.options.muted;
+    if (this.options.autoplay) {
+      v.autoplay = true;
+      v.setAttribute('autoplay', '');
+    }
+    if (this.options.loop) {
+      v.loop = true;
+      v.setAttribute('loop', '');
+    }
+    if (this.options.muted) {
+      v.muted = true;
+      v.setAttribute('muted', '');
+    }
     v.volume = this.options.volume;
   }
 
   private bindNativeEvents(): void {
     const v = this.videoElement;
+    const signal = this.abortController.signal;
 
     v.addEventListener('loadedmetadata', () => {
+      if (!this.options.aspectRatio && this.options.preset !== 'background' && this.options.preset !== 'audio') {
+        if (v.videoHeight > v.videoWidth) {
+          this.containerElement.classList.add('is-portrait');
+        } else {
+          this.containerElement.classList.remove('is-portrait');
+        }
+      }
       this.eventEmitter.emit('ready');
       if (this.options.autoplay) {
         this.handleAutoplay();
       }
-    });
+    }, { signal });
 
     v.addEventListener('loadeddata', async () => {
       if (!this.options.poster && this.options.autoPoster && !v.poster) {
         const autoPosterUrl = await generateAutoPoster(v);
-        if (autoPosterUrl) {
+        if (autoPosterUrl && !this.destroyed) {
           v.poster = autoPosterUrl;
           (this.options as any).poster = autoPosterUrl;
           this.eventEmitter.emit('postergenerated', { posterUrl: autoPosterUrl });
-          console.log('[ExtPlayer] Auto-extracted poster thumbnail frame from video.');
         }
       }
-    });
+    }, { signal });
+
+    v.addEventListener('waiting', () => {
+      this.containerElement.classList.add('is-buffering');
+      this.eventEmitter.emit('waiting');
+      this.eventEmitter.emit('buffering', { isBuffering: true });
+    }, { signal });
+
+    const clearBuffering = () => {
+      this.containerElement.classList.remove('is-buffering');
+      this.containerElement.classList.remove('is-error');
+      this.eventEmitter.emit('buffering', { isBuffering: false });
+    };
+
+    v.addEventListener('playing', clearBuffering, { signal });
+    v.addEventListener('canplay', clearBuffering, { signal });
+    v.addEventListener('seeked', clearBuffering, { signal });
 
     v.addEventListener('play', () => {
       this.eventEmitter.emit('play');
-    });
+    }, { signal });
 
     v.addEventListener('pause', () => {
+      this.containerElement.classList.remove('is-buffering');
       this.eventEmitter.emit('pause');
-    });
+    }, { signal });
 
     v.addEventListener('ended', () => {
+      this.containerElement.classList.remove('is-buffering');
       this.eventEmitter.emit('ended');
-    });
+    }, { signal });
 
     v.addEventListener('timeupdate', () => {
       const currentTime = v.currentTime;
       const duration = v.duration || 0;
       const progressPercentage = duration > 0 ? (currentTime / duration) * 100 : 0;
       this.eventEmitter.emit('timeupdate', { currentTime, duration, progressPercentage });
-    });
+    }, { signal });
 
     v.addEventListener('progress', () => {
       let bufferedPercentage = 0;
@@ -165,39 +270,90 @@ export class PlayerCore implements ExtPlayerInstance {
         bufferedPercentage = (v.buffered.end(v.buffered.length - 1) / v.duration) * 100;
       }
       this.eventEmitter.emit('progress', { bufferedPercentage });
-    });
+    }, { signal });
 
     v.addEventListener('volumechange', () => {
       this.eventEmitter.emit('volumechange', { volume: v.volume, muted: v.muted });
-    });
+    }, { signal });
 
     v.addEventListener('ratechange', () => {
       this.eventEmitter.emit('ratechange', { rate: v.playbackRate });
-    });
+    }, { signal });
 
     v.addEventListener('error', () => {
+      this.containerElement.classList.remove('is-buffering');
+      this.containerElement.classList.add('is-error');
       if (v.error) {
         this.eventEmitter.emit('error', { error: v.error });
       }
-    });
+    }, { signal });
 
-    document.addEventListener('fullscreenchange', () => {
-      const isFullscreen = document.fullscreenElement === this.containerElement;
-      if (isFullscreen) {
-        this.containerElement.classList.add('is-fullscreen');
-      } else {
-        this.containerElement.classList.remove('is-fullscreen');
-      }
+    const syncFullscreen = () => {
+      const doc = document as any;
+      const fsEl = document.fullscreenElement || doc.webkitFullscreenElement;
+      const isFullscreen = fsEl === this.containerElement || Boolean((v as any).webkitDisplayingFullscreen);
+      this.containerElement.classList.toggle('is-fullscreen', isFullscreen);
       this.eventEmitter.emit('fullscreenchange', { isFullscreen });
-    });
+    };
+
+    document.addEventListener('fullscreenchange', syncFullscreen, { signal });
+    document.addEventListener('webkitfullscreenchange', syncFullscreen, { signal });
+    v.addEventListener('webkitbeginfullscreen', syncFullscreen, { signal });
+    v.addEventListener('webkitendfullscreen', syncFullscreen, { signal });
 
     v.addEventListener('enterpictureinpicture', () => {
       this.eventEmitter.emit('pipchange', { isPip: true });
-    });
+    }, { signal });
 
     v.addEventListener('leavepictureinpicture', () => {
       this.eventEmitter.emit('pipchange', { isPip: false });
-    });
+    }, { signal });
+
+    v.addEventListener('webkitpresentationmodechanged', () => {
+      const mode = (v as any).webkitPresentationMode;
+      this.eventEmitter.emit('pipchange', { isPip: mode === 'picture-in-picture' });
+    }, { signal });
+
+    const remote = (v as any).remote;
+    if (remote && typeof remote.addEventListener === 'function') {
+      remote.addEventListener('connecting', () => {
+        this.containerElement.classList.add('is-casting');
+      }, { signal });
+      remote.addEventListener('connect', () => {
+        this.containerElement.classList.add('is-casting');
+        this.eventEmitter.emit('castchange', { isCasting: true });
+      }, { signal });
+      remote.addEventListener('disconnect', () => {
+        this.containerElement.classList.remove('is-casting');
+        this.eventEmitter.emit('castchange', { isCasting: false });
+      }, { signal });
+    }
+
+    v.addEventListener('webkitcurrentplaybacktargetiswirelesschanged', () => {
+      const isCasting = Boolean((v as any).webkitCurrentPlaybackTargetIsWireless);
+      this.containerElement.classList.toggle('is-casting', isCasting);
+      this.eventEmitter.emit('castchange', { isCasting });
+    }, { signal });
+
+    if (this.options.protectSource) {
+      const blockEvent = (e: Event) => {
+        e.preventDefault();
+        e.stopPropagation();
+      };
+      this.containerElement.addEventListener('contextmenu', blockEvent, { signal });
+      v.addEventListener('contextmenu', blockEvent, { signal });
+      v.addEventListener('dragstart', blockEvent, { signal });
+      this.containerElement.addEventListener('dragstart', blockEvent, { signal });
+      this.containerElement.addEventListener(
+        'keydown',
+        (e: KeyboardEvent) => {
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+            e.preventDefault();
+          }
+        },
+        { signal }
+      );
+    }
   }
 
   // --- Public API Methods ---
@@ -239,20 +395,74 @@ export class PlayerCore implements ExtPlayerInstance {
     }
   }
 
+  public isPaused(): boolean {
+    const ytPlugin = this.getPlugin<any>('ExtPlayerYouTube');
+    if (ytPlugin?.isYouTube?.()) return ytPlugin.isPaused();
+    const vimeoPlugin = this.getPlugin<any>('ExtPlayerVimeo');
+    if (vimeoPlugin?.isVimeo?.()) return vimeoPlugin.isPaused();
+    return this.videoElement.paused;
+  }
+
+  public isMuted(): boolean {
+    const ytPlugin = this.getPlugin<any>('ExtPlayerYouTube');
+    if (ytPlugin?.isYouTube?.()) return ytPlugin.isMuted();
+    const vimeoPlugin = this.getPlugin<any>('ExtPlayerVimeo');
+    if (vimeoPlugin?.isVimeo?.()) return vimeoPlugin.isMuted();
+    return this.videoElement.muted;
+  }
+
+  public getCurrentTime(): number {
+    const ytPlugin = this.getPlugin<any>('ExtPlayerYouTube');
+    if (ytPlugin?.isYouTube?.()) return ytPlugin.getCurrentTime();
+    const vimeoPlugin = this.getPlugin<any>('ExtPlayerVimeo');
+    if (vimeoPlugin?.isVimeo?.()) return vimeoPlugin.getCurrentTime();
+    return this.videoElement.currentTime || 0;
+  }
+
+  public getDuration(): number {
+    const ytPlugin = this.getPlugin<any>('ExtPlayerYouTube');
+    if (ytPlugin?.isYouTube?.()) return ytPlugin.getDuration();
+    const vimeoPlugin = this.getPlugin<any>('ExtPlayerVimeo');
+    if (vimeoPlugin?.isVimeo?.()) return vimeoPlugin.getDuration();
+    return this.videoElement.duration || 0;
+  }
+
+  public getVolume(): number {
+    const ytPlugin = this.getPlugin<any>('ExtPlayerYouTube');
+    if (ytPlugin?.isYouTube?.()) return ytPlugin.getVolume();
+    const vimeoPlugin = this.getPlugin<any>('ExtPlayerVimeo');
+    if (vimeoPlugin?.isVimeo?.()) return vimeoPlugin.getVolume();
+    return this.videoElement.volume;
+  }
+
   public async play(): Promise<void> {
+    const ytPlugin = this.getPlugin<any>('ExtPlayerYouTube');
+    if (ytPlugin && typeof ytPlugin.isYouTube === 'function' && ytPlugin.isYouTube()) {
+      ytPlugin.play();
+      return;
+    }
     try {
       await this.videoElement.play();
     } catch (err) {
       console.warn('[ExtPlayer] Play prevented or failed:', err);
-      throw err;
     }
   }
 
   public pause(): void {
+    const ytPlugin = this.getPlugin<any>('ExtPlayerYouTube');
+    if (ytPlugin && typeof ytPlugin.isYouTube === 'function' && ytPlugin.isYouTube()) {
+      ytPlugin.pause();
+      return;
+    }
     this.videoElement.pause();
   }
 
   public togglePlay(): void {
+    const ytPlugin = this.getPlugin<any>('ExtPlayerYouTube');
+    if (ytPlugin && typeof ytPlugin.isYouTube === 'function' && ytPlugin.isYouTube()) {
+      ytPlugin.togglePlay();
+      return;
+    }
     if (this.videoElement.paused) {
       this.play();
     } else {
@@ -262,29 +472,53 @@ export class PlayerCore implements ExtPlayerInstance {
 
   public seek(timeInSeconds: number): void {
     if (isNaN(timeInSeconds)) return;
+    const ytPlugin = this.getPlugin<any>('ExtPlayerYouTube');
+    if (ytPlugin && typeof ytPlugin.isYouTube === 'function' && ytPlugin.isYouTube()) {
+      ytPlugin.seek(timeInSeconds);
+      return;
+    }
     const clampedTime = Math.max(0, Math.min(timeInSeconds, this.videoElement.duration || 0));
     this.videoElement.currentTime = clampedTime;
   }
 
   public setVolume(volume: number): void {
     const clampedVolume = Math.max(0, Math.min(1, volume));
+    const ytPlugin = this.getPlugin<any>('ExtPlayerYouTube');
+    if (ytPlugin && typeof ytPlugin.isYouTube === 'function' && ytPlugin.isYouTube()) {
+      ytPlugin.setVolume(clampedVolume);
+      return;
+    }
     this.videoElement.volume = clampedVolume;
     if (clampedVolume > 0) {
       this.videoElement.muted = false;
+      this.videoElement.removeAttribute('muted');
     } else {
       this.videoElement.muted = true;
+      this.videoElement.setAttribute('muted', '');
     }
+    this.eventEmitter.emit('volumechange', { volume: clampedVolume, muted: this.videoElement.muted });
   }
 
   public setMuted(muted: boolean): void {
-    this.videoElement.muted = muted;
-    if (!muted && this.videoElement.volume === 0) {
-      this.videoElement.volume = 1.0;
+    const ytPlugin = this.getPlugin<any>('ExtPlayerYouTube');
+    if (ytPlugin && typeof ytPlugin.isYouTube === 'function' && ytPlugin.isYouTube()) {
+      ytPlugin.setMuted(muted);
+      return;
     }
+    this.videoElement.muted = muted;
+    if (muted) {
+      this.videoElement.setAttribute('muted', '');
+    } else {
+      this.videoElement.removeAttribute('muted');
+      if (this.videoElement.volume === 0) {
+        this.videoElement.volume = 1.0;
+      }
+    }
+    this.eventEmitter.emit('volumechange', { volume: this.videoElement.volume, muted });
   }
 
   public toggleMute(): void {
-    this.setMuted(!this.videoElement.muted);
+    this.setMuted(!this.isMuted());
   }
 
   public setLoop(loop: boolean): void {
@@ -329,11 +563,20 @@ export class PlayerCore implements ExtPlayerInstance {
   }
 
   public setQuality(qualityId: string | number): void {
+    if (qualityId === 'auto' || qualityId === -1) {
+      const autoQuality: QualityLevel = { id: 'auto', label: 'Auto (ABR)' };
+      this.currentQuality = autoQuality;
+      this.eventEmitter.emit('qualitychange', { quality: autoQuality });
+      return;
+    }
+
     const targetQuality = this.options.qualities.find(
       (q) => String(q.id) === String(qualityId) || q.label === qualityId || q.id === qualityId
     );
     if (!targetQuality) {
-      console.warn(`[ExtPlayer] Quality level "${qualityId}" not found in available qualities.`);
+      if (this.options.qualities.length > 0) {
+        console.warn(`[ExtPlayer] Quality level "${qualityId}" not found in available qualities.`);
+      }
       return;
     }
 
@@ -349,14 +592,21 @@ export class PlayerCore implements ExtPlayerInstance {
       const savedTime = this.videoElement.currentTime;
       const isPlaying = !this.videoElement.paused;
 
-      console.log(`[ExtPlayer] Switching MP4 src to "${targetQuality.label}" -> ${targetQuality.src}`);
       this.options.src = targetQuality.src;
       this.videoElement.src = targetQuality.src;
+      this.videoElement.addEventListener(
+        'loadedmetadata',
+        () => {
+          if (savedTime > 0 && isFinite(savedTime)) {
+            this.videoElement.currentTime = savedTime;
+          }
+          if (isPlaying) {
+            this.videoElement.play().catch(() => {});
+          }
+        },
+        { once: true, signal: this.abortController.signal }
+      );
       this.videoElement.load();
-      this.videoElement.currentTime = savedTime;
-      if (isPlaying) {
-        this.videoElement.play().catch(() => {});
-      }
     }
   }
 
@@ -369,35 +619,129 @@ export class PlayerCore implements ExtPlayerInstance {
   }
 
   public async toggleFullscreen(): Promise<void> {
-    if (!document.fullscreenElement) {
-      if (this.containerElement.requestFullscreen) {
-        await this.containerElement.requestFullscreen();
+    const doc = document as any;
+    const container = this.containerElement as any;
+    const video = this.videoElement as any;
+    const fsElement = document.fullscreenElement || doc.webkitFullscreenElement;
+
+    if (!fsElement && !video.webkitDisplayingFullscreen) {
+      if (container.requestFullscreen) {
+        await container.requestFullscreen();
+      } else if (container.webkitRequestFullscreen) {
+        await container.webkitRequestFullscreen();
+      } else if (video.webkitEnterFullscreen) {
+        video.webkitEnterFullscreen();
       }
     } else {
       if (document.exitFullscreen) {
         await document.exitFullscreen();
+      } else if (doc.webkitExitFullscreen) {
+        await doc.webkitExitFullscreen();
+      } else if (video.webkitExitFullscreen) {
+        video.webkitExitFullscreen();
       }
     }
   }
 
   public async togglePictureInPicture(): Promise<void> {
-    if ('pictureInPictureEnabled' in document) {
+    const v = this.videoElement as any;
+    if ('pictureInPictureEnabled' in document && document.pictureInPictureEnabled) {
       if (document.pictureInPictureElement) {
         await document.exitPictureInPicture();
-      } else {
+      } else if (this.videoElement.requestPictureInPicture) {
         await this.videoElement.requestPictureInPicture();
       }
+      return;
     }
+    if (typeof v.webkitSetPresentationMode === 'function') {
+      const nextMode = v.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture';
+      v.webkitSetPresentationMode(nextMode);
+    }
+  }
+
+  public isCastAvailable(): boolean {
+    if (this.options.preset === 'audio' || this.options.preset === 'background') {
+      return false;
+    }
+    const v = this.videoElement as any;
+    return Boolean(
+      (v.remote && typeof v.remote.prompt === 'function') ||
+      typeof v.webkitShowPlaybackTargetPicker === 'function'
+    );
+  }
+
+  public async toggleCast(): Promise<{ ok: boolean; reason?: string }> {
+    const v = this.videoElement as any;
+    if (v.disableRemotePlayback) {
+      v.disableRemotePlayback = false;
+    }
+
+    if (typeof v.webkitShowPlaybackTargetPicker === 'function') {
+      try {
+        v.webkitShowPlaybackTargetPicker();
+        return { ok: true };
+      } catch (err: any) {
+        return { ok: false, reason: err?.message || 'AirPlay unavailable' };
+      }
+    }
+
+    if (v.remote && typeof v.remote.prompt === 'function') {
+      try {
+        await v.remote.prompt();
+        return { ok: true };
+      } catch (err: any) {
+        const name = err?.name || '';
+        if (name === 'NotFoundError') {
+          return { ok: false, reason: 'Nessun dispositivo Cast trovato' };
+        }
+        if (name === 'NotSupportedError' || name === 'InvalidStateError') {
+          return { ok: false, reason: 'Cast non supportato per questo stream' };
+        }
+        if (name === 'AbortError') {
+          return { ok: false, reason: 'cancelled' };
+        }
+        return { ok: false, reason: err?.message || 'Cast non disponibile' };
+      }
+    }
+
+    return { ok: false, reason: 'Cast non supportato dal browser' };
   }
 
   public loadSource(src: string, options?: Partial<ExtPlayerOptions>): void {
     if (options) {
       Object.assign(this.options, options);
+      if (options.poster !== undefined) {
+        this.videoElement.poster = options.poster;
+      }
     }
-    const resolvedSrc = resolveCloudMediaUrl(src);
+    this.containerElement.classList.remove('is-error', 'is-buffering', 'is-portrait');
+    const analyzed = SmartMediaEngine.analyzeSourceSync(src);
+    const resolvedSrc = analyzed.resolvedUrl;
     this.options.src = resolvedSrc;
+
+    const isAudio = this.options.preset === 'audio' || analyzed.isAudio || this.isAudioOnlySource(resolvedSrc);
+    this.containerElement.classList.toggle('preset-audio', isAudio);
+    const hasEmbedOverlay =
+      Boolean(this.getPlugin<any>('ExtPlayerYouTube')?.isYouTube?.()) ||
+      Boolean(this.getPlugin<any>('ExtPlayerVimeo')?.isVimeo?.());
+    if (isAudio) {
+      this.videoElement.style.display = 'none';
+      this.videoElement.setAttribute('aria-hidden', 'true');
+      (this.videoElement as any).disablePictureInPicture = true;
+    } else if (!hasEmbedOverlay) {
+      this.videoElement.style.display = '';
+      this.videoElement.removeAttribute('aria-hidden');
+      (this.videoElement as any).disablePictureInPicture = false;
+    }
+
     this.videoElement.src = resolvedSrc;
     this.videoElement.load();
+    this.eventEmitter.emit('sourcechange', { src: resolvedSrc });
+    if (this.options.preset === 'background') {
+      this.videoElement.muted = true;
+      this.videoElement.setAttribute('muted', '');
+      this.videoElement.play().catch(() => {});
+    }
   }
 
   // --- Events API ---
@@ -424,6 +768,7 @@ export class PlayerCore implements ExtPlayerInstance {
     if (this.destroyed) return;
     this.destroyed = true;
 
+    this.abortController.abort();
     this.eventEmitter.emit('destroy');
     this.pluginManager.destroyAll();
     this.eventEmitter.removeAllListeners();
@@ -434,6 +779,15 @@ export class PlayerCore implements ExtPlayerInstance {
       this.videoElement.load();
     }
 
-    this.containerElement.classList.remove('ext-player-root', 'ambient-glow');
+    this.containerElement.classList.remove(
+      'ext-player-root',
+      'ambient-glow',
+      'is-fullscreen',
+      'is-buffering',
+      'is-error',
+      'is-portrait',
+      'preset-background',
+      'preset-audio'
+    );
   }
 }

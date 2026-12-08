@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>@cristianobleve/player - Modern HTML5 Media Engine</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/src/site.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main>
+    <section class="hero-section">
+      <div class="site-shell">
+        <div class="hero-grid">
+          <h1 class="hero-title">One media engine, built for every screen.</h1>
+          <p class="hero-lead">
+            A lightweight, modular HTML5 player for modern web applications. Plays MP4, WebM, adaptive HLS, YouTube, Vimeo, audio tracks, and ambient background video with fluid controls.
+          </p>
+        </div>
+
+        <div class="hero-player-wrap">
+          <div id="hero-player"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block">
+      <div class="site-shell">
+        <div class="section-header">
+          <h2 class="section-title">Engineered to scale anywhere</h2>
+          <p class="section-desc">
+            Every interface control adapts automatically to its container dimensions through container queries and relative units.
+          </p>
+        </div>
+
+        <div class="spec-grid">
+          <article class="spec-cell">
+            <h3>Fluid Layout &amp; Container Queries</h3>
+            <p>Controls, icons, and menus scale proportionally to the player, from compact 280px embeds up to full-screen 4K displays.</p>
+          </article>
+          <article class="spec-cell">
+            <h3>Unified Pointer &amp; Touch Events</h3>
+            <p>Responsive scrubbing across mouse, touch, and stylus. Mobile double-tap seeks 10 seconds forward or back, while single tap reveals controls.</p>
+          </article>
+          <article class="spec-cell">
+            <h3>Cast, AirPlay &amp; Picture-in-Picture</h3>
+            <p>Built-in support for the Remote Playback API, Apple AirPlay, and cross-browser Picture-in-Picture including iOS Safari.</p>
+          </article>
+          <article class="spec-cell">
+            <h3>Extended Formats &amp; Providers</h3>
+            <p>Automatic detection for MP4, WebM, MOV, MKV, OGV, HLS, and audio-only streams, alongside native YouTube, Vimeo, Dailymotion, and Twitch plugins.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block">
+      <div class="site-shell">
+        <div class="section-header">
+          <h2 class="section-title">Supported formats &amp; protection</h2>
+          <p class="section-desc">
+            SmartMediaEngine inspects every source URL automatically and routes playback through the optimal native or adaptive pipeline.
+          </p>
+        </div>
+
+        <div class="matrix-grid">
+          <div class="matrix-col">
+            <h3>Video &amp; Streaming</h3>
+            <div class="tag-cloud">
+              <span class="format-tag">MP4</span>
+              <span class="format-tag">WebM</span>
+              <span class="format-tag">HLS (.m3u8)</span>
+              <span class="format-tag">MOV</span>
+              <span class="format-tag">MKV</span>
+              <span class="format-tag">OGV</span>
+              <span class="format-tag">M4V</span>
+            </div>
+          </div>
+
+          <div class="matrix-col">
+            <h3>Audio-Only &amp; Providers</h3>
+            <div class="tag-cloud">
+              <span class="format-tag">MP3</span>
+              <span class="format-tag">WAV</span>
+              <span class="format-tag">OGG / OPUS</span>
+              <span class="format-tag">FLAC / AAC</span>
+              <span class="format-tag">YouTube</span>
+              <span class="format-tag">Vimeo</span>
+              <span class="format-tag">Twitch / Dailymotion</span>
+            </div>
+          </div>
+
+          <div class="matrix-col">
+            <h3>Protection &amp; Output</h3>
+            <div class="tag-cloud">
+              <span class="format-tag">protectSource</span>
+              <span class="format-tag">Widevine DRM</span>
+              <span class="format-tag">FairPlay DRM</span>
+              <span class="format-tag">PlayReady DRM</span>
+              <span class="format-tag">Remote Cast</span>
+              <span class="format-tag">AirPlay</span>
+              <span class="format-tag">Picture-in-Picture</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block">
+      <div class="site-shell">
+        <div class="section-header">
+          <h2 class="section-title">Keyboard shortcuts &amp; touch gestures</h2>
+          <p class="section-desc">
+            Shortcuts stay scoped to the focused or active player so multiple embeds on the same page never conflict.
+          </p>
+        </div>
+
+        <div class="shortcut-grid">
+          <div class="shortcut-row">
+            <span class="shortcut-desc">Play or pause</span>
+            <span class="kbd-key">Space / K</span>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-desc">Seek backward / forward 10s</span>
+            <span class="kbd-key">J / L</span>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-desc">Toggle fullscreen</span>
+            <span class="kbd-key">F</span>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-desc">Toggle Picture-in-Picture</span>
+            <span class="kbd-key">I</span>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-desc">Cast / Remote Playback</span>
+            <span class="kbd-key">C</span>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-desc">Mute or unmute audio</span>
+            <span class="kbd-key">M</span>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-desc">Jump to percentage (0% to 90%)</span>
+            <span class="kbd-key">0 - 9</span>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-desc">Touch double-tap left / right edge</span>
+            <span class="kbd-key">-10s / +10s</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block">
+      <div class="site-shell">
+        <div class="cta-band">
+          <div>
+            <h2>Ready to configure your player?</h2>
+            <p>Test every preset, theme, and viewport size in the live Builder or grab the snippet from Integration.</p>
+          </div>
+          <div class="btn-group">
+            <a href="/integration" class="btn">Read Integration</a>
+            <a href="/builder" class="btn btn-primary">Open Builder</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script type="module" src="/src/main-index.ts"></script>
+</body>
+</html>
