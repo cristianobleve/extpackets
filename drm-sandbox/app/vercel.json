@@ -1,5 +1,0 @@
-{
-  "cleanUrls": true,
-  "trailingSlash": false,
-  "installCommand": "npm install && npm --prefix ../../packets/player install"
-}
