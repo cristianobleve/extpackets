@@ -204,14 +204,18 @@ function getBearerToken(req: Request): string {
 async function supabaseFetch(env: Env, restPath: string, init: RequestInit = {}): Promise<Response> {
   const base = (env.SUPABASE_URL || '').replace(/\/+$/, '');
   const key = env.SUPABASE_SERVICE_ROLE_KEY || '';
+  const headers: Record<string, string> = {
+    apikey: key,
+    'Content-Type': 'application/json',
+    ...((init.headers as Record<string, string>) || {}),
+  };
+  // Legacy service_role keys are 3-part JWTs; modern sb_secret_* keys must only use the apikey header
+  if (key.split('.').length === 3) {
+    headers.Authorization = `Bearer ${key}`;
+  }
   return fetch(`${base}/rest/v1/${restPath}`, {
     ...init,
-    headers: {
-      apikey: key,
-      Authorization: `Bearer ${key}`,
-      'Content-Type': 'application/json',
-      ...(init.headers || {}),
-    },
+    headers,
   });
 }
 
