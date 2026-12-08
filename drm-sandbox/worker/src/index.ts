@@ -224,7 +224,10 @@ async function findInviteByCode(env: Env, code: string): Promise<SandboxInvite |
     return DEV_INVITES.find((i) => i.invite_code === code) || null;
   }
   const res = await supabaseFetch(env, `sandbox_invites?invite_code=eq.${encodeURIComponent(code)}&limit=1`);
-  if (!res.ok) return null;
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Supabase error (${res.status}): ${errText.slice(0, 160)}`);
+  }
   const rows = (await res.json()) as SandboxInvite[];
   return rows[0] || null;
 }
@@ -337,8 +340,8 @@ export default {
           ok: true,
           message: 'Request submitted. Your company code will be enabled after manual review.',
         });
-      } catch {
-        return jsonResponse(env, 400, { error: 'Invalid JSON payload.' });
+      } catch (err) {
+        return jsonResponse(env, 500, { error: err instanceof Error ? err.message : 'Verification error.' });
       }
     }
 
@@ -385,8 +388,8 @@ export default {
             expiresAt: invite.expires_at,
           },
         });
-      } catch {
-        return jsonResponse(env, 400, { error: 'Invalid JSON payload.' });
+      } catch (err) {
+        return jsonResponse(env, 500, { error: err instanceof Error ? err.message : 'Verification error.' });
       }
     }
 

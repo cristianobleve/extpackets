@@ -57,6 +57,9 @@ alter table public.sandbox_invites enable row level security;
 alter table public.drm_assets enable row level security;
 alter table public.drm_license_logs enable row level security;
 
+grant usage on schema public to service_role;
+grant all privileges on table public.sandbox_invites, public.drm_assets, public.drm_license_logs to service_role;
+
 -- Seed initial test assets & a starter approved invite for verification
 insert into public.drm_assets (slug, title, subtitle, drm_mode, manifest_url, poster_url, key_id_hex, content_key_hex, upstream_license_url, hdcp_required, security_level)
 values
