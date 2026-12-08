@@ -48,6 +48,11 @@ export class UIPlugin implements ExtPlayerPlugin {
   private isCastSupported: boolean = false;
 
   private resizeObserver?: ResizeObserver;
+  private contrastTimer?: number;
+  private contrastCanvas?: HTMLCanvasElement;
+  private contrastCtx?: CanvasRenderingContext2D | null;
+  private contrastDisabled: boolean = false;
+  private isBrightBg: boolean = false;
   private abortController: AbortController = new AbortController();
 
   public init(player: ExtPlayerInstance): void {
@@ -116,6 +121,7 @@ export class UIPlugin implements ExtPlayerPlugin {
     this.posterImg.addEventListener('load', () => {
       if (this.posterImg.getAttribute('src')) {
         this.root.classList.add('has-poster');
+        this.sampleContrast();
       }
     }, { signal: this.abortController.signal });
     this.posterImg.addEventListener('error', () => {
@@ -504,16 +510,38 @@ export class UIPlugin implements ExtPlayerPlugin {
     this.player.on('play', () => {
       this.root.classList.add('has-started');
       this.updatePlayState();
+      this.sampleContrast();
     });
-    this.player.on('pause', () => this.updatePlayState());
+    this.player.on('pause', () => {
+      this.updatePlayState();
+      this.sampleContrast();
+    });
     this.player.on('ended', () => this.updatePlayState());
+    this.player.on('ready', () => this.sampleContrast());
     this.player.on('postergenerated', ({ posterUrl }) => {
       this.setPoster(posterUrl);
+      this.sampleContrast();
     });
     this.player.on('sourcechange', () => {
+      this.contrastDisabled = false;
       this.root.classList.remove('has-started');
       this.setPoster(this.player.options.poster || '');
+      this.sampleContrast();
     });
+
+    const vEl = this.player.videoElement;
+    if (vEl) {
+      vEl.addEventListener('loadeddata', () => this.sampleContrast(), { signal });
+      vEl.addEventListener('seeked', () => this.sampleContrast(), { signal });
+    }
+
+    if (typeof window !== 'undefined' && this.player.options.preset !== 'audio' && this.player.options.preset !== 'background') {
+      this.contrastTimer = window.setInterval(() => {
+        if (!this.player.isPaused() && !this.contrastDisabled) {
+          this.sampleContrast();
+        }
+      }, 800);
+    }
     
     this.player.on('timeupdate', ({ currentTime, duration, progressPercentage }) => {
       this.currentTimeEl.textContent = formatTime(currentTime);
@@ -636,6 +664,9 @@ export class UIPlugin implements ExtPlayerPlugin {
   private handleUserActivity(): void {
     if (!this.player.options.showControls) return;
     this.root.classList.add('user-active');
+    if (this.contrastTimer) {
+      window.clearInterval(this.contrastTimer);
+    }
     if (this.hideControlsTimeout) {
       window.clearTimeout(this.hideControlsTimeout);
     }
@@ -649,6 +680,65 @@ export class UIPlugin implements ExtPlayerPlugin {
         this.root.classList.remove('user-active');
       }
     }, 3500);
+  }
+
+  private sampleContrast(): void {
+    if (this.contrastDisabled) return;
+    const preset = this.player.options.preset;
+    if (preset === 'audio' || preset === 'background') return;
+
+    const usePoster =
+      this.root.classList.contains('has-poster') &&
+      !this.root.classList.contains('has-started') &&
+      this.posterImg.complete &&
+      this.posterImg.naturalWidth > 0;
+    const v = this.player.videoElement;
+    const useVideo = !usePoster && v && v.readyState >= 2 && v.videoWidth > 0;
+    if (!usePoster && !useVideo) return;
+
+    try {
+      if (!this.contrastCanvas) {
+        this.contrastCanvas = document.createElement('canvas');
+        this.contrastCanvas.width = 16;
+        this.contrastCanvas.height = 9;
+        this.contrastCtx = this.contrastCanvas.getContext('2d', { willReadFrequently: true });
+      }
+      const ctx = this.contrastCtx;
+      if (!ctx) return;
+
+      ctx.drawImage(usePoster ? this.posterImg : v, 0, 0, 16, 9);
+      const data = ctx.getImageData(0, 0, 16, 9).data;
+
+      // Average relative luminance in the bottom controls strip (rows 6..8) and center (rows 3..5, cols 5..10)
+      let sum = 0;
+      let count = 0;
+      for (let y = 6; y < 9; y++) {
+        for (let x = 0; x < 16; x++) {
+          const i = (y * 16 + x) * 4;
+          const lum = (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 255;
+          sum += lum;
+          count++;
+        }
+      }
+      for (let y = 3; y <= 5; y++) {
+        for (let x = 5; x <= 10; x++) {
+          const i = (y * 16 + x) * 4;
+          const lum = (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 255;
+          sum += lum;
+          count++;
+        }
+      }
+
+      const avgLuminance = count > 0 ? sum / count : 0;
+      const nextBright = this.isBrightBg ? avgLuminance > 0.48 : avgLuminance > 0.6;
+      if (nextBright !== this.isBrightBg) {
+        this.isBrightBg = nextBright;
+        this.root.classList.toggle('is-bright-bg', nextBright);
+      }
+    } catch {
+      // Cross-origin frame without CORS headers: stop polling and rely on baseline dark scrim
+      this.contrastDisabled = true;
+    }
   }
 
   private setPoster(url: string): void {
@@ -681,8 +771,16 @@ export class UIPlugin implements ExtPlayerPlugin {
       this.volumeBtn.innerHTML = PLAYER_ICONS.volumeMute;
       this.volumeBtn.setAttribute('data-tooltip', 'Unmute (m)');
       this.volumeSlider.value = '0';
+    } else if (volume <= 0.2) {
+      this.volumeBtn.innerHTML = PLAYER_ICONS.volumeZero;
+      this.volumeBtn.setAttribute('data-tooltip', 'Mute (m)');
+      this.volumeSlider.value = volume.toString();
+    } else if (volume < 0.65) {
+      this.volumeBtn.innerHTML = PLAYER_ICONS.volumeLow;
+      this.volumeBtn.setAttribute('data-tooltip', 'Mute (m)');
+      this.volumeSlider.value = volume.toString();
     } else {
-      this.volumeBtn.innerHTML = volume < 0.5 ? PLAYER_ICONS.volumeLow : PLAYER_ICONS.volumeHigh;
+      this.volumeBtn.innerHTML = PLAYER_ICONS.volumeHigh;
       this.volumeBtn.setAttribute('data-tooltip', 'Mute (m)');
       this.volumeSlider.value = volume.toString();
     }
@@ -864,6 +962,9 @@ export class UIPlugin implements ExtPlayerPlugin {
     if (this.resizeObserver) {
       this.resizeObserver.disconnect();
       this.resizeObserver = undefined;
+    }
+    if (this.contrastTimer) {
+      window.clearInterval(this.contrastTimer);
     }
     if (this.hideControlsTimeout) {
       window.clearTimeout(this.hideControlsTimeout);

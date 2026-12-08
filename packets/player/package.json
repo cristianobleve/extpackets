@@ -52,6 +52,12 @@
   ],
   "author": "Cristiano Bleve",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cristianobleve/extpackets.git",
+    "directory": "packets/player"
+  },
+  "homepage": "https://github.com/cristianobleve/extpackets/tree/main/packets/player#readme",
   "devDependencies": {
     "typescript": "^5.3.3",
     "vite": "^5.1.4"

@@ -673,9 +673,11 @@ export class PlayerCore implements ExtPlayerInstance {
       return false;
     }
     const v = this.videoElement as any;
+    const hasPresentation = typeof window !== 'undefined' && typeof (window as any).PresentationRequest === 'function';
     return Boolean(
       (v.remote && typeof v.remote.prompt === 'function') ||
-      typeof v.webkitShowPlaybackTargetPicker === 'function'
+      typeof v.webkitShowPlaybackTargetPicker === 'function' ||
+      hasPresentation
     );
   }
 
@@ -694,20 +696,46 @@ export class PlayerCore implements ExtPlayerInstance {
       }
     }
 
-    if (v.remote && typeof v.remote.prompt === 'function') {
+    const isBlobStream = Boolean(v.currentSrc && String(v.currentSrc).startsWith('blob:'));
+    if (!isBlobStream && v.remote && typeof v.remote.prompt === 'function') {
       try {
         await v.remote.prompt();
         return { ok: true };
       } catch (err: any) {
         const name = err?.name || '';
-        if (name === 'NotFoundError') {
-          return { ok: false, reason: 'No Cast devices found' };
-        }
-        if (name === 'NotSupportedError' || name === 'InvalidStateError') {
-          return { ok: false, reason: 'Cast not supported for this stream' };
-        }
         if (name === 'AbortError') {
           return { ok: false, reason: 'cancelled' };
+        }
+        // Fall through to PresentationRequest when Remote Playback fails or finds no direct receivers
+      }
+    }
+
+    const PresentationRequestCtor = typeof window !== 'undefined' ? (window as any).PresentationRequest : undefined;
+    if (typeof PresentationRequestCtor === 'function') {
+      try {
+        const targetUrl = (this.options.src && !this.options.src.startsWith('blob:'))
+          ? this.options.src
+          : window.location.href;
+        const request = new PresentationRequestCtor([targetUrl]);
+        const connection = await request.start();
+        this.containerElement.classList.add('is-casting');
+        this.eventEmitter.emit('castchange', { isCasting: true });
+        connection.addEventListener('terminate', () => {
+          this.containerElement.classList.remove('is-casting');
+          this.eventEmitter.emit('castchange', { isCasting: false });
+        });
+        connection.addEventListener('close', () => {
+          this.containerElement.classList.remove('is-casting');
+          this.eventEmitter.emit('castchange', { isCasting: false });
+        });
+        return { ok: true };
+      } catch (err: any) {
+        const name = err?.name || '';
+        if (name === 'AbortError' || name === 'NotAllowedError') {
+          return { ok: false, reason: 'cancelled' };
+        }
+        if (name === 'NotFoundError') {
+          return { ok: false, reason: 'No Cast devices found' };
         }
         return { ok: false, reason: err?.message || 'Cast unavailable' };
       }
