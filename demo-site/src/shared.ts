@@ -10,6 +10,7 @@ const AUDIO_BASE = import.meta.env.DEV
 
 export const LOCAL_MEDIA = {
   trailer: VIDEO_URL,
+  trailerPoster: 'https://cdn.plyr.io/static/demo/View_From_A_Blue_Moon_Trailer-HD.jpg',
   ambient: VIDEO_URL,
   audioOdyssey: `${AUDIO_BASE}/The Odyssey (Trailer Music).mp3`,
   audioSample: `${AUDIO_BASE}/sample.mp3`,

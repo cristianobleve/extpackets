@@ -290,6 +290,32 @@
   background-color: rgba(255, 255, 255, 0.22);
 }
 
+/* Poster Overlay */
+.ext-player-poster {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-color: #000000;
+  border-radius: inherit;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.ext-player-poster-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.ext-player-root.has-poster:not(.has-started):not(.preset-audio):not(.preset-background):not(.is-error) .ext-player-poster {
+  opacity: 1;
+}
+
 /* Gradient Overlay */
 .ext-player-overlay-gradient {
   position: absolute;

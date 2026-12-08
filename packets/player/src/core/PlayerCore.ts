@@ -1,4 +1,4 @@
-import { generateAutoPoster } from '../utils/poster';
+import { generateAutoPoster, getProviderAutoPoster } from '../utils/poster';
 import { EventEmitter } from './EventEmitter';
 import { PluginManager } from './PluginManager';
 import { ExtPlayerInstance, ExtPlayerOptions, ExtPlayerPlugin, PlayerEventMap, QualityLevel } from './types';
@@ -42,6 +42,7 @@ export class PlayerCore implements ExtPlayerInstance {
       thumbsVttUrl: opts.thumbsVttUrl || '',
       poster: opts.poster || '',
       autoPoster: opts.autoPoster ?? true,
+      posterTime: opts.posterTime ?? 1.5,
       title: opts.title || '',
       showTitle: opts.showTitle ?? true,
       autoplay: opts.autoplay ?? false,
@@ -88,6 +89,13 @@ export class PlayerCore implements ExtPlayerInstance {
 
     if (this.options.aspectRatio) {
       this.containerElement.style.aspectRatio = this.options.aspectRatio;
+    }
+
+    if (!this.options.poster && this.options.autoPoster && !this.options.autoplay) {
+      const providerPoster = getProviderAutoPoster(this.options.src);
+      if (providerPoster) {
+        this.options.poster = providerPoster;
+      }
     }
 
     if (this.options.preset !== 'background' && !this.containerElement.hasAttribute('tabindex')) {
@@ -218,7 +226,8 @@ export class PlayerCore implements ExtPlayerInstance {
 
     v.addEventListener('loadeddata', async () => {
       if (!this.options.poster && this.options.autoPoster && !v.poster) {
-        const autoPosterUrl = await generateAutoPoster(v);
+        const providerPoster = getProviderAutoPoster(this.options.src);
+        const autoPosterUrl = providerPoster || await generateAutoPoster(v, 0.85, this.options.posterTime);
         if (autoPosterUrl && !this.destroyed) {
           v.poster = autoPosterUrl;
           (this.options as any).poster = autoPosterUrl;
@@ -692,19 +701,19 @@ export class PlayerCore implements ExtPlayerInstance {
       } catch (err: any) {
         const name = err?.name || '';
         if (name === 'NotFoundError') {
-          return { ok: false, reason: 'Nessun dispositivo Cast trovato' };
+          return { ok: false, reason: 'No Cast devices found' };
         }
         if (name === 'NotSupportedError' || name === 'InvalidStateError') {
-          return { ok: false, reason: 'Cast non supportato per questo stream' };
+          return { ok: false, reason: 'Cast not supported for this stream' };
         }
         if (name === 'AbortError') {
           return { ok: false, reason: 'cancelled' };
         }
-        return { ok: false, reason: err?.message || 'Cast non disponibile' };
+        return { ok: false, reason: err?.message || 'Cast unavailable' };
       }
     }
 
-    return { ok: false, reason: 'Cast non supportato dal browser' };
+    return { ok: false, reason: 'Cast not supported by browser' };
   }
 
   public loadSource(src: string, options?: Partial<ExtPlayerOptions>): void {
@@ -736,6 +745,14 @@ export class PlayerCore implements ExtPlayerInstance {
 
     this.videoElement.src = resolvedSrc;
     this.videoElement.load();
+    if (!this.options.poster && this.options.autoPoster) {
+      const providerPoster = getProviderAutoPoster(resolvedSrc);
+      if (providerPoster) {
+        this.options.poster = providerPoster;
+        this.videoElement.poster = providerPoster;
+        this.eventEmitter.emit('postergenerated', { posterUrl: providerPoster });
+      }
+    }
     this.eventEmitter.emit('sourcechange', { src: resolvedSrc });
     if (this.options.preset === 'background') {
       this.videoElement.muted = true;

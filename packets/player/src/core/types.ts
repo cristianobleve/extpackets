@@ -34,6 +34,8 @@ export interface ExtPlayerOptions {
   poster?: string;
   /** Enable automatic thumbnail poster extraction from video if poster is missing (default: true) */
   autoPoster?: boolean;
+  /** Timestamp in seconds to capture auto-poster frame (default: 1.5) */
+  posterTime?: number;
   /** Video title overlay in top bar */
   title?: string;
   /** Show or hide top header title bar */

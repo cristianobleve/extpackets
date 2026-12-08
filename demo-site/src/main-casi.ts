@@ -17,6 +17,7 @@ export function mountPage(): void {
   if (document.getElementById('portrait-player')) {
     instances.push(new PlayerCore('#portrait-player', {
       src: LOCAL_MEDIA.trailer,
+      poster: LOCAL_MEDIA.trailerPoster,
       title: 'Vertical 9:16 Format',
       aspectRatio: '9/16',
       loop: true,
@@ -28,6 +29,7 @@ export function mountPage(): void {
   if (document.getElementById('mini-player')) {
     instances.push(new PlayerCore('#mini-player', {
       src: LOCAL_MEDIA.trailer,
+      poster: LOCAL_MEDIA.trailerPoster,
       title: 'Mini Embed',
       theme: 'monochrome',
     }));

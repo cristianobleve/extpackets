@@ -12,6 +12,8 @@ export class UIPlugin implements ExtPlayerPlugin {
   private root!: HTMLElement;
   
   // UI Elements
+  private posterEl!: HTMLElement;
+  private posterImg!: HTMLImageElement;
   private overlayGradient!: HTMLElement;
   private headerTitleBar?: HTMLElement;
   private unmuteBanner?: HTMLElement;
@@ -105,6 +107,27 @@ export class UIPlugin implements ExtPlayerPlugin {
     this.actionTooltip = createElement('div', 'ext-player-action-tooltip');
     this.root.appendChild(this.actionTooltip);
 
+    // 0. Poster Overlay
+    this.posterEl = createElement('div', 'ext-player-poster');
+    this.posterImg = document.createElement('img');
+    this.posterImg.className = 'ext-player-poster-img';
+    this.posterImg.alt = '';
+    this.posterImg.decoding = 'async';
+    this.posterImg.addEventListener('load', () => {
+      if (this.posterImg.getAttribute('src')) {
+        this.root.classList.add('has-poster');
+      }
+    }, { signal: this.abortController.signal });
+    this.posterImg.addEventListener('error', () => {
+      this.root.classList.remove('has-poster');
+    }, { signal: this.abortController.signal });
+    this.posterEl.appendChild(this.posterImg);
+    this.root.appendChild(this.posterEl);
+
+    if (opts.poster) {
+      this.setPoster(opts.poster);
+    }
+
     // 1. Overlay Gradient
     this.overlayGradient = createElement('div', 'ext-player-overlay-gradient');
     this.root.appendChild(this.overlayGradient);
@@ -117,7 +140,7 @@ export class UIPlugin implements ExtPlayerPlugin {
 
     // 3. Unmute Banner Overlay
     if (opts.muted && opts.showUnmuteBanner) {
-      this.unmuteBanner = createElement('div', 'ext-player-unmute-banner', `${PLAYER_ICONS.volumeMute} Attiva audio`);
+      this.unmuteBanner = createElement('div', 'ext-player-unmute-banner', `${PLAYER_ICONS.volumeMute} Unmute`);
       this.root.appendChild(this.unmuteBanner);
       this.unmuteBanner.addEventListener('click', () => {
         this.player.setMuted(false);
@@ -133,8 +156,8 @@ export class UIPlugin implements ExtPlayerPlugin {
     this.errorOverlay = createElement(
       'div',
       'ext-player-error-overlay',
-      `<div class="ext-player-error-message">Impossibile riprodurre il video.</div>
-       <button type="button" class="ext-player-error-retry">Riprova</button>`
+      `<div class="ext-player-error-message">Unable to play video.</div>
+       <button type="button" class="ext-player-error-retry">Retry</button>`
     );
     this.root.appendChild(this.errorOverlay);
 
@@ -150,10 +173,10 @@ export class UIPlugin implements ExtPlayerPlugin {
     this.controlsBar = createElement('div', `ext-player-controls ${!opts.showControls ? 'hidden' : ''}`);
     this.controlsBar.innerHTML = `
       <div class="ext-player-controls-row">
-        <button class="ext-player-btn play-pause-btn" data-tooltip="Riproduci (k)" aria-label="Play/Pause">${PLAYER_ICONS.play}</button>
+        <button class="ext-player-btn play-pause-btn" data-tooltip="Play (k)" aria-label="Play/Pause">${PLAYER_ICONS.play}</button>
         
         <div class="ext-player-volume-group">
-          <button class="ext-player-btn volume-btn" data-tooltip="Disattiva audio (m)" aria-label="Mute/Unmute">${PLAYER_ICONS.volumeHigh}</button>
+          <button class="ext-player-btn volume-btn" data-tooltip="Mute (m)" aria-label="Mute/Unmute">${PLAYER_ICONS.volumeHigh}</button>
           
           <!-- Vertical Volume Slider Popover (Video.js v10 style) -->
           <div class="ext-player-volume-popover">
@@ -178,10 +201,10 @@ export class UIPlugin implements ExtPlayerPlugin {
 
         <div class="ext-player-controls-right">
           <span class="ext-player-badge drm-badge" style="display: none;">DRM</span>
-          <button class="ext-player-btn settings-btn" data-tooltip="Impostazioni" aria-label="Settings">${PLAYER_ICONS.settings}</button>
-          <button class="ext-player-btn cast-btn" data-tooltip="Trasmetti (c)" aria-label="Cast">${PLAYER_ICONS.cast}</button>
+          <button class="ext-player-btn settings-btn" data-tooltip="Settings" aria-label="Settings">${PLAYER_ICONS.settings}</button>
+          <button class="ext-player-btn cast-btn" data-tooltip="Cast (c)" aria-label="Cast">${PLAYER_ICONS.cast}</button>
           <button class="ext-player-btn pip-btn" data-tooltip="Picture-in-Picture (i)" aria-label="Picture-in-Picture">${PLAYER_ICONS.pip}</button>
-          <button class="ext-player-btn fullscreen-btn" data-tooltip="Schermo intero (f)" aria-label="Fullscreen">${PLAYER_ICONS.fullscreen}</button>
+          <button class="ext-player-btn fullscreen-btn" data-tooltip="Fullscreen (f)" aria-label="Fullscreen">${PLAYER_ICONS.fullscreen}</button>
         </div>
       </div>
     `;
@@ -478,9 +501,19 @@ export class UIPlugin implements ExtPlayerPlugin {
     }
 
     // Player Events mapping to UI updates
-    this.player.on('play', () => this.updatePlayState());
+    this.player.on('play', () => {
+      this.root.classList.add('has-started');
+      this.updatePlayState();
+    });
     this.player.on('pause', () => this.updatePlayState());
     this.player.on('ended', () => this.updatePlayState());
+    this.player.on('postergenerated', ({ posterUrl }) => {
+      this.setPoster(posterUrl);
+    });
+    this.player.on('sourcechange', () => {
+      this.root.classList.remove('has-started');
+      this.setPoster(this.player.options.poster || '');
+    });
     
     this.player.on('timeupdate', ({ currentTime, duration, progressPercentage }) => {
       this.currentTimeEl.textContent = formatTime(currentTime);
@@ -498,21 +531,21 @@ export class UIPlugin implements ExtPlayerPlugin {
     this.player.on('fullscreenchange', ({ isFullscreen }) => {
       if (isFullscreen) {
         this.fullscreenBtn.innerHTML = PLAYER_ICONS.exitFullscreen;
-        this.fullscreenBtn.setAttribute('data-tooltip', 'Esci da schermo intero (f)');
+        this.fullscreenBtn.setAttribute('data-tooltip', 'Exit fullscreen (f)');
       } else {
         this.fullscreenBtn.innerHTML = PLAYER_ICONS.fullscreen;
-        this.fullscreenBtn.setAttribute('data-tooltip', 'Schermo intero (f)');
+        this.fullscreenBtn.setAttribute('data-tooltip', 'Fullscreen (f)');
       }
     });
 
     this.player.on('pipchange', ({ isPip }) => {
       this.pipBtn.innerHTML = isPip ? PLAYER_ICONS.exitPip : PLAYER_ICONS.pip;
-      this.pipBtn.setAttribute('data-tooltip', isPip ? 'Esci da Picture-in-Picture (i)' : 'Picture-in-Picture (i)');
+      this.pipBtn.setAttribute('data-tooltip', isPip ? 'Exit Picture-in-Picture (i)' : 'Picture-in-Picture (i)');
     });
 
     this.player.on('castchange', ({ isCasting }) => {
       this.castBtn.innerHTML = isCasting ? PLAYER_ICONS.castActive : PLAYER_ICONS.cast;
-      this.castBtn.setAttribute('data-tooltip', isCasting ? 'Interrompi trasmissione (c)' : 'Trasmetti (c)');
+      this.castBtn.setAttribute('data-tooltip', isCasting ? 'Stop casting (c)' : 'Cast (c)');
     });
 
     this.player.on('volumechange', ({ volume, muted }) => {
@@ -618,27 +651,39 @@ export class UIPlugin implements ExtPlayerPlugin {
     }, 3500);
   }
 
+  private setPoster(url: string): void {
+    if (!url) {
+      this.posterImg.removeAttribute('src');
+      this.root.classList.remove('has-poster');
+      return;
+    }
+    this.posterImg.src = url;
+    if (this.posterImg.complete && this.posterImg.naturalWidth > 0) {
+      this.root.classList.add('has-poster');
+    }
+  }
+
   private updatePlayState(): void {
     const isPaused = this.player.isPaused();
     if (isPaused) {
       this.root.classList.add('paused');
       this.playPauseBtn.innerHTML = PLAYER_ICONS.play;
-      this.playPauseBtn.setAttribute('data-tooltip', 'Riproduci (k)');
+      this.playPauseBtn.setAttribute('data-tooltip', 'Play (k)');
     } else {
       this.root.classList.remove('paused');
       this.playPauseBtn.innerHTML = PLAYER_ICONS.pause;
-      this.playPauseBtn.setAttribute('data-tooltip', 'Pausa (k)');
+      this.playPauseBtn.setAttribute('data-tooltip', 'Pause (k)');
     }
   }
 
   private updateVolumeState(volume: number, muted: boolean): void {
     if (muted || volume === 0) {
       this.volumeBtn.innerHTML = PLAYER_ICONS.volumeMute;
-      this.volumeBtn.setAttribute('data-tooltip', 'Attiva audio (m)');
+      this.volumeBtn.setAttribute('data-tooltip', 'Unmute (m)');
       this.volumeSlider.value = '0';
     } else {
       this.volumeBtn.innerHTML = volume < 0.5 ? PLAYER_ICONS.volumeLow : PLAYER_ICONS.volumeHigh;
-      this.volumeBtn.setAttribute('data-tooltip', 'Disattiva audio (m)');
+      this.volumeBtn.setAttribute('data-tooltip', 'Mute (m)');
       this.volumeSlider.value = volume.toString();
     }
   }
@@ -683,7 +728,7 @@ export class UIPlugin implements ExtPlayerPlugin {
       <div class="ext-player-v10-menu-item" data-navigate="quality">
         <div class="v10-menu-left">
           <span class="v10-menu-icon">${PLAYER_ICONS.quality}</span>
-          <span class="v10-menu-label">Qualità</span>
+          <span class="v10-menu-label">Quality</span>
         </div>
         <div class="v10-menu-right">
           <span class="v10-menu-value">${activeQualityLabel}</span>
@@ -694,7 +739,7 @@ export class UIPlugin implements ExtPlayerPlugin {
       <div class="ext-player-v10-menu-item" data-navigate="speed">
         <div class="v10-menu-left">
           <span class="v10-menu-icon">${PLAYER_ICONS.speed}</span>
-          <span class="v10-menu-label">Velocità</span>
+          <span class="v10-menu-label">Speed</span>
         </div>
         <div class="v10-menu-right">
           <span class="v10-menu-value">${this.activeSpeed === 1.0 ? 'Standard' : this.activeSpeed + '×'}</span>
@@ -737,7 +782,7 @@ export class UIPlugin implements ExtPlayerPlugin {
     this.settingsMenu.innerHTML = `
       <div class="v10-submenu-header" id="back-to-main">
         ${PLAYER_ICONS.chevronLeft}
-        <span>Velocità</span>
+        <span>Speed</span>
       </div>
       <div class="v10-submenu-list">
         ${speeds.map(speed => {
@@ -777,7 +822,7 @@ export class UIPlugin implements ExtPlayerPlugin {
     this.settingsMenu.innerHTML = `
       <div class="v10-submenu-header" id="back-to-main">
         ${PLAYER_ICONS.chevronLeft}
-        <span>Qualità</span>
+        <span>Quality</span>
       </div>
       <div class="v10-submenu-list">
         <div class="v10-submenu-item ${this.activeQuality === 'Auto' ? 'active' : ''}" data-quality-id="auto">

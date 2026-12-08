@@ -54,8 +54,9 @@ function getSelectedControls(): string[] {
 }
 
 function readOptions(): Omit<ExtPlayerOptions, 'target'> {
+  const resolvedSrc = srcEl.value.trim() || LOCAL_MEDIA.trailer;
   const opts: Omit<ExtPlayerOptions, 'target'> = {
-    src: srcEl.value.trim() || LOCAL_MEDIA.trailer,
+    src: resolvedSrc,
     title: titleEl.value,
     preset: activePreset,
     theme: activeTheme,
@@ -71,6 +72,9 @@ function readOptions(): Omit<ExtPlayerOptions, 'target'> {
     useShortcuts: shortcutsEl.checked,
     controls: getSelectedControls(),
   };
+  if (resolvedSrc === LOCAL_MEDIA.trailer && autoPosterEl.checked) {
+    opts.poster = LOCAL_MEDIA.trailerPoster;
+  }
   if (activeAspect) {
     opts.aspectRatio = activeAspect;
   }
