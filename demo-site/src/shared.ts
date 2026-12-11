@@ -55,6 +55,7 @@ export type SitePageId =
   | 'uploader'
   | 'pdfvisualizer'
   | 'transcoder'
+  | 'docs'
   | 'casi-duso'
   | 'audio-ambient'
   | 'integrazione'
@@ -68,6 +69,7 @@ const ROUTES: { id: SitePageId; path: string }[] = [
   { id: 'uploader', path: '/uploader' },
   { id: 'pdfvisualizer', path: '/pdfvisualizer' },
   { id: 'transcoder', path: '/transcoder' },
+  { id: 'docs', path: '/docs' },
   { id: 'casi-duso', path: '/use-cases' },
   { id: 'audio-ambient', path: '/audio-ambient' },
   { id: 'integrazione', path: '/integration' },
@@ -84,6 +86,7 @@ function getPageIdFromPath(pathname: string): SitePageId {
   if (clean === '/uploader') return 'uploader';
   if (clean === '/pdfvisualizer') return 'pdfvisualizer';
   if (clean === '/transcoder') return 'transcoder';
+  if (clean === '/docs') return 'docs';
   if (clean === '/use-cases' || clean.includes('casi-duso')) return 'casi-duso';
   if (clean === '/audio-ambient') return 'audio-ambient';
   if (clean === '/integration' || clean.includes('integrazione')) return 'integrazione';
@@ -126,6 +129,9 @@ async function initPageScript(pageId: SitePageId): Promise<void> {
     mod.mountPage?.();
   } else if (pageId === 'transcoder') {
     const mod = await import('./main-transcoder');
+    mod.mountPage?.();
+  } else if (pageId === 'docs') {
+    const mod = await import('./main-docs');
     mod.mountPage?.();
   } else if (pageId === 'casi-duso') {
     const mod = await import('./main-casi');
@@ -215,7 +221,7 @@ function bindFastRouter(): void {
     currentMain.classList.add('is-page-entering');
 
     if (push) {
-      window.history.pushState({ url: cacheKey }, '', cacheKey);
+      window.history.pushState({ url: cacheKey }, '', cacheKey + targetUrl.search);
     }
 
     updateActiveNav(cached.pageId);
@@ -412,6 +418,18 @@ export function renderSiteChrome(activePage: SitePageId): void {
               <li><a href="/audio-ambient">Audio &amp; Ambient</a></li>
               <li><a href="/integration">Integration</a></li>
               <li><a href="/builder">Live Builder</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 class="footer-col-title">Docs</h3>
+            <ul class="footer-nav-list">
+              <li><a href="/docs?pkg=player">ExtPlayer Docs</a></li>
+              <li><a href="/docs?pkg=audio">ExtAudio Docs</a></li>
+              <li><a href="/docs?pkg=lightbox">ExtLightbox Docs</a></li>
+              <li><a href="/docs?pkg=uploader">ExtUploader Docs</a></li>
+              <li><a href="/docs?pkg=pdfvisualizer">PdfVisualizer Docs</a></li>
+              <li><a href="/docs?pkg=transcoder">Transcoder Docs</a></li>
             </ul>
           </div>
 

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Documentation &amp; API Reference - ExtPackets Suite</title>
+  <meta name="description" content="Complete API, options, attributes, nested configurations, methods, and CLI flags for all six @cristianobleve packages." />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/src/site.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main>
+    <section class="hero-section">
+      <div class="site-shell">
+        <div class="hero-grid">
+          <h1 class="hero-title">Documentation &amp; API Reference.</h1>
+          <p class="hero-lead">
+            Every option, nested attribute, method, callback, and CLI flag across the six @cristianobleve packages.
+          </p>
+        </div>
+
+        <div class="docs-layout" style="margin-top: 2.25rem;">
+          <aside class="docs-sidebar" id="docs-sidebar" aria-label="Package documentation navigation"></aside>
+
+          <div class="docs-content">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;">
+              <input
+                type="search"
+                id="docs-search-input"
+                class="cli-input"
+                style="max-width: 24rem;"
+                placeholder="Filter options, attributes, or methods..."
+                aria-label="Filter documentation"
+              />
+              <a id="docs-open-minisite" href="/player" class="btn">Open Live Minisite</a>
+            </div>
+
+            <div id="docs-body" class="docs-content"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script type="module" src="/src/main-docs.ts"></script>
+</body>
+</html>
