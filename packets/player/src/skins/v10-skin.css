@@ -31,6 +31,7 @@ video-player {
   background-color: var(--video-bg);
   overflow: hidden;
   border-radius: var(--video-border-radius);
+  corner-shape: squircle;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(255, 255, 255, 0.08);
   isolation: isolate;
   container-type: inline-size;

@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PdfVisualizer — Visualizzatore PDF & Motore di Document Intelligence</title>
+  <meta name="description" content="Visualizzatore PDF ad alte prestazioni con estrazione automatica di contatti, entità, link e dati fiscali con design enterprise in stile 1Password." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%230572EC'><rect x='3' y='11' width='18' height='11' rx='2'/><path d='M7 11V7a5 5 0 0 1 10 0v4'/><circle cx='12' cy='16' r='1.5' fill='white'/></svg>" />
+  <link rel="stylesheet" href="./src/ui/styles.css" />
+  <style>
+    :root {
+      --one-bg-dark: #050914;
+      --one-bg-card: rgba(15, 23, 42, 0.75);
+      --one-blue: #0572EC;
+      --one-blue-light: #0A85EA;
+      --one-glow: rgba(5, 114, 236, 0.35);
+      --one-border: rgba(255, 255, 255, 0.09);
+      --one-text-dim: #94A3B8;
+      --one-text-bright: #F8FAFC;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--one-bg-dark);
+      color: var(--one-text-bright);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+
+    /* Ambient Background Glow (1Password style) */
+    .ambient-glow {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 1000px;
+      height: 500px;
+      background: radial-gradient(circle 500px at 50% 10%, rgba(5, 114, 236, 0.18), transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* 1Password Sticky Navbar */
+    .one-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 40px;
+      background: rgba(5, 9, 20, 0.85);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--one-border);
+    }
+
+    .one-nav-left {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+    }
+
+    .one-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .one-brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #0572EC 0%, #004BB5 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      box-shadow: 0 4px 14px var(--one-glow);
+    }
+
+    .one-nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      list-style: none;
+    }
+
+    .one-nav-links a {
+      color: var(--one-text-dim);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: color 0.15s ease;
+    }
+
+    .one-nav-links a:hover {
+      color: #ffffff;
+    }
+
+    .one-nav-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .one-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 20px;
+      border-radius: 9999px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .one-btn-primary {
+      background: var(--one-blue);
+      color: #ffffff;
+      box-shadow: 0 4px 20px var(--one-glow);
+    }
+
+    .one-btn-primary:hover {
+      background: var(--one-blue-light);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 24px rgba(5, 114, 236, 0.5);
+    }
+
+    .one-btn-secondary {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: var(--one-border);
+      color: #F8FAFC;
+      backdrop-filter: blur(10px);
+    }
+
+    .one-btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    /* Hero Section */
+    .hero-section {
+      position: relative;
+      z-index: 1;
+      padding: 60px 24px 40px;
+      max-width: 1280px;
+      margin: 0 auto;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 9999px;
+      background: rgba(5, 114, 236, 0.12);
+      border: 1px solid rgba(5, 114, 236, 0.35);
+      color: #38BDF8;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+
+    .hero-badge:hover {
+      background: rgba(5, 114, 236, 0.2);
+      border-color: var(--one-blue);
+    }
+
+    .hero-title {
+      font-size: 52px;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.12;
+      max-width: 860px;
+      color: #FFFFFF;
+    }
+
+    .hero-title span {
+      background: linear-gradient(135deg, #60A5FA 0%, #38BDF8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-subtitle {
+      font-size: 18px;
+      color: var(--one-text-dim);
+      max-width: 720px;
+      line-height: 1.6;
+      font-weight: 400;
+    }
+
+    .hero-cta-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .hero-trust-row {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+      font-size: 12.5px;
+      color: #64748B;
+    }
+
+    .hero-trust-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hero-trust-item svg {
+      color: #10B981;
+    }
+
+    /* Showcase Container (Window Frame) */
+    .showcase-wrapper {
+      position: relative;
+      z-index: 2;
+      max-width: 1360px;
+      margin: 0 auto 60px;
+      padding: 0 24px;
+      width: 100%;
+    }
+
+    .window-frame {
+      background: #090E1A;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      box-shadow: 0 25px 70px -15px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.05);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .window-topbar {
+      background: #0F172A;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .window-dots {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .window-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+    }
+
+    .window-dot-red { background: #EF4444; }
+    .window-dot-yellow { background: #F59E0B; }
+    .window-dot-green { background: #10B981; }
+
+    .window-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--one-text-dim);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .window-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .window-btn {
+      background: #1E293B;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #F8FAFC;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .window-btn:hover {
+      background: #27354A;
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .viewer-app-area {
+      height: 760px;
+      position: relative;
+      background: #050914;
+    }
+
+    /* 1Password Feature Cards Grid */
+    .features-section {
+      max-width: 1280px;
+      margin: 0 auto 80px;
+      padding: 0 24px;
+    }
+
+    .features-header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .features-header h2 {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .features-header p {
+      color: var(--one-text-dim);
+      font-size: 15px;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+    }
+
+    .feature-card {
+      background: var(--one-bg-card);
+      border: 1px solid var(--one-border);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      backdrop-filter: blur(16px);
+      transition: all 0.2s ease;
+    }
+
+    .feature-card:hover {
+      border-color: rgba(5, 114, 236, 0.4);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.5);
+    }
+
+    .feature-icon-wrap {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(5, 114, 236, 0.12);
+      border: 1px solid rgba(5, 114, 236, 0.25);
+      color: #38BDF8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .feature-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: #FFFFFF;
+      letter-spacing: -0.01em;
+    }
+
+    .feature-desc {
+      font-size: 13.5px;
+      color: var(--one-text-dim);
+      line-height: 1.6;
+    }
+
+    /* Config Modal / Code Preview */
+    .config-preview-section {
+      max-width: 1280px;
+      margin: 0 auto 80px;
+      padding: 0 24px;
+    }
+
+    .config-card {
+      background: #0B1220;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .config-tabs {
+      display: flex;
+      align-items: center;
+      background: #0F172A;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 0 16px;
+    }
+
+    .config-tab {
+      padding: 14px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--one-text-dim);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.15s ease;
+    }
+
+    .config-tab.active {
+      color: #38BDF8;
+      border-bottom-color: var(--one-blue);
+    }
+
+    .config-code {
+      padding: 20px;
+      margin: 0;
+      background: #070B13;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+      font-size: 13px;
+      color: #38BDF8;
+      line-height: 1.6;
+    }
+
+    /* Footer */
+    .one-footer {
+      border-top: 1px solid var(--one-border);
+      padding: 40px 24px;
+      background: #03060E;
+      text-align: center;
+      font-size: 13px;
+      color: #64748B;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .one-footer a {
+      color: var(--one-text-dim);
+      text-decoration: none;
+    }
+
+    .one-footer a:hover {
+      color: #FFFFFF;
+    }
+
+    @media (max-width: 768px) {
+      .one-nav { padding: 14px 20px; }
+      .one-nav-links { display: none; }
+      .hero-title { font-size: 34px; }
+      .viewer-app-area { height: 600px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Ambient Glow -->
+  <div class="ambient-glow"></div>
+
+  <!-- 1Password Top Navigation -->
+  <nav class="one-nav">
+    <div class="one-nav-left">
+      <a href="#" class="one-brand">
+        <div class="one-brand-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            <circle cx="12" cy="16" r="1.5"/>
+          </svg>
+        </div>
+        <span>PdfVisualizer</span>
+      </a>
+
+      <ul class="one-nav-links">
+        <li><a href="#showcase">Demo Live</a></li>
+        <li><a href="#features">Funzionalità</a></li>
+        <li><a href="#config">Configurazione JSON</a></li>
+        <li><a href="https://github.com/cristianobleve/extpackets" target="_blank">Monorepo Suite</a></li>
+      </ul>
+    </div>
+
+    <div class="one-nav-right">
+      <button class="one-btn one-btn-secondary" id="nav-btn-theme">
+        🌓 Cambia Stile
+      </button>
+      <a href="#config" class="one-btn one-btn-primary">
+        Usa nel tuo progetto →
+      </a>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <header class="hero-section">
+    <a href="#showcase" class="hero-badge">
+      <span>✨ Nuovo</span>
+      <span>•</span>
+      <span>Intelligence & Vault Analyzer per documenti PDF</span>
+      <span>→</span>
+    </a>
+
+    <h1 class="hero-title">
+      La sicurezza intelligente per i tuoi <span>documenti PDF</span>.
+    </h1>
+
+    <p class="hero-subtitle">
+      Visualizza con rendering ad alto DPI ed estrai all'istante contatti, firmatari, collegamenti web e codici fiscali. Esecuzione 100% in memoria locale senza inviare mai file a server remoti.
+    </p>
+
+    <div class="hero-cta-group">
+      <button class="one-btn one-btn-primary" id="hero-btn-sample">
+        📄 Ricarica Contratto Test
+      </button>
+      <button class="one-btn one-btn-secondary" id="hero-btn-upload">
+        📂 Carica il tuo PDF
+      </button>
+      <input type="file" id="hero-file-input" accept="application/pdf" style="display: none;" />
+    </div>
+
+    <div class="hero-trust-row">
+      <div class="hero-trust-item">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        <span>Zero-Knowledge & Locale</span>
+      </div>
+      <div class="hero-trust-item">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        <span>Estrazione Codice Fiscale & P.IVA</span>
+      </div>
+      <div class="hero-trust-item">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        <span>Esportazione vCard & JSON</span>
+      </div>
+      <div class="hero-trust-item">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        <span>Configurazione Modulare .config.json</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Interactive Showcase Container -->
+  <main class="showcase-wrapper" id="showcase">
+    <div class="window-frame">
+      <!-- Top Window Header Bar -->
+      <div class="window-topbar">
+        <div class="window-dots">
+          <div class="window-dot window-dot-red"></div>
+          <div class="window-dot window-dot-yellow"></div>
+          <div class="window-dot window-dot-green"></div>
+          <span style="margin-left: 8px; color: #475569;">|</span>
+          <div class="window-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0572EC" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span id="window-filename">PdfVisualizer Vault — Contratto_Servizi_Acme.pdf</span>
+          </div>
+        </div>
+
+        <div class="window-actions">
+          <button class="window-btn" id="win-btn-sample" title="Ricarica documento di test">
+            📄 Contratto Demo
+          </button>
+          <button class="window-btn" id="win-btn-theme" title="Alterna modalità Vault Dark / Light Enterprise">
+            🌓 Inverti Tema
+          </button>
+        </div>
+      </div>
+
+      <!-- Realtime PdfVisualizer Target Container -->
+      <div class="viewer-app-area">
+        <div id="pdf-visualizer-mount" style="width: 100%; height: 100%;"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Feature Grid Section -->
+  <section class="features-section" id="features">
+    <div class="features-header">
+      <h2>Progettato per la massima precisione enterprise</h2>
+      <p>Ogni modulo è indipendente, configurabile e ottimizzato per prestazioni estreme in ogni ambiente web.</p>
+    </div>
+
+    <div class="features-grid">
+      <!-- Feature 1 -->
+      <div class="feature-card">
+        <div class="feature-icon-wrap">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+        </div>
+        <h3 class="feature-title">Contatti & Canali di Comunicazione</h3>
+        <p class="feature-desc">Estrazione automatica conforme RFC 5322 di indirizzi email, recapiti telefonici italiani (+39 fissi e cellulari), numeri internazionali e indirizzi fisici con mappa alla pagina.</p>
+      </div>
+
+      <!-- Feature 2 -->
+      <div class="feature-card">
+        <div class="feature-icon-wrap">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><line x1="15" y1="8" x2="17" y2="8"/><line x1="15" y1="12" x2="17" y2="12"/><line x1="7" y1="16" x2="17" y2="16"/></svg>
+        </div>
+        <h3 class="feature-title">Codice Fiscale, P.IVA & Firmatari</h3>
+        <p class="feature-desc">Riconoscimento euristico di Codice Fiscale italiano, Partita IVA comunitaria, titoli professionali (Dott., Ing., Avv., Prof.) e ragioni sociali aziendali (S.r.l., S.p.A., LLC).</p>
+      </div>
+
+      <!-- Feature 3 -->
+      <div class="feature-card">
+        <div class="feature-icon-wrap">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <h3 class="feature-title">Architettura Zero-Knowledge</h3>
+        <p class="feature-desc">Nessuna dipendenza da server o API terze per l'elaborazione. L'intero parsing del documento e l'analisi avvengono in locale sul browser del client per una riservatezza garantita.</p>
+      </div>
+
+      <!-- Feature 4 -->
+      <div class="feature-card">
+        <div class="feature-icon-wrap">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </div>
+        <h3 class="feature-title">Esportazione & Integrazione</h3>
+        <p class="feature-desc">Esporta l'intera intelligenza estratta con un click: salva i contatti in rubrica con file <code>.vcf</code> (vCard), alimenta i tuoi CRM tramite JSON strutturato o esporta in CSV.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modular JSON Config Section -->
+  <section class="config-preview-section" id="config">
+    <div class="features-header">
+      <h2>Integrazione Full-Modulare in 2 minuti</h2>
+      <p>Configura tutto tramite file <code>pdfvisualizer.config.json</code> per non dover toccare il codice in ogni embed.</p>
+    </div>
+
+    <div class="config-card">
+      <div class="config-tabs">
+        <div class="config-tab active" data-tab-code="json">pdfvisualizer.config.json</div>
+        <div class="config-tab" data-tab-code="npm">NPM / ES Modules</div>
+        <div class="config-tab" data-tab-code="cdn">CDN / HTML Script</div>
+      </div>
+
+      <pre class="config-code" id="code-snippet"><code>{
+  "theme": "1password-dark",
+  "accentColor": "#0572EC",
+  "branding": {
+    "title": "PdfVisualizer Vault & Intelligence",
+    "badge": "Enterprise Secured"
+  },
+  "features": {
+    "analyzer": {
+      "enabled": true,
+      "autoRun": true,
+      "extractContacts": true,
+      "extractLinks": true,
+      "extractEntities": true,
+      "extractFinancials": true,
+      "detectCodiceFiscale": true,
+      "detectVat": true
+    },
+    "viewer": {
+      "defaultZoom": "fit-width",
+      "showThumbnails": true,
+      "enableSearch": true,
+      "allowDownload": true,
+      "allowPrint": true
+    }
+  },
+  "sidebar": {
+    "defaultOpen": true,
+    "defaultTab": "intelligence"
+  }
+}</code></pre>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="one-footer">
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0572EC" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      <span style="font-weight: 700; color: #FFFFFF;">PdfVisualizer</span>
+      <span>•</span>
+      <span>Parte della suite <strong>extpackets</strong></span>
+    </div>
+    <div>
+      MIT License © 2026 <a href="https://cristianobleve.com" target="_blank">Cristiano Bleve</a>. Stile ispirato all'eccellenza enterprise di 1Password.
+    </div>
+  </footer>
+
+  <!-- Application Initialization Script -->
+  <script type="module">
+    import PdfVisualizer from './src/index.ts';
+    import { generateSamplePdfBytes } from './src/demo-doc.ts';
+
+    let visualizer;
+
+    async function initShowcase() {
+      // Initialize PdfVisualizer instance
+      visualizer = new PdfVisualizer('#pdf-visualizer-mount', {
+        configUrl: './pdfvisualizer.config.json',
+        theme: '1password-dark',
+        onLoaded: (intel) => {
+          console.log('✅ [PdfVisualizer] Intelligence estratta con successo:', intel);
+          const meta = intel.metadata;
+          if (meta && meta.title) {
+            document.getElementById('window-filename').textContent = `PdfVisualizer Vault — ${meta.title}`;
+          }
+        }
+      });
+
+      // Load sample multi-page document
+      const samplePdf = generateSamplePdfBytes();
+      await visualizer.load(samplePdf);
+    }
+
+    // Attach Action Buttons
+    document.getElementById('hero-btn-sample').addEventListener('click', async () => {
+      const samplePdf = generateSamplePdfBytes();
+      await visualizer.load(samplePdf);
+      document.getElementById('window-filename').textContent = 'PdfVisualizer Vault — Contratto_Servizi_Acme.pdf';
+    });
+
+    document.getElementById('win-btn-sample').addEventListener('click', async () => {
+      const samplePdf = generateSamplePdfBytes();
+      await visualizer.load(samplePdf);
+      document.getElementById('window-filename').textContent = 'PdfVisualizer Vault — Contratto_Servizi_Acme.pdf';
+    });
+
+    // Theme toggles
+    document.getElementById('nav-btn-theme').addEventListener('click', () => {
+      visualizer.toggleTheme();
+    });
+
+    document.getElementById('win-btn-theme').addEventListener('click', () => {
+      visualizer.toggleTheme();
+    });
+
+    // File upload triggers
+    const fileInput = document.getElementById('hero-file-input');
+    document.getElementById('hero-btn-upload').addEventListener('click', () => {
+      fileInput.click();
+    });
+
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files && fileInput.files.length > 0) {
+        const file = fileInput.files[0];
+        document.getElementById('window-filename').textContent = `PdfVisualizer Vault — ${file.name}`;
+        visualizer.load(file);
+      }
+    });
+
+    // Config Snippet Tabs
+    const snippets = {
+      json: `{
+  "theme": "1password-dark",
+  "accentColor": "#0572EC",
+  "branding": {
+    "title": "PdfVisualizer Vault & Intelligence",
+    "badge": "Enterprise Secured"
+  },
+  "features": {
+    "analyzer": {
+      "enabled": true,
+      "autoRun": true,
+      "extractContacts": true,
+      "extractLinks": true,
+      "extractEntities": true,
+      "extractFinancials": true,
+      "detectCodiceFiscale": true,
+      "detectVat": true
+    },
+    "viewer": {
+      "defaultZoom": "fit-width",
+      "showThumbnails": true,
+      "enableSearch": true,
+      "allowDownload": true,
+      "allowPrint": true
+    }
+  },
+  "sidebar": {
+    "defaultOpen": true,
+    "defaultTab": "intelligence"
+  }
+}`,
+      npm: `// Installazione pacchetto:
+// npm install @cristianobleve/pdfvisualizer
+
+import PdfVisualizer from '@cristianobleve/pdfvisualizer';
+import '@cristianobleve/pdfvisualizer/css';
+
+const viewer = new PdfVisualizer('#my-container', {
+  configUrl: './pdfvisualizer.config.json', // configurazione esterna
+  src: 'https://example.com/documento.pdf', // o File/Blob
+  theme: '1password-dark',
+  onLoaded: (intel) => {
+    console.log('Email rilevate:', intel.emails);
+    console.log('Telefoni:', intel.phones);
+    console.log('Codici Fiscali / P.IVA:', intel.entities);
+  }
+});`,
+      cdn: `<!-- Import CSS & Script UMD da CDN -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@cristianobleve/pdfvisualizer/dist/pdf-visualizer.css">
+<script src="https://cdn.jsdelivr.net/npm/@cristianobleve/pdfvisualizer/dist/pdf-visualizer.min.js"><\/script>
+
+<div id="pdf-viewer" style="width: 100%; height: 750px;"></div>
+
+<script>
+  // Inizializzazione istantanea
+  const viewer = new PdfVisualizer('#pdf-viewer', {
+    configUrl: './pdfvisualizer.config.json',
+    src: './contratto.pdf',
+    theme: '1password-dark'
+  });
+<\/script>`
+    };
+
+    document.querySelectorAll('.config-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.config-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        const key = tab.dataset.tabCode;
+        document.getElementById('code-snippet').innerHTML = `<code>${snippets[key]}</code>`;
+      });
+    });
+
+    window.addEventListener('DOMContentLoaded', initShowcase);
+  </script>
+</body>
+</html>

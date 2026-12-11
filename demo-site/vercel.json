@@ -1,5 +1,5 @@
 {
   "cleanUrls": true,
   "trailingSlash": false,
-  "installCommand": "npm install && npm --prefix ../packets/player install"
+  "installCommand": "npm install && npm --prefix ../packets/player install && npm --prefix ../packets/audio install && npm --prefix ../packets/lightbox install && npm --prefix ../packets/uploader install && npm --prefix ../packets/pdfvisualizer install"
 }

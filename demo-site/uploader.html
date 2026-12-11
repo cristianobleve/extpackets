@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>@cristianobleve/uploader - Chunked Drag &amp; Drop File Uploader</title>
+  <meta name="description" content="Modular drag-and-drop file uploader with chunked transfers, MIME validation, clipboard paste, and instant previews." />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/src/site.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main>
+    <section class="hero-section">
+      <div class="site-shell">
+        <div class="hero-grid">
+          <h1 class="hero-title">Resilient file uploads with instant queue feedback.</h1>
+          <p class="hero-lead">
+            @cristianobleve/uploader provides drag-and-drop, clipboard paste, client-side MIME and size validation, automatic chunking for large files, and per-item progress controls.
+          </p>
+        </div>
+
+        <div class="minisite-split">
+          <div class="minisite-stage">
+            <div id="ext-uploader-stage"></div>
+          </div>
+
+          <aside class="minisite-aside">
+            <div class="minisite-stage">
+              <div class="code-well-head">
+                <span>Install &amp; Initialize</span>
+                <button type="button" class="btn btn-sm" id="copy-uploader-code">Copy</button>
+              </div>
+              <pre class="code-well" id="uploader-code-snippet">import { ExtUploader } from '@cristianobleve/uploader';
+
+const uploader = new ExtUploader({
+  target: '#uploader-box',
+  endpoint: '/api/upload',
+  maxFileSizeMB: 50,
+  chunkSizeMB: 5,
+  multiple: true,
+  allowedTypes: ['image/*', 'application/pdf', 'video/*'],
+  onSuccess: (res, file) => console.log(file?.name, res)
+});</pre>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block">
+      <div class="site-shell">
+        <div class="section-header">
+          <h2 class="section-title">Built for production transfer flows</h2>
+          <p class="section-desc">Drop or paste any file into the stage above. Demo fallback simulates chunked progress locally when no backend endpoint is attached.</p>
+        </div>
+
+        <div class="spec-grid">
+          <article class="spec-cell">
+            <h3>Automatic Chunking</h3>
+            <p>Splits files exceeding chunkSizeMB into sequential chunks with per-chunk progress events.</p>
+          </article>
+          <article class="spec-cell">
+            <h3>MIME &amp; Size Guardrails</h3>
+            <p>Validates wildcard MIME patterns and byte limits before any network request starts.</p>
+          </article>
+          <article class="spec-cell">
+            <h3>Clipboard Paste Support</h3>
+            <p>Paste screenshots or copied files directly into the page without opening a file picker.</p>
+          </article>
+          <article class="spec-cell">
+            <h3>Cancel, Retry &amp; Remove</h3>
+            <p>Each queue item manages its own abort controller, retry state, and thumbnail preview.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script type="module" src="/src/main-uploader.ts"></script>
+</body>
+</html>

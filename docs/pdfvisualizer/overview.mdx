@@ -1,0 +1,34 @@
+---
+title: "PdfVisualizer Overview"
+description: "Modular PDF viewer and client-side Document Intelligence analyzer."
+---
+
+## Installation
+
+```bash
+npm install @cristianobleve/pdfvisualizer
+```
+
+## Quick Usage
+
+```javascript
+import { PdfVisualizer } from '@cristianobleve/pdfvisualizer';
+import '@cristianobleve/pdfvisualizer/css';
+
+const viewer = new PdfVisualizer('#pdf-viewer', {
+  configUrl: './pdfvisualizer.config.json',
+  src: '/docs/contract.pdf',
+  theme: 'studio-light',
+  onLoaded: (intel) => console.log(intel),
+});
+```
+
+## Methods
+
+- `load(src)` - Load a PDF from URL, `File`, `Blob`, `ArrayBuffer`, or `Uint8Array`
+- `setTheme('studio-dark' | 'studio-light' | 'auto')` - Switch viewer theme
+- `toggleTheme()` - Toggle between `studio-dark` and `studio-light`
+- `setZoom('fit-width' | 'fit-page' | number)` - Adjust zoom level
+- `goToPage(pageNum)` - Scroll to a specific page
+- `getIntelligence()` - Return extracted contacts, links, entities, financials, and dates
+- `exportJson()` / `exportVCard()` / `exportCsv()` - Download extracted intelligence

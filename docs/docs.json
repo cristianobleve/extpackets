@@ -69,6 +69,18 @@
         ]
       },
       {
+        "group": "PdfVisualizer (PDF & Intelligence)",
+        "pages": [
+          "pdfvisualizer/overview"
+        ]
+      },
+      {
+        "group": "Transcoder (MP4 to HLS)",
+        "pages": [
+          "transcoder/overview"
+        ]
+      },
+      {
         "group": "Releases",
         "pages": [
           "changelog"

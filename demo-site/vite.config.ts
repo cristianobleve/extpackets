@@ -4,6 +4,12 @@ import fs from 'fs';
 import path from 'path';
 
 const CLEAN_SLUG_REWRITES: Record<string, string> = {
+  '/player': '/player.html',
+  '/audio': '/audio.html',
+  '/lightbox': '/lightbox.html',
+  '/uploader': '/uploader.html',
+  '/pdfvisualizer': '/pdfvisualizer.html',
+  '/transcoder': '/transcoder.html',
   '/use-cases': '/use-cases.html',
   '/audio-ambient': '/audio-ambient.html',
   '/integration': '/integration.html',
@@ -72,6 +78,10 @@ export default defineConfig({
   resolve: {
     alias: {
       '@cristianobleve/player': resolve(__dirname, '../packets/player/src/index.ts'),
+      '@cristianobleve/audio': resolve(__dirname, '../packets/audio/src/index.ts'),
+      '@cristianobleve/lightbox': resolve(__dirname, '../packets/lightbox/src/index.ts'),
+      '@cristianobleve/uploader': resolve(__dirname, '../packets/uploader/src/index.ts'),
+      '@cristianobleve/pdfvisualizer': resolve(__dirname, '../packets/pdfvisualizer/src/index.ts'),
     },
   },
   server: {
@@ -84,6 +94,12 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'index.html'),
+        player: resolve(__dirname, 'player.html'),
+        audio: resolve(__dirname, 'audio.html'),
+        lightbox: resolve(__dirname, 'lightbox.html'),
+        uploader: resolve(__dirname, 'uploader.html'),
+        pdfvisualizer: resolve(__dirname, 'pdfvisualizer.html'),
+        transcoder: resolve(__dirname, 'transcoder.html'),
         useCases: resolve(__dirname, 'use-cases.html'),
         audioAmbient: resolve(__dirname, 'audio-ambient.html'),
         integration: resolve(__dirname, 'integration.html'),

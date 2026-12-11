@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install root and package dependencies
+        run: |
+          npm install
+          for dir in packets/*; do
+            if [ -f "$dir/package.json" ]; then
+              npm --prefix "$dir" install
+            fi
+          done
+          npm --prefix demo-site install
+
+      - name: Build all packages
+        run: npm run build
+
+      - name: Run test suite
+        run: npm test
+
+      - name: Build demo-site
+        run: npm run build:demo

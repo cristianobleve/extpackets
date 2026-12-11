@@ -1,6 +1,7 @@
 {
   "name": "extpackets-monorepo",
   "private": true,
+  "type": "module",
   "version": "1.0.1",
   "description": "ExtPackets - Modular library packages for services",
   "workspaces": [
@@ -8,13 +9,22 @@
   ],
   "scripts": {
     "dev:player": "npm --prefix packets/player run dev",
+    "dev:audio": "npm --prefix packets/audio run dev",
+    "dev:lightbox": "npm --prefix packets/lightbox run dev",
+    "dev:uploader": "npm --prefix packets/uploader run dev",
     "dev:pdfvisualizer": "npm --prefix packets/pdfvisualizer run dev",
     "dev:pdf": "npm --prefix packets/pdfvisualizer run dev",
+    "dev:demo": "npm --prefix demo-site run dev",
     "build:player": "npm --prefix packets/player run build",
+    "build:audio": "npm --prefix packets/audio run build",
+    "build:lightbox": "npm --prefix packets/lightbox run build",
+    "build:uploader": "npm --prefix packets/uploader run build",
     "build:transcoder": "npm --prefix packets/transcoder run build",
     "build:pdfvisualizer": "npm --prefix packets/pdfvisualizer run build",
     "build:pdf": "npm --prefix packets/pdfvisualizer run build",
-    "build": "npm --prefix packets/player run build && npm --prefix packets/transcoder run build && npm --prefix packets/pdfvisualizer run build"
+    "build:demo": "npm --prefix demo-site run build",
+    "build": "npm run build:player && npm run build:audio && npm run build:lightbox && npm run build:uploader && npm run build:transcoder && npm run build:pdfvisualizer",
+    "test": "node test-npm-suite.js"
   },
   "keywords": [],
   "author": "Cristiano Bleve",

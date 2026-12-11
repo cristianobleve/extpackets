@@ -12,7 +12,11 @@
     "noEmit": true,
     "strict": true,
     "paths": {
-      "@cristianobleve/player": ["../packets/player/src/index.ts"]
+      "@cristianobleve/player": ["../packets/player/src/index.ts"],
+      "@cristianobleve/audio": ["../packets/audio/src/index.ts"],
+      "@cristianobleve/lightbox": ["../packets/lightbox/src/index.ts"],
+      "@cristianobleve/uploader": ["../packets/uploader/src/index.ts"],
+      "@cristianobleve/pdfvisualizer": ["../packets/pdfvisualizer/src/index.ts"]
     }
   },
   "include": ["src"]

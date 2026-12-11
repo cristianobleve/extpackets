@@ -1,0 +1,1873 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ExtPackets Studio - Suite Control &amp; Test Dashboard</title>
+
+  <!-- Satoshi Font -->
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700&display=swap" />
+
+  <!-- Local compiled CSS bundles -->
+  <link rel="stylesheet" href="./packets/player/dist/ext-player.css" />
+  <link rel="stylesheet" href="./packets/pdfvisualizer/dist/pdf-visualizer.css" />
+
+  <style>
+    :root {
+      --bg-root: #000000;
+      --bg-surface: #09090b;
+      --bg-elevated: #141417;
+      --bg-hover: #1c1c21;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text: #ffffff;
+      --text-secondary: rgba(255, 255, 255, 0.72);
+      --text-muted: rgba(255, 255, 255, 0.48);
+      --ok: #34d399;
+      --err: #f87171;
+      --warn: #fbbf24;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+      --font-sans: 'Instrument Sans Variable', 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    *::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    *::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.22);
+      border-radius: 9999px;
+    }
+    *::-webkit-scrollbar-button {
+      display: none;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg-root);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 248px 1fr;
+      grid-template-rows: 56px 1fr;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* Top Bar */
+    .topbar {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      gap: 16px;
+      z-index: 30;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .menu-toggle {
+      display: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: #ffffff;
+      color: #000000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: -0.02em;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 7px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease);
+    }
+
+    .btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn:focus-visible,
+    .nav-btn:focus-visible,
+    .input:focus-visible,
+    .select:focus-visible {
+      outline: 2px solid #ffffff;
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background: #ffffff;
+      color: #000000;
+      border-color: #ffffff;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: #e4e4e7;
+      border-color: #e4e4e7;
+    }
+
+    .btn-sm {
+      height: 28px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border);
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      overflow-y: auto;
+    }
+
+    .nav-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 8px 10px 4px;
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 7px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.14s var(--ease), color 0.14s var(--ease), border-color 0.14s var(--ease);
+    }
+
+    .nav-btn:hover {
+      background: var(--bg-elevated);
+      color: var(--text);
+    }
+
+    .nav-btn.active {
+      background: var(--bg-elevated);
+      border-color: var(--border-strong);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .nav-btn-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .nav-btn svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      opacity: 0.85;
+    }
+
+    .nav-tag {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+      padding: 1px 6px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Main Workspace + Bottom Console */
+    .workspace-wrap {
+      display: grid;
+      grid-template-rows: 1fr 190px;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .workspace-wrap.console-collapsed {
+      grid-template-rows: 1fr 38px;
+    }
+
+    .workspace {
+      overflow-y: auto;
+      padding: 24px;
+      background: var(--bg-root);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 18px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      margin: 0 0 4px;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .panel-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .panel-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Split Sandbox + Inspector Controls */
+    .sandbox-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .sandbox-stage {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      min-height: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .sandbox-stage.centered {
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sandbox-stage.full-pdf {
+      padding: 0;
+      overflow: hidden;
+      height: clamp(460px, 70dvh, 780px);
+    }
+
+    .controls-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .controls-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      margin: 0;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .input,
+    .select {
+      width: 100%;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 7px;
+      background: var(--bg-root);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #ffffff;
+      cursor: pointer;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    /* Overview Grid */
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    /* Squircle geometry across UI */
+    .btn,
+    .nav-btn,
+    .sandbox-stage,
+    .controls-card,
+    .pkg-card,
+    .input,
+    .lb-tile,
+    .cli-box,
+    .brand-mark,
+    .menu-toggle,
+    .custom-select-trigger,
+    .custom-select-menu,
+    .custom-select-option {
+      corner-shape: squircle;
+    }
+
+    /* Custom Squircle Select */
+    .custom-select {
+      position: relative;
+      width: 100%;
+    }
+
+    .custom-select-trigger {
+      width: 100%;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      background: var(--bg-root);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s var(--ease), background-color 0.15s var(--ease);
+    }
+
+    .custom-select-trigger:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-elevated);
+    }
+
+    .custom-select-trigger:focus-visible {
+      outline: 2px solid #ffffff;
+      outline-offset: 2px;
+    }
+
+    .custom-select-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      padding: 4px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.8);
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 80;
+    }
+
+    .custom-select.open .custom-select-menu {
+      display: flex;
+    }
+
+    .custom-select-option {
+      width: 100%;
+      padding: 7px 10px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .custom-select-option:hover {
+      background: var(--bg-hover);
+      color: var(--text);
+    }
+
+    .custom-select-option.active {
+      background: var(--bg-elevated);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .pkg-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: border-color 0.15s var(--ease);
+    }
+
+    .pkg-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .pkg-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .pkg-name {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0 0 4px;
+    }
+
+    .pkg-id {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .pkg-desc {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .pkg-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .state-pill {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .state-pill.ok {
+      border-color: rgba(52, 211, 153, 0.35);
+      color: var(--ok);
+    }
+
+    /* Lightbox Gallery Grid */
+    .lb-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px;
+      width: 100%;
+    }
+
+    .lb-tile {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--bg-root);
+      padding: 0;
+      cursor: pointer;
+      transition: border-color 0.15s var(--ease);
+    }
+
+    .lb-tile:hover {
+      border-color: #ffffff;
+    }
+
+    .lb-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .lb-tile-label {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 6px 8px;
+      background: linear-gradient(transparent, rgba(0, 0, 0, 0.85));
+      color: #ffffff;
+      font-size: 11.5px;
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* CLI Preview */
+    .cli-box {
+      background: var(--bg-root);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--text);
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    /* Bottom Event Console */
+    .console {
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .console-bar {
+      height: 38px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .console-title {
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .console-count {
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .console-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 16px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .log-line {
+      display: grid;
+      grid-template-columns: 74px 104px 1fr;
+      gap: 10px;
+      align-items: baseline;
+      padding: 3px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .log-time {
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .log-pkg {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .log-msg {
+      color: var(--text-secondary);
+      word-break: break-word;
+    }
+
+    .log-msg.error { color: var(--err); }
+    .log-msg.success { color: var(--ok); }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 1024px) {
+      .sandbox-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 768px) {
+      .app-shell {
+        grid-template-columns: minmax(0, 1fr);
+        width: 100%;
+        max-width: 100vw;
+        overflow-x: hidden;
+      }
+      .topbar {
+        padding: 0 12px;
+        gap: 8px;
+      }
+      .topbar-left {
+        gap: 8px;
+        min-width: 0;
+        flex: 1;
+      }
+      .brand-title {
+        font-size: 13px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .topbar-actions {
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .topbar-actions .btn {
+        padding: 0 8px;
+        font-size: 11.5px;
+      }
+      #btnResetEnv {
+        display: none;
+      }
+      .menu-toggle {
+        display: inline-flex;
+      }
+      .brand-sub {
+        display: none;
+      }
+      .sandbox-stage,
+      .controls-card {
+        padding: 14px;
+        min-width: 0;
+        max-width: 100%;
+      }
+      .sidebar {
+        position: fixed;
+        top: 56px;
+        left: 0;
+        bottom: 0;
+        width: 248px;
+        z-index: 40;
+        transform: translateX(-100%);
+        transition: transform 0.2s var(--ease);
+      }
+      .sidebar.open {
+        transform: translateX(0);
+      }
+      .workspace {
+        padding: 16px;
+      }
+      .log-line {
+        grid-template-columns: 64px 86px 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="menu-toggle" id="menuToggle" aria-label="Apri menu">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="brand-mark">EP</div>
+        <span class="brand-title">ExtPackets Studio</span>
+        <span class="brand-sub">Ambienti isolati di test e gestione</span>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-sm" id="btnResetEnv">Reset ambiente</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btnRunSmoke">Verifica pacchetti</button>
+      </div>
+    </header>
+
+    <aside class="sidebar" id="sidebar">
+      <div class="nav-group">
+        <div class="nav-label">Suite</div>
+        <button type="button" class="nav-btn active" data-view="overview">
+          <span class="nav-btn-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            <span>Panoramica</span>
+          </span>
+          <span class="nav-tag">6</span>
+        </button>
+
+        <div class="nav-label">Ambienti UI &amp; Media</div>
+        <button type="button" class="nav-btn" data-view="player">
+          <span class="nav-btn-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            <span>ExtPlayer</span>
+          </span>
+          <span class="nav-tag">v1.0.3</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="audio">
+          <span class="nav-btn-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            <span>ExtAudio</span>
+          </span>
+          <span class="nav-tag">v1.0.0</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="lightbox">
+          <span class="nav-btn-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+            <span>ExtLightbox</span>
+          </span>
+          <span class="nav-tag">v1.0.0</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="uploader">
+          <span class="nav-btn-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span>ExtUploader</span>
+          </span>
+          <span class="nav-tag">v1.0.0</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="pdfvisualizer">
+          <span class="nav-btn-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span>PdfVisualizer</span>
+          </span>
+          <span class="nav-tag">v1.0.0</span>
+        </button>
+
+        <div class="nav-label">CLI &amp; Pipeline</div>
+        <button type="button" class="nav-btn" data-view="transcoder">
+          <span class="nav-btn-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            <span>Transcoder CLI</span>
+          </span>
+          <span class="nav-tag">v1.0.0</span>
+        </button>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="status-row">
+          <span>Ambiente attivo</span>
+          <strong id="activeEnvLabel">overview</strong>
+        </div>
+        <div class="status-row">
+          <span>Bundle caricati</span>
+          <strong id="loadedBundlesCount">0 / 5</strong>
+        </div>
+      </div>
+    </aside>
+
+    <div class="workspace-wrap" id="workspaceWrap">
+      <main class="workspace" id="workspace">
+        <!-- OVERVIEW -->
+        <section id="view-overview" class="view-section">
+          <div class="panel-header">
+            <div>
+              <h1 class="panel-title">Panoramica Suite ExtPackets</h1>
+              <p class="panel-desc">Ogni pacchetto viene montato nel proprio sandbox isolato usando i bundle reali compilati in dist/.</p>
+            </div>
+            <div class="panel-actions">
+              <button type="button" class="btn btn-sm" id="runSuiteTests">Esegui Test Suite</button>
+              <button type="button" class="btn btn-sm" id="runBuildAll">Build Tutti</button>
+            </div>
+          </div>
+          <div class="overview-grid" id="overviewGrid"></div>
+        </section>
+
+        <!-- PLAYER -->
+        <section id="view-player" class="view-section hidden">
+          <div class="panel-header">
+            <div>
+              <h1 class="panel-title">ExtPlayer Sandbox</h1>
+              <p class="panel-desc">@cristianobleve/player - MP4, HLS (.m3u8), YouTube e temi modulari.</p>
+            </div>
+            <div class="panel-actions">
+              <button type="button" class="btn btn-sm" id="plRemount">Rimonta istanza</button>
+            </div>
+          </div>
+          <div class="sandbox-grid">
+            <div class="sandbox-stage">
+              <div id="mount-player"></div>
+            </div>
+            <div class="controls-card">
+              <h2 class="controls-title">Configurazione &amp; Controlli</h2>
+              <div class="field">
+                <label class="field-label" for="plPreset">Sorgente video</label>
+                <select class="select" id="plPreset">
+                  <option value="https://vjs.zencdn.net/v/oceans.mp4">Oceans Demo (MP4)</option>
+                  <option value="https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8">Big Buck Bunny (HLS .m3u8)</option>
+                  <option value="https://www.youtube.com/watch?v=L_LUpnjgPso">YouTube Fireplace (Embed)</option>
+                  <option value="https://media.w3.org/2010/05/sintel/trailer.mp4">Sintel Trailer (MP4)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="plCustomUrl">Oppure URL personalizzato</label>
+                <input class="input" id="plCustomUrl" type="url" placeholder="https://.../video.mp4" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="plTheme">Tema</label>
+                <select class="select" id="plTheme">
+                  <option value="monochrome">monochrome</option>
+                  <option value="obsidian">obsidian</option>
+                  <option value="cinema">cinema</option>
+                  <option value="nordic">nordic</option>
+                </select>
+              </div>
+              <label class="toggle-row">
+                <span>Autoplay (muted)</span>
+                <input type="checkbox" id="plAutoplay" />
+              </label>
+              <label class="toggle-row">
+                <span>Loop continuo</span>
+                <input type="checkbox" id="plLoop" />
+              </label>
+              <button type="button" class="btn btn-primary" id="plApply">Applica e ricarica</button>
+              <div class="btn-grid">
+                <button type="button" class="btn btn-sm" id="plPlay">Play</button>
+                <button type="button" class="btn btn-sm" id="plPause">Pause</button>
+                <button type="button" class="btn btn-sm" id="plMute">Toggle Mute</button>
+                <button type="button" class="btn btn-sm" id="plSeek">Seek +10s</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- AUDIO -->
+        <section id="view-audio" class="view-section hidden">
+          <div class="panel-header">
+            <div>
+              <h1 class="panel-title">ExtAudio Sandbox</h1>
+              <p class="panel-desc">@cristianobleve/audio - Waveform interattiva, playlist, velocità e controlli volume.</p>
+            </div>
+            <div class="panel-actions">
+              <button type="button" class="btn btn-sm" id="auRemount">Rimonta istanza</button>
+            </div>
+          </div>
+          <div class="sandbox-grid">
+            <div class="sandbox-stage centered">
+              <div id="mount-audio" style="width: 100%; display: flex; justify-content: center;"></div>
+            </div>
+            <div class="controls-card">
+              <h2 class="controls-title">Configurazione &amp; Controlli</h2>
+              <div class="field">
+                <label class="field-label" for="auVariant">Versione player</label>
+                <select class="select" id="auVariant">
+                  <option value="standard">Standard (Horizontal)</option>
+                  <option value="large">Large (Playlist)</option>
+                  <option value="compact">Compact (Mini)</option>
+                  <option value="podcast">Podcast (RSS + Notes)</option>
+                  <option value="vertical">Vertical (Portrait Card)</option>
+                  <option value="banner">Banner (Sticky Bar)</option>
+                  <option value="square">Square (Album Tile)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="auTheme">Tema</label>
+                <select class="select" id="auTheme">
+                  <option value="monochrome">monochrome</option>
+                  <option value="cinema">cinema</option>
+                  <option value="nordic">nordic</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="auRssUrl">Feed RSS Podcast (opzionale)</label>
+                <input class="input" id="auRssUrl" type="url" placeholder="https://.../feed.xml (vuoto = RSS demo)" />
+              </div>
+              <label class="toggle-row">
+                <span>Colore ambient da copertina</span>
+                <input type="checkbox" id="auAmbient" checked />
+              </label>
+              <label class="toggle-row">
+                <span>Mostra playlist aperta</span>
+                <input type="checkbox" id="auShowPlaylist" checked />
+              </label>
+              <label class="toggle-row">
+                <span>Abilita CORS Analyser</span>
+                <input type="checkbox" id="auCors" />
+              </label>
+              <button type="button" class="btn btn-primary" id="auApply">Applica configurazione</button>
+              <div class="btn-grid">
+                <button type="button" class="btn btn-sm" id="auPlay">Play</button>
+                <button type="button" class="btn btn-sm" id="auPause">Pause</button>
+                <button type="button" class="btn btn-sm" id="auPrev">Traccia prec.</button>
+                <button type="button" class="btn btn-sm" id="auNext">Traccia succ.</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- LIGHTBOX -->
+        <section id="view-lightbox" class="view-section hidden">
+          <div class="panel-header">
+            <div>
+              <h1 class="panel-title">ExtLightbox Sandbox</h1>
+              <p class="panel-desc">@cristianobleve/lightbox - Galleria immagini/video con zoom, rotazione, miniature e DRM shield.</p>
+            </div>
+          </div>
+          <div class="sandbox-grid">
+            <div class="sandbox-stage">
+              <div class="lb-grid" id="lbGalleryGrid"></div>
+            </div>
+            <div class="controls-card">
+              <h2 class="controls-title">Moduli Lightbox (Atomici)</h2>
+              <div class="field">
+                <label class="field-label" for="lbVideoRenderer">Player video</label>
+                <select class="select" id="lbVideoRenderer">
+                  <option value="native">Nativo browser (&lt;video&gt;)</option>
+                  <option value="ext-player">ExtPlayer (@cristianobleve/player)</option>
+                </select>
+              </div>
+              <label class="toggle-row">
+                <span>Contatore (1 / N)</span>
+                <input type="checkbox" id="lbCounter" checked />
+              </label>
+              <label class="toggle-row">
+                <span>Miniature inferiori</span>
+                <input type="checkbox" id="lbThumbs" checked />
+              </label>
+              <label class="toggle-row">
+                <span>Didascalia</span>
+                <input type="checkbox" id="lbCaption" checked />
+              </label>
+              <label class="toggle-row">
+                <span>Schermo intero</span>
+                <input type="checkbox" id="lbFullscreen" checked />
+              </label>
+              <label class="toggle-row">
+                <span>Controlli Zoom (+/-)</span>
+                <input type="checkbox" id="lbZoom" />
+              </label>
+              <label class="toggle-row">
+                <span>Rotazione (R)</span>
+                <input type="checkbox" id="lbRotate" />
+              </label>
+              <label class="toggle-row">
+                <span>Download</span>
+                <input type="checkbox" id="lbDownload" />
+              </label>
+              <label class="toggle-row">
+                <span>Suggerimenti tastiera</span>
+                <input type="checkbox" id="lbHints" />
+              </label>
+              <label class="toggle-row">
+                <span>Protezione DRM</span>
+                <input type="checkbox" id="lbDrm" />
+              </label>
+              <div class="btn-grid">
+                <button type="button" class="btn btn-primary" id="lbOpen0">Apri foto 1</button>
+                <button type="button" class="btn" id="lbOpenVideo">Apri video</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- UPLOADER -->
+        <section id="view-uploader" class="view-section hidden">
+          <div class="panel-header">
+            <div>
+              <h1 class="panel-title">ExtUploader Sandbox</h1>
+              <p class="panel-desc">@cristianobleve/uploader - Coda multi-file, anteprime, validazione, paste e chunking.</p>
+            </div>
+            <div class="panel-actions">
+              <button type="button" class="btn btn-sm" id="upRemount">Rimonta istanza</button>
+            </div>
+          </div>
+          <div class="sandbox-grid">
+            <div class="sandbox-stage centered">
+              <div id="mount-uploader" style="width: 100%; display: flex; justify-content: center;"></div>
+            </div>
+            <div class="controls-card">
+              <h2 class="controls-title">Regole &amp; Simulazioni</h2>
+              <div class="field">
+                <label class="field-label" for="upMaxMb">Limite dimensione (MB)</label>
+                <input class="input" id="upMaxMb" type="number" min="1" max="500" value="25" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="upTypes">Formati consentiti</label>
+                <select class="select" id="upTypes">
+                  <option value="">Tutti i file</option>
+                  <option value="image/*">Solo immagini (image/*)</option>
+                  <option value=".pdf,application/pdf">Solo PDF (.pdf)</option>
+                </select>
+              </div>
+              <label class="toggle-row">
+                <span>Upload multiplo</span>
+                <input type="checkbox" id="upMultiple" checked />
+              </label>
+              <label class="toggle-row">
+                <span>Fallback demo (endpoint /api/upload)</span>
+                <input type="checkbox" id="upDemo" checked />
+              </label>
+              <button type="button" class="btn btn-primary" id="upApply">Applica regole</button>
+              <div class="btn-grid">
+                <button type="button" class="btn btn-sm" id="upSimValid">Simula file valido</button>
+                <button type="button" class="btn btn-sm" id="upSimOversize">Test file troppo grande</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PDF VISUALIZER -->
+        <section id="view-pdfvisualizer" class="view-section hidden">
+          <div class="panel-header">
+            <div>
+              <h1 class="panel-title">PdfVisualizer Sandbox</h1>
+              <p class="panel-desc">@cristianobleve/pdfvisualizer - Viewer PDF, ricerca, miniature ed estrazione entità.</p>
+            </div>
+            <div class="panel-actions">
+              <button type="button" class="btn btn-sm btn-primary" id="pdfLoadDemo">Genera &amp; Carica PDF Demo</button>
+              <button type="button" class="btn btn-sm" id="pdfRemount">Rimonta istanza</button>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 14px;">
+            <div class="controls-card" style="flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 12px;">
+              <div class="field" style="min-width: 190px;">
+                <label class="field-label" for="pdfMode">Modalità</label>
+                <select class="select" id="pdfMode">
+                  <option value="reader">Sola lettura (Standard)</option>
+                  <option value="intelligence">Document Intelligence</option>
+                </select>
+              </div>
+              <div class="field" style="min-width: 170px;">
+                <label class="field-label" for="pdfTheme">Tema</label>
+                <select class="select" id="pdfTheme">
+                  <option value="studio-dark">Studio Dark (Default)</option>
+                  <option value="studio-light">Studio Light</option>
+                </select>
+              </div>
+              <div class="field" style="flex: 1; min-width: 220px;">
+                <label class="field-label" for="pdfUrlInput">Carica da URL</label>
+                <input class="input" id="pdfUrlInput" type="url" placeholder="https://.../documento.pdf" />
+              </div>
+              <button type="button" class="btn" id="pdfLoadUrl">Carica URL</button>
+              <button type="button" class="btn btn-sm hidden" id="pdfExportJson">JSON</button>
+              <button type="button" class="btn btn-sm hidden" id="pdfExportCsv">CSV</button>
+              <button type="button" class="btn btn-sm hidden" id="pdfExportVcf">vCard</button>
+              <button type="button" class="btn btn-sm" id="pdfToggleTheme">Inverti tema</button>
+            </div>
+            <div class="sandbox-stage full-pdf">
+              <div id="mount-pdf" style="width: 100%; height: 100%;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TRANSCODER CLI -->
+        <section id="view-transcoder" class="view-section hidden">
+          <div class="panel-header">
+            <div>
+              <h1 class="panel-title">Transcoder CLI Builder</h1>
+              <p class="panel-desc">@cristianobleve/transcoder - Generatore comandi MP4 -&gt; HLS multi-bitrate per ExtPlayer.</p>
+            </div>
+          </div>
+          <div class="sandbox-grid">
+            <div class="sandbox-stage">
+              <div class="field-label">Comando generato</div>
+              <div class="cli-box" id="trCliOutput"></div>
+              <div style="display: flex; gap: 8px;">
+                <button type="button" class="btn btn-primary btn-sm" id="trCopy">Copia comando</button>
+              </div>
+            </div>
+            <div class="controls-card">
+              <h2 class="controls-title">Parametri CLI</h2>
+              <div class="field">
+                <label class="field-label" for="trInput">File input</label>
+                <input class="input" id="trInput" value="./media/master.mp4" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="trOutput">Cartella output HLS</label>
+                <input class="input" id="trOutput" value="./dist-hls/master" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="trPreset">Profilo qualità</label>
+                <select class="select" id="trPreset">
+                  <option value="1080p,720p,480p">Multi-bitrate (1080p, 720p, 480p)</option>
+                  <option value="720p,480p">Standard (720p, 480p)</option>
+                  <option value="1080p">Singolo 1080p</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="trSeg">Durata segmento (sec)</label>
+                <input class="input" id="trSeg" type="number" min="2" max="15" value="6" />
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Bottom Live Event Console -->
+      <section class="console" id="consoleDrawer">
+        <div class="console-bar">
+          <div class="console-title">
+            <span>Console Eventi Live</span>
+            <span class="console-count" id="logCount">0 eventi</span>
+          </div>
+          <div style="display: flex; gap: 6px;">
+            <button type="button" class="btn btn-sm" id="btnClearLog">Pulisci</button>
+            <button type="button" class="btn btn-sm" id="btnToggleConsole">Comprimi</button>
+          </div>
+        </div>
+        <div class="console-body" id="consoleBody"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Local compiled JS bundles -->
+  <script src="./packets/player/dist/ext-player.min.js"></script>
+  <script src="./packets/audio/dist/ext-audio.min.js"></script>
+  <script src="./packets/lightbox/dist/ext-lightbox.min.js"></script>
+  <script src="./packets/uploader/dist/ext-uploader.min.js"></script>
+  <script src="./packets/pdfvisualizer/dist/pdf-visualizer.min.js"></script>
+
+  <script>
+    (function () {
+      const state = {
+        activeView: 'overview',
+        logCount: 0,
+        instances: {
+          player: null,
+          audio: null,
+          lightbox: null,
+          uploader: null,
+          pdf: null
+        }
+      };
+
+      const PACKAGES = [
+        { id: '@cristianobleve/player', view: 'player', title: 'ExtPlayer', version: '1.0.3', desc: 'HTML5 Video Player con supporto MP4, HLS, YouTube e temi personalizzabili.', check: () => Boolean(window.ExtPlayer) },
+        { id: '@cristianobleve/audio', view: 'audio', title: 'ExtAudio', version: '1.0.0', desc: 'Audio Player con waveform interattiva, Web Audio API, playlist e velocità.', check: () => Boolean(window.ExtAudio) },
+        { id: '@cristianobleve/lightbox', view: 'lightbox', title: 'ExtLightbox', version: '1.0.0', desc: 'Galleria modale immagini/video con zoom, rotazione, miniature e DRM shield.', check: () => Boolean(window.ExtLightbox) },
+        { id: '@cristianobleve/uploader', view: 'uploader', title: 'ExtUploader', version: '1.0.0', desc: 'Uploader multi-file drag-and-drop con anteprime, validazione, paste e chunking.', check: () => Boolean(window.ExtUploader) },
+        { id: '@cristianobleve/pdfvisualizer', view: 'pdfvisualizer', title: 'PdfVisualizer', version: '1.0.0', desc: 'Visualizzatore PDF con ricerca, miniature, fullscreen ed estrazione entità.', check: () => Boolean(resolvePdfNamespace().PdfVisualizer) },
+        { id: '@cristianobleve/transcoder', view: 'transcoder', title: 'Transcoder CLI', version: '1.0.0', desc: 'Utility Node/FFmpeg per convertire MP4 in stream HLS multi-bitrate.', check: () => true }
+      ];
+
+      const LIGHTBOX_ITEMS = [
+        { src: 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=1200', caption: 'Cinema Frame 01', alt: 'Sala cinematografica' },
+        { src: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=1200', caption: 'Urban Night 02', alt: 'Architettura notturna' },
+        { src: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200', caption: 'Monochrome Abstract 03', alt: 'Forma astratta scura' },
+        { src: 'https://vjs.zencdn.net/v/oceans.mp4', poster: 'https://vjs.zencdn.net/v/oceans.png', type: 'video', caption: 'Oceans Demo (Video)' }
+      ];
+
+      const AUDIO_PLAYLIST = [
+        { id: 1, title: 'Sample Synth Track', artist: 'ExtPackets Studio', album: 'Test Suite', coverUrl: 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?w=400', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3' },
+        { id: 2, title: 'Ambient Pulse', artist: 'ExtPackets Studio', album: 'Test Suite', coverUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3' },
+        { id: 3, title: 'Oceans Audio Stream', artist: 'Demo Stream', album: 'MP4 Audio', src: 'https://vjs.zencdn.net/v/oceans.mp4' }
+      ];
+
+      function resolvePdfNamespace() {
+        const ns = window.PdfVisualizer || {};
+        return {
+          PdfVisualizer: ns.PdfVisualizer || ns.default || (typeof ns === 'function' ? ns : null),
+          generateSamplePdfBytes: ns.generateSamplePdfBytes || null
+        };
+      }
+
+      function log(pkg, msg, tone = 'info') {
+        const body = document.getElementById('consoleBody');
+        const countEl = document.getElementById('logCount');
+        const now = new Date();
+        const ts = now.toTimeString().slice(0, 8);
+        state.logCount += 1;
+        countEl.textContent = `${state.logCount} eventi`;
+
+        const row = document.createElement('div');
+        row.className = 'log-line';
+        row.innerHTML = `<span class="log-time">${ts}</span><span class="log-pkg">${pkg}</span><span class="log-msg ${tone}"></span>`;
+        row.querySelector('.log-msg').textContent = typeof msg === 'string' ? msg : JSON.stringify(msg);
+        body.prepend(row);
+      }
+
+      function unmountView(view) {
+        if (view === 'player' && state.instances.player) {
+          try { state.instances.player.destroy?.(); } catch {}
+          state.instances.player = null;
+          document.getElementById('mount-player').innerHTML = '';
+        }
+        if (view === 'audio' && state.instances.audio) {
+          try { state.instances.audio.destroy?.(); } catch {}
+          state.instances.audio = null;
+          document.getElementById('mount-audio').innerHTML = '';
+        }
+        if (view === 'lightbox' && state.instances.lightbox) {
+          try { state.instances.lightbox.close?.(); } catch {}
+          state.instances.lightbox = null;
+        }
+        if (view === 'uploader' && state.instances.uploader) {
+          try { state.instances.uploader.destroy?.(); } catch {}
+          state.instances.uploader = null;
+          document.getElementById('mount-uploader').innerHTML = '';
+        }
+        if (view === 'pdfvisualizer' && state.instances.pdf) {
+          state.instances.pdf = null;
+          document.getElementById('mount-pdf').innerHTML = '';
+        }
+      }
+
+      function switchView(nextView) {
+        if (state.activeView !== nextView) {
+          unmountView(state.activeView);
+        }
+        state.activeView = nextView;
+        document.getElementById('activeEnvLabel').textContent = nextView;
+
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.view === nextView);
+        });
+        document.querySelectorAll('.view-section').forEach((sec) => {
+          sec.classList.toggle('hidden', sec.id !== `view-${nextView}`);
+        });
+
+        document.getElementById('sidebar').classList.remove('open');
+
+        if (nextView === 'player') mountPlayer();
+        if (nextView === 'audio') mountAudio();
+        if (nextView === 'uploader') mountUploader();
+        if (nextView === 'pdfvisualizer') mountPdf();
+        if (nextView === 'transcoder') updateTranscoderCli();
+      }
+
+      function renderOverview() {
+        const grid = document.getElementById('overviewGrid');
+        let loaded = 0;
+        grid.innerHTML = PACKAGES.map((p) => {
+          const ok = p.check();
+          if (p.view !== 'transcoder' && ok) loaded += 1;
+          return `
+            <article class="pkg-card">
+              <div>
+                <div class="pkg-card-top">
+                  <div>
+                    <h2 class="pkg-name">${p.title}</h2>
+                    <div class="pkg-id">${p.id}</div>
+                  </div>
+                  <span class="state-pill ${ok ? 'ok' : ''}">${ok ? 'Pronto' : 'Non trovato'}</span>
+                </div>
+                <p class="pkg-desc" style="margin-top: 10px;">${p.desc}</p>
+              </div>
+              <div class="pkg-meta">
+                <span>v${p.version}</span>
+                <button type="button" class="btn btn-sm" data-jump="${p.view}">Apri sandbox</button>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        document.getElementById('loadedBundlesCount').textContent = `${loaded} / 5`;
+
+        grid.querySelectorAll('[data-jump]').forEach((btn) => {
+          btn.addEventListener('click', () => switchView(btn.dataset.jump));
+        });
+      }
+
+      /* 1. ExtPlayer */
+      function mountPlayer() {
+        unmountView('player');
+        const Ctor = window.ExtPlayer?.default || window.ExtPlayer;
+        if (!Ctor) {
+          log('player', 'Globale ExtPlayer non disponibile', 'error');
+          return;
+        }
+        const customUrl = document.getElementById('plCustomUrl').value.trim();
+        const src = customUrl || document.getElementById('plPreset').value;
+        const theme = document.getElementById('plTheme').value;
+        const autoplay = document.getElementById('plAutoplay').checked;
+        const loop = document.getElementById('plLoop').checked;
+
+        try {
+          state.instances.player = new Ctor('#mount-player', {
+            src,
+            title: 'ExtPlayer Sandbox',
+            theme,
+            autoplay,
+            muted: autoplay,
+            loop
+          });
+          log('player', `Montato (${theme}) -> ${src}`, 'success');
+        } catch (err) {
+          log('player', `Errore mount: ${err.message}`, 'error');
+        }
+      }
+
+      const DEMO_PODCAST_RSS = `<?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+          <channel>
+            <title>ExtPackets Tech Cast</title>
+            <image><url>https://images.unsplash.com/photo-1478737270239-2f02b77fc618?w=500</url></image>
+            <item>
+              <title>Ep. 01 - Architettura Web Components Zero-Bloat</title>
+              <pubDate>Tue, 08 Dec 2026 10:00:00 GMT</pubDate>
+              <itunes:duration>06:12</itunes:duration>
+              <description>How to build modular browser media libraries without heavy dependencies, covering adaptive HLS streaming, interactive progress bars, ambient color extraction from cover art, and cohesive monochrome design systems across web components.</description>
+              <enclosure url="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg"/>
+            </item>
+            <item>
+              <title>Ep. 02 - Ottimizzazione Streaming &amp; Transcoding HLS</title>
+              <pubDate>Thu, 10 Dec 2026 10:00:00 GMT</pubDate>
+              <itunes:duration>04:45</itunes:duration>
+              <description>Workflow pratico con FFmpeg per segmentazione multi-bitrate, adaptive streaming e caching su CDN.</description>
+              <enclosure url="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3" type="audio/mpeg"/>
+            </item>
+          </channel>
+        </rss>`;
+
+      /* 2. ExtAudio */
+      function mountAudio() {
+        unmountView('audio');
+        if (!window.ExtAudio) {
+          log('audio', 'Globale ExtAudio non disponibile', 'error');
+          return;
+        }
+        const variant = document.getElementById('auVariant').value;
+        const theme = document.getElementById('auTheme').value;
+        const rssUrl = document.getElementById('auRssUrl').value.trim();
+        const ambient = document.getElementById('auAmbient').checked;
+        const showPlaylist = document.getElementById('auShowPlaylist').checked;
+        const cors = document.getElementById('auCors').checked;
+
+        try {
+          const opts = {
+            target: '#mount-audio',
+            variant,
+            theme,
+            ambient,
+            showPlaylist,
+            cors,
+            playlist: AUDIO_PLAYLIST
+          };
+          if (variant === 'podcast') {
+            if (rssUrl) opts.rssUrl = rssUrl;
+            else opts.rssXml = DEMO_PODCAST_RSS;
+          }
+          state.instances.audio = new window.ExtAudio(opts);
+          log('audio', `Montato (${variant}, ${theme}, ambient: ${ambient})`, 'success');
+        } catch (err) {
+          log('audio', `Errore mount: ${err.message}`, 'error');
+        }
+      }
+
+      /* 3. ExtLightbox */
+      function initLightboxGrid() {
+        const grid = document.getElementById('lbGalleryGrid');
+        grid.innerHTML = LIGHTBOX_ITEMS.map((item, idx) => `
+          <button type="button" class="lb-tile" data-lb-index="${idx}">
+            <img src="${item.poster || item.src}" alt="${item.alt || ''}" loading="lazy" />
+            <span class="lb-tile-label">${item.caption}</span>
+          </button>
+        `).join('');
+
+        grid.addEventListener('click', (e) => {
+          const tile = e.target.closest('[data-lb-index]');
+          if (!tile) return;
+          openLightbox(Number(tile.dataset.lbIndex));
+        });
+      }
+
+      function openLightbox(index) {
+        if (!window.ExtLightbox) {
+          log('lightbox', 'Globale ExtLightbox non disponibile', 'error');
+          return;
+        }
+        if (state.instances.lightbox) {
+          state.instances.lightbox.close();
+        }
+        const drm = document.getElementById('lbDrm').checked;
+        const showCounter = document.getElementById('lbCounter').checked;
+        const showThumbnails = document.getElementById('lbThumbs').checked;
+        const showCaption = document.getElementById('lbCaption').checked;
+        const showFullscreen = document.getElementById('lbFullscreen').checked;
+        const showZoomControls = document.getElementById('lbZoom').checked;
+        const showRotate = document.getElementById('lbRotate').checked;
+        const showDownload = document.getElementById('lbDownload').checked;
+        const showHints = document.getElementById('lbHints').checked;
+        const videoRenderer = document.getElementById('lbVideoRenderer').value;
+
+        state.instances.lightbox = new window.ExtLightbox({
+          items: LIGHTBOX_ITEMS,
+          drm,
+          videoRenderer,
+          ui: {
+            showCounter,
+            showThumbnails,
+            showCaption,
+            showFullscreen,
+            showZoomControls,
+            showRotate,
+            showDownload,
+            showHints,
+            showDrmBadge: drm
+          }
+        });
+        state.instances.lightbox.open(index);
+        log('lightbox', `Aperto indice ${index} (DRM: ${drm}, Thumbs: ${showThumbnails})`, 'success');
+      }
+
+      /* 4. ExtUploader */
+      function mountUploader() {
+        unmountView('uploader');
+        if (!window.ExtUploader) {
+          log('uploader', 'Globale ExtUploader non disponibile', 'error');
+          return;
+        }
+        const maxFileSizeMB = Number(document.getElementById('upMaxMb').value) || 25;
+        const typesVal = document.getElementById('upTypes').value;
+        const allowedTypes = typesVal ? typesVal.split(',') : undefined;
+        const multiple = document.getElementById('upMultiple').checked;
+        const demoFallback = document.getElementById('upDemo').checked;
+
+        state.instances.uploader = new window.ExtUploader({
+          target: '#mount-uploader',
+          endpoint: '/api/upload',
+          maxFileSizeMB,
+          allowedTypes,
+          multiple,
+          demoFallback,
+          onProgress: (pct, file) => {
+            if (pct === 100) log('uploader', `Completato: ${file.name}`, 'success');
+          },
+          onSuccess: (res, file) => {
+            log('uploader', `onSuccess: ${file?.name || 'file'} -> ${JSON.stringify(res)}`, 'success');
+          },
+          onError: (err, file) => {
+            log('uploader', `onError (${file?.name || '-'}): ${err.message}`, 'error');
+          }
+        });
+        log('uploader', `Montato (max ${maxFileSizeMB} MB, multi: ${multiple})`, 'success');
+      }
+
+      /* 5. PdfVisualizer */
+      function mountPdf() {
+        unmountView('pdfvisualizer');
+        const { PdfVisualizer } = resolvePdfNamespace();
+        if (!PdfVisualizer) {
+          log('pdfvisualizer', 'Globale PdfVisualizer non disponibile', 'error');
+          return;
+        }
+        const mode = document.getElementById('pdfMode').value;
+        const theme = document.getElementById('pdfTheme').value;
+        const isIntel = mode === 'intelligence';
+
+        ['pdfExportJson', 'pdfExportCsv', 'pdfExportVcf'].forEach((id) => {
+          document.getElementById(id).classList.toggle('hidden', !isIntel);
+        });
+
+        state.instances.pdf = new PdfVisualizer('#mount-pdf', {
+          mode,
+          theme,
+          onLoaded: (intel) => {
+            if (isIntel) {
+              log('pdfvisualizer', `Documento analizzato: ${intel.emails?.length || 0} email, ${intel.phones?.length || 0} telefoni, ${intel.links?.length || 0} link`, 'success');
+            } else {
+              log('pdfvisualizer', `PDF caricato (${intel.stats?.pageCount || 1} pagine, modalità reader)`, 'success');
+            }
+          },
+          onPageChange: (page) => {
+            log('pdfvisualizer', `Pagina attiva: ${page}`);
+          },
+          onError: (err) => {
+            log('pdfvisualizer', `Errore: ${err.message}`, 'error');
+          }
+        });
+        log('pdfvisualizer', `Montato (${mode}, ${theme})`, 'success');
+      }
+
+      /* 6. Transcoder CLI */
+      function updateTranscoderCli() {
+        const input = document.getElementById('trInput').value.trim() || './input.mp4';
+        const output = document.getElementById('trOutput').value.trim() || './hls-out';
+        const preset = document.getElementById('trPreset').value;
+        const seg = document.getElementById('trSeg').value || '6';
+        document.getElementById('trCliOutput').textContent =
+          `npx extpackets-transcode --input "${input}" --output "${output}" --renditions "${preset}" --hls-time ${seg}`;
+      }
+
+      /* Bind Dashboard UI */
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchView(btn.dataset.view));
+      });
+
+      document.getElementById('menuToggle').addEventListener('click', () => {
+        document.getElementById('sidebar').classList.toggle('open');
+      });
+
+      document.getElementById('btnResetEnv').addEventListener('click', () => {
+        const v = state.activeView;
+        if (v !== 'overview' && v !== 'transcoder') {
+          switchView(v);
+          log(v, 'Ambiente resettato e rimontato');
+        }
+      });
+
+      document.getElementById('btnRunSmoke').addEventListener('click', () => {
+        PACKAGES.forEach((p) => {
+          const ok = p.check();
+          log(p.id, ok ? 'Bundle globale verificato' : 'Bundle mancante', ok ? 'success' : 'error');
+        });
+      });
+
+      document.getElementById('btnClearLog').addEventListener('click', () => {
+        document.getElementById('consoleBody').innerHTML = '';
+        state.logCount = 0;
+        document.getElementById('logCount').textContent = '0 eventi';
+      });
+
+      document.getElementById('btnToggleConsole').addEventListener('click', (e) => {
+        const wrap = document.getElementById('workspaceWrap');
+        const collapsed = wrap.classList.toggle('console-collapsed');
+        e.target.textContent = collapsed ? 'Espandi' : 'Comprimi';
+      });
+
+      // Player controls
+      document.getElementById('plApply').addEventListener('click', mountPlayer);
+      document.getElementById('plRemount').addEventListener('click', mountPlayer);
+      document.getElementById('plPlay').addEventListener('click', () => state.instances.player?.play?.());
+      document.getElementById('plPause').addEventListener('click', () => state.instances.player?.pause?.());
+      document.getElementById('plMute').addEventListener('click', () => {
+        const p = state.instances.player;
+        if (p && typeof p.muted === 'boolean') p.muted = !p.muted;
+      });
+      document.getElementById('plSeek').addEventListener('click', () => {
+        const p = state.instances.player;
+        if (p && typeof p.currentTime === 'number') p.currentTime += 10;
+      });
+
+      // Audio controls
+      document.getElementById('auApply').addEventListener('click', mountAudio);
+      document.getElementById('auVariant').addEventListener('change', mountAudio);
+      document.getElementById('auRemount').addEventListener('click', mountAudio);
+      document.getElementById('auPlay').addEventListener('click', () => state.instances.audio?.play());
+      document.getElementById('auPause').addEventListener('click', () => state.instances.audio?.pause());
+      document.getElementById('auPrev').addEventListener('click', () => state.instances.audio?.prev());
+      document.getElementById('auNext').addEventListener('click', () => state.instances.audio?.next());
+
+      // Lightbox controls
+      document.getElementById('lbOpen0').addEventListener('click', () => openLightbox(0));
+      document.getElementById('lbOpenVideo').addEventListener('click', () => openLightbox(3));
+
+      // Uploader controls
+      document.getElementById('upApply').addEventListener('click', mountUploader);
+      document.getElementById('upRemount').addEventListener('click', mountUploader);
+      document.getElementById('upSimValid').addEventListener('click', () => {
+        if (!state.instances.uploader) return;
+        const blob = new Blob(['ExtPackets demo upload payload'], { type: 'text/plain' });
+        const file = new File([blob], 'report-test.txt', { type: 'text/plain' });
+        state.instances.uploader.uploadFile(file);
+      });
+      document.getElementById('upSimOversize').addEventListener('click', () => {
+        if (!state.instances.uploader) return;
+        const maxMb = Number(document.getElementById('upMaxMb').value) || 25;
+        const big = new File([new Uint8Array((maxMb + 2) * 1024 * 1024)], 'oversize-test.bin', { type: 'application/octet-stream' });
+        state.instances.uploader.uploadFile(big);
+      });
+
+      // PDF controls
+      document.getElementById('pdfRemount').addEventListener('click', mountPdf);
+      document.getElementById('pdfMode').addEventListener('change', mountPdf);
+      document.getElementById('pdfTheme').addEventListener('change', (e) => {
+        state.instances.pdf?.setTheme(e.target.value);
+      });
+      document.getElementById('pdfToggleTheme').addEventListener('click', () => {
+        state.instances.pdf?.toggleTheme();
+      });
+      function createDemoPdfBytes() {
+        const lines = [
+          'BT /F1 18 Tf 50 750 Td (ExtPackets Studio - Documento Test) Tj ET',
+          'BT /F1 11 Tf 50 715 Td (Email: info@extpackets.dev | support@cristianobleve.com) Tj ET',
+          'BT /F1 11 Tf 50 695 Td (Telefono: +39 02 1234567) Tj ET',
+          'BT /F1 11 Tf 50 675 Td (Portale: https://cdn.cristianobleve.com) Tj ET',
+          'BT /F1 11 Tf 50 655 Td (P.IVA: IT01234567890 - Importo: EUR 1.250,00) Tj ET'
+        ];
+        const stream = lines.join('\n');
+        const objects = [
+          '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
+          '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj',
+          '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Annots [6 0 R] /Resources << /Font << /F1 5 0 R >> >> >> endobj',
+          `4 0 obj << /Length ${stream.length} >>\nstream\n${stream}\nendstream\nendobj`,
+          '5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj',
+          '6 0 obj << /Type /Annot /Subtype /Link /Rect [50 668 290 688] /Border [0 0 0] /A << /S /URI /URI (https://cdn.cristianobleve.com) >> >> endobj'
+        ];
+        let pdf = '%PDF-1.4\n';
+        const offsets = [0];
+        for (const obj of objects) {
+          offsets.push(pdf.length);
+          pdf += obj + '\n';
+        }
+        const xrefPos = pdf.length;
+        pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+        for (let i = 1; i < offsets.length; i++) {
+          pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+        }
+        pdf += `trailer << /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+        return new TextEncoder().encode(pdf);
+      }
+
+      document.getElementById('pdfLoadDemo').addEventListener('click', () => {
+        if (!state.instances.pdf) mountPdf();
+        const bytes = createDemoPdfBytes();
+        state.instances.pdf.load(bytes);
+        log('pdfvisualizer', 'Caricato PDF demo generato in memoria', 'success');
+      });
+      document.getElementById('pdfLoadUrl').addEventListener('click', () => {
+        const url = document.getElementById('pdfUrlInput').value.trim();
+        if (url && state.instances.pdf) state.instances.pdf.load(url);
+      });
+      document.getElementById('pdfExportJson').addEventListener('click', () => state.instances.pdf?.exportJson());
+      document.getElementById('pdfExportCsv').addEventListener('click', () => state.instances.pdf?.exportCsv());
+      document.getElementById('pdfExportVcf').addEventListener('click', () => state.instances.pdf?.exportVCard());
+
+      // Transcoder controls
+      ['trInput', 'trOutput', 'trPreset', 'trSeg'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', updateTranscoderCli);
+      });
+      document.getElementById('trCopy').addEventListener('click', () => {
+        const text = document.getElementById('trCliOutput').textContent;
+        navigator.clipboard?.writeText(text).then(() => {
+          log('transcoder', 'Comando copiato negli appunti', 'success');
+        });
+      });
+
+      function initCustomSelects() {
+        document.querySelectorAll('select.select').forEach((sel) => {
+          if (sel.dataset.customized) return;
+          sel.dataset.customized = '1';
+          sel.style.display = 'none';
+
+          const wrapper = document.createElement('div');
+          wrapper.className = 'custom-select';
+
+          const trigger = document.createElement('button');
+          trigger.type = 'button';
+          trigger.className = 'custom-select-trigger';
+          trigger.setAttribute('aria-haspopup', 'listbox');
+          trigger.setAttribute('aria-expanded', 'false');
+
+          const labelSpan = document.createElement('span');
+          labelSpan.textContent = sel.options[sel.selectedIndex]?.textContent || '';
+
+          const chevron = document.createElement('span');
+          chevron.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+          chevron.style.display = 'inline-flex';
+          chevron.style.opacity = '0.65';
+
+          trigger.appendChild(labelSpan);
+          trigger.appendChild(chevron);
+
+          const menu = document.createElement('div');
+          menu.className = 'custom-select-menu';
+          menu.setAttribute('role', 'listbox');
+
+          Array.from(sel.options).forEach((opt, idx) => {
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.className = 'custom-select-option' + (idx === sel.selectedIndex ? ' active' : '');
+            item.textContent = opt.textContent;
+            item.dataset.value = opt.value;
+            item.addEventListener('click', (e) => {
+              e.stopPropagation();
+              sel.value = opt.value;
+              labelSpan.textContent = opt.textContent;
+              menu.querySelectorAll('.custom-select-option').forEach((o) => o.classList.remove('active'));
+              item.classList.add('active');
+              wrapper.classList.remove('open');
+              trigger.setAttribute('aria-expanded', 'false');
+              sel.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+            menu.appendChild(item);
+          });
+
+          trigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            document.querySelectorAll('.custom-select.open').forEach((openEl) => {
+              if (openEl !== wrapper) openEl.classList.remove('open');
+            });
+            const isOpen = wrapper.classList.toggle('open');
+            trigger.setAttribute('aria-expanded', String(isOpen));
+          });
+
+          wrapper.appendChild(trigger);
+          wrapper.appendChild(menu);
+          sel.parentNode.insertBefore(wrapper, sel.nextSibling);
+        });
+
+        document.addEventListener('click', () => {
+          document.querySelectorAll('.custom-select.open').forEach((openEl) => {
+            openEl.classList.remove('open');
+            openEl.querySelector('.custom-select-trigger')?.setAttribute('aria-expanded', 'false');
+          });
+        });
+      }
+
+      initCustomSelects();
+      initLightboxGrid();
+      renderOverview();
+      updateTranscoderCli();
+
+      async function runServerAction(endpoint, label) {
+        log('studio', `Avvio: ${label}...`);
+        try {
+          const res = await fetch(endpoint, { method: 'POST' });
+          const data = await res.json();
+          const lines = (data.output || '').split(/\r?\n/).filter(Boolean).slice(-6);
+          lines.forEach((line) => log('studio', line, data.ok ? 'success' : 'error'));
+          log('studio', `${label}: ${data.ok ? 'completato' : 'fallito (exit ' + data.exitCode + ')'}`, data.ok ? 'success' : 'error');
+        } catch (err) {
+          log('studio', `${label} non disponibile: ${err.message}`, 'error');
+        }
+      }
+
+      document.getElementById('runSuiteTests')?.addEventListener('click', () => {
+        runServerAction('/api/test', 'Test Suite NPM');
+      });
+      document.getElementById('runBuildAll')?.addEventListener('click', () => {
+        runServerAction('/api/build/all', 'Build Completa Suite');
+      });
+
+      if (typeof EventSource !== 'undefined') {
+        const sse = new EventSource('/api/events');
+        sse.addEventListener('reload', () => {
+          log('studio', 'Bundle dist/ aggiornato. Ricaricamento dashboard...', 'success');
+          window.setTimeout(() => window.location.reload(), 250);
+        });
+      }
+
+      log('studio', 'Dashboard inizializzata. Seleziona un pacchetto per iniziare il test.', 'success');
+    })();
+  </script>
+</body>
+</html>

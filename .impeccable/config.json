@@ -1,0 +1,32 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "instrument sans",
+        "createdAt": "2026-12-08T14:25:49.369Z",
+        "reason": "agent chosen: Instrument Sans Variable is a deliberate neo-grotesk UI typeface for crisp video player timestamps and overlays, not in the overused list"
+      },
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "dashboard.html"
+        ],
+        "createdAt": "2026-12-11T12:35:28.474Z",
+        "reason": "agent verified: no marquee element or infinite scroll animation exists in dashboard.html"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "demo-site/index.html"
+        ],
+        "createdAt": "2026-12-11T12:49:26.388Z",
+        "reason": "agent verified: outer .ambient-hero already provides clamp(1.25rem, 3vw, 2.5rem) horizontal padding around .ambient-content"
+      }
+    ]
+  }
+}

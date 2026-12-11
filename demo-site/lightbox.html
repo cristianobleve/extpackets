@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>@cristianobleve/lightbox - Image &amp; Video Gallery Viewer</title>
+  <meta name="description" content="High-performance lightbox gallery viewer with pinch-zoom, pan, rotation, video playback, and DRM shield." />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/src/site.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main>
+    <section class="hero-section">
+      <div class="site-shell">
+        <div class="hero-grid">
+          <h1 class="hero-title">Precision gallery viewing with gesture zoom.</h1>
+          <p class="hero-lead">
+            @cristianobleve/lightbox handles high-resolution images and mixed video slides with multi-touch pinch-zoom, drag panning, 90-degree rotation, keyboard navigation, and optional DRM blackout protection.
+          </p>
+        </div>
+
+        <div class="minisite-split">
+          <div class="minisite-stage">
+            <div class="lightbox-gallery-grid" id="lightbox-gallery-grid"></div>
+          </div>
+
+          <aside class="minisite-aside">
+            <div class="minisite-stage">
+              <div class="code-well-head">
+                <span>Install &amp; Initialize</span>
+                <button type="button" class="btn btn-sm" id="copy-lightbox-code">Copy</button>
+              </div>
+              <pre class="code-well" id="lightbox-code-snippet">import { ExtLightbox } from '@cristianobleve/lightbox';
+
+const gallery = new ExtLightbox({
+  allowZoom: true,
+  allowRotate: true,
+  showThumbnails: true,
+  items: [
+    { src: '/img/frame-1.jpg', caption: 'Frame 1' },
+    { src: '/img/clip.mp4', type: 'video', caption: 'Clip' }
+  ]
+});
+
+gallery.open(0);</pre>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block">
+      <div class="site-shell">
+        <div class="section-header">
+          <h2 class="section-title">Designed for tactile inspection</h2>
+          <p class="section-desc">Click any frame above to launch the live overlay and test zoom, pan, and keyboard controls.</p>
+        </div>
+
+        <div class="spec-grid">
+          <article class="spec-cell">
+            <h3>Pinch-Zoom &amp; Drag Pan</h3>
+            <p>Smooth wheel zoom on desktop and two-finger pinch-zoom on touch screens, paired with bounded drag panning.</p>
+          </article>
+          <article class="spec-cell">
+            <h3>Mixed Image &amp; Video Slides</h3>
+            <p>Supports native HTML5 video or delegates playback directly to ExtPlayer via videoRenderer.</p>
+          </article>
+          <article class="spec-cell">
+            <h3>DRM Focus Shield</h3>
+            <p>Optional drm mode triggers a protective blackout curtain when window focus or visibility is lost.</p>
+          </article>
+          <article class="spec-cell">
+            <h3>Atomic UI Toggles</h3>
+            <p>Enable or hide counter, zoom controls, rotation, fullscreen, download, thumbnails, and hints individually.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script type="module" src="/src/main-lightbox.ts"></script>
+</body>
+</html>

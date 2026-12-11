@@ -3,7 +3,7 @@ import { PlayerCore } from '@cristianobleve/player';
 import { LOCAL_MEDIA, renderSiteChrome, registerPageCleanup } from './shared';
 
 export function mountPage(): void {
-  renderSiteChrome('index');
+  renderSiteChrome('player');
 
   const target = document.getElementById('hero-player');
   if (!target) return;

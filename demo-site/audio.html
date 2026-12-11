@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>@cristianobleve/audio - Web Audio Player &amp; Playlist Engine</title>
+  <meta name="description" content="Modular HTML5 audio player with real-time Web Audio waveform visualizer, playlist queue, RSS podcast support, and playback speed controls." />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/src/site.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main>
+    <section class="hero-section">
+      <div class="site-shell">
+        <div class="hero-grid">
+          <h1 class="hero-title">Audio playback with live waveform intelligence.</h1>
+          <p class="hero-lead">
+            @cristianobleve/audio combines a Web Audio API spectrum visualizer, multi-track playlist queue, RSS podcast parsing, and adaptive ambient color extraction in one self-contained package.
+          </p>
+        </div>
+
+        <div class="minisite-split">
+          <div class="minisite-stage">
+            <div id="ext-audio-stage"></div>
+          </div>
+
+          <aside class="minisite-aside">
+            <div class="minisite-stage">
+              <div class="code-well-head">
+                <span>Install &amp; Initialize</span>
+                <button type="button" class="btn btn-sm" id="copy-audio-code">Copy</button>
+              </div>
+              <pre class="code-well" id="audio-code-snippet">import { ExtAudio } from '@cristianobleve/audio';
+
+new ExtAudio({
+  target: '#audio-container',
+  theme: 'monochrome',
+  variant: 'standard',
+  ambient: true,
+  showPlaylist: true,
+  playlist: [
+    {
+      id: 1,
+      title: 'The Odyssey',
+      artist: 'ExtPackets Studio',
+      src: '/audio/odyssey.mp3'
+    }
+  ]
+});</pre>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block">
+      <div class="site-shell">
+        <div class="section-header">
+          <h2 class="section-title">Core capabilities</h2>
+          <p class="section-desc">Built for music libraries, podcast feeds, and editorial audio embeds.</p>
+        </div>
+
+        <div class="spec-grid">
+          <article class="spec-cell">
+            <h3>7 Adaptive Variants</h3>
+            <p>Switch between compact, standard, large, podcast, vertical, banner, and square layouts without rewriting markup.</p>
+          </article>
+          <article class="spec-cell">
+            <h3>RSS &amp; Podcast Parsing</h3>
+            <p>Load remote RSS feeds via loadRss() or raw XML via loadRssXml() with automatic duration and show notes extraction.</p>
+          </article>
+          <article class="spec-cell">
+            <h3>Playback Controls &amp; Speed</h3>
+            <p>Built-in shuffle, repeat modes (off, all, one), variable playback rate cycling, and keyboard shortcuts.</p>
+          </article>
+          <article class="spec-cell">
+            <h3>Ambient Color Extraction</h3>
+            <p>Samples album artwork automatically when CORS allows to tint the player surface subtly.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script type="module" src="/src/main-audio-pkg.ts"></script>
+</body>
+</html>

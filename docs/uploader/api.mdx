@@ -1,22 +1,27 @@
 ---
 title: "ExtUploader API & Options"
-description: "Options reference and callbacks for ExtUploader."
+description: "Options reference, themes, and callbacks for ExtUploader."
 ---
 
 # Configuration & Callbacks
 
 ```javascript
+import { ExtUploader } from '@cristianobleve/uploader';
+
 const uploader = new ExtUploader({
   target: '#dropzone-target',
   endpoint: 'https://api.mywebsite.com/upload',
-  maxFileSizeMB: 100,
-  allowedTypes: ['image/png', 'image/jpeg', 'application/pdf'],
-  onSuccess: (response) => {
-    console.log('Server response:', response);
+  theme: 'light',
+  customTheme: {
+    '--ext-up-surface': '#f8fafc',
+    '--ext-up-border-dashed': '#94a3b8'
   },
-  onError: (err) => {
-    console.error('Upload failed:', err);
-  }
+  maxFileSizeMB: 100,
+  chunkSizeMB: 5,
+  allowedTypes: ['image/png', 'image/jpeg', 'application/pdf'],
+  onProgress: (percent, file) => console.log(file.name, percent),
+  onSuccess: (response, file) => console.log('Uploaded:', file?.name, response),
+  onError: (err, file) => console.error('Upload failed:', file?.name, err)
 });
 ```
 
@@ -28,13 +33,21 @@ const uploader = new ExtUploader({
 |---|---|---|---|
 | `target` | `string \| HTMLElement` | *(required)* | Selector string or DOM element |
 | `endpoint` | `string` | *(required)* | Backend POST HTTP upload endpoint URL |
+| `theme` | `'dark' \| 'light' \| 'auto' \| string` | `'dark'` | Built-in or custom theme |
+| `customTheme` | `Record<string, string>` | `undefined` | CSS custom property overrides |
 | `maxFileSizeMB` | `number` | `100` | Maximum file size in Megabytes |
-| `allowedTypes` | `string[]` | `[]` | Allowed MIME types array (e.g. `['image/*', 'application/pdf']`) |
-| `onSuccess` | `(response: any) => void` | `undefined` | Callback fired on successful upload completion |
-| `onError` | `(err: Error) => void` | `undefined` | Callback fired on upload error |
+| `chunkSizeMB` | `number` | `undefined` | Split files larger than this threshold into chunks |
+| `allowedTypes` | `string[]` | `[]` | Allowed MIME types or extensions |
+| `multiple` | `boolean` | `true` | Allow multiple file selection |
+| `demoFallback` | `boolean` | `false` | Simulate chunked progress if endpoint is unreachable |
+| `onProgress` | `(percent: number, file: File) => void` | `undefined` | Progress callback |
+| `onSuccess` | `(response: unknown, file?: File) => void` | `undefined` | Callback fired on upload completion |
+| `onError` | `(err: Error, file?: File) => void` | `undefined` | Callback fired on upload error |
 
 ---
 
 ## Methods API
 
-- `uploader.uploadFile(file: File)`: Programmatically triggers upload of a `File` object.
+- `uploader.setTheme(theme: UploaderTheme, customTheme?: Record<string, string>): void`: Dynamically updates the active theme and custom CSS variables.
+- `uploader.uploadFile(file: File): void`: Programmatically triggers upload of a `File` object.
+- `uploader.destroy(): void`: Removes event listeners and clears the container.

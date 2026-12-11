@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>@cristianobleve/transcoder - MP4 to HLS Multi-Bitrate CLI</title>
+  <meta name="description" content="Lightweight MP4 to HLS multi-bitrate transcoder CLI and Node.js wrapper built for ExtPlayer adaptive streaming." />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/src/site.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main>
+    <section class="hero-section">
+      <div class="site-shell">
+        <div class="hero-grid">
+          <h1 class="hero-title">Adaptive HLS ladders from one CLI command.</h1>
+          <p class="hero-lead">
+            @cristianobleve/transcoder generates multi-bitrate HLS playlists and segmented .ts streams optimized for ExtPlayer, with zero configuration overhead.
+          </p>
+        </div>
+
+        <div class="minisite-split">
+          <div class="minisite-stage">
+            <div class="cli-form-grid">
+              <div class="cli-field">
+                <label for="tc-input">Source MP4 path</label>
+                <input id="tc-input" class="cli-input" type="text" value="./videos/master.mp4" />
+              </div>
+              <div class="cli-field">
+                <label for="tc-output">Output directory</label>
+                <input id="tc-output" class="cli-input" type="text" value="./dist/hls" />
+              </div>
+              <div class="cli-field">
+                <label for="tc-ladder">Preset</label>
+                <select id="tc-ladder" class="cli-input">
+                  <option value="ultrafast">ultrafast (Default)</option>
+                  <option value="superfast">superfast</option>
+                  <option value="fast">fast</option>
+                </select>
+              </div>
+              <div class="cli-field">
+                <label for="tc-seg">Mode</label>
+                <select id="tc-seg" class="cli-input">
+                  <option value="abr">Multi-Bitrate HLS (1080p / 720p / 480p)</option>
+                  <option value="instant">Instant Slice (--instant, &lt; 1s)</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="margin-top: 1.25rem;">
+              <div class="code-well-head">
+                <span>Generated CLI Command</span>
+                <button type="button" class="btn btn-sm" id="copy-tc-cli">Copy</button>
+              </div>
+              <pre class="code-well" id="tc-cli-output"></pre>
+            </div>
+          </div>
+
+          <aside class="minisite-aside">
+            <div class="minisite-stage">
+              <div class="code-well-head">
+                <span>Node.js Programmatic API</span>
+                <button type="button" class="btn btn-sm" id="copy-tc-api">Copy</button>
+              </div>
+              <pre class="code-well" id="tc-api-snippet">import { transcodeToHLS } from '@cristianobleve/transcoder';
+
+await transcodeToHLS({
+  inputPath: './videos/master.mp4',
+  outputDir: './dist/hls',
+  instantCopy: false,
+  preset: 'ultrafast'
+});</pre>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block">
+      <div class="site-shell">
+        <div class="section-header">
+          <h2 class="section-title">Pipeline highlights</h2>
+          <p class="section-desc">Designed to pair directly with ExtPlayer SmartMediaEngine adaptive HLS playback.</p>
+        </div>
+
+        <div class="spec-grid">
+          <article class="spec-cell">
+            <h3>Master Playlist Generation</h3>
+            <p>Writes a valid master.m3u8 referencing every variant stream with accurate bandwidth and resolution tags.</p>
+          </article>
+          <article class="spec-cell">
+            <h3>Aligned Keyframes</h3>
+            <p>Forces deterministic GOP intervals matching segment duration so adaptive quality switches stay seamless.</p>
+          </article>
+          <article class="spec-cell">
+            <h3>CLI &amp; ESM Exports</h3>
+            <p>Run globally via extpackets-transcode or invoke directly inside Node.js build pipelines.</p>
+          </article>
+          <article class="spec-cell">
+            <h3>Predictable Output Layout</h3>
+            <p>Clean directory structure ready for S3, R2, or static CDN hosting with CORS headers.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script type="module" src="/src/main-transcoder.ts"></script>
+</body>
+</html>
