@@ -56,6 +56,7 @@ export type SitePageId =
   | 'pdfvisualizer'
   | 'transcoder'
   | 'docs'
+  | 'drm-guide'
   | 'casi-duso'
   | 'audio-ambient'
   | 'integrazione'
@@ -70,6 +71,7 @@ const ROUTES: { id: SitePageId; path: string }[] = [
   { id: 'pdfvisualizer', path: '/pdfvisualizer' },
   { id: 'transcoder', path: '/transcoder' },
   { id: 'docs', path: '/docs' },
+  { id: 'drm-guide', path: '/drm-guide' },
   { id: 'casi-duso', path: '/use-cases' },
   { id: 'audio-ambient', path: '/audio-ambient' },
   { id: 'integrazione', path: '/integration' },
@@ -87,6 +89,7 @@ function getPageIdFromPath(pathname: string): SitePageId {
   if (clean === '/pdfvisualizer') return 'pdfvisualizer';
   if (clean === '/transcoder') return 'transcoder';
   if (clean === '/docs') return 'docs';
+  if (clean === '/drm-guide') return 'drm-guide';
   if (clean === '/use-cases' || clean.includes('casi-duso')) return 'casi-duso';
   if (clean === '/audio-ambient') return 'audio-ambient';
   if (clean === '/integration' || clean.includes('integrazione')) return 'integrazione';
@@ -132,6 +135,9 @@ async function initPageScript(pageId: SitePageId): Promise<void> {
     mod.mountPage?.();
   } else if (pageId === 'docs') {
     const mod = await import('./main-docs');
+    mod.mountPage?.();
+  } else if (pageId === 'drm-guide') {
+    const mod = await import('./main-drm-guide');
     mod.mountPage?.();
   } else if (pageId === 'casi-duso') {
     const mod = await import('./main-casi');
@@ -302,7 +308,7 @@ function setupScrollReveal(): void {
 }
 
 function applyPackageAccent(activePage: SitePageId): void {
-  const isPlayerSub = ['player', 'casi-duso', 'audio-ambient', 'integrazione', 'builder'].includes(activePage);
+  const isPlayerSub = ['player', 'casi-duso', 'audio-ambient', 'integrazione', 'builder', 'drm-guide'].includes(activePage);
   const pkgId = isPlayerSub ? 'player' : activePage;
   const meta = getPackageMeta(pkgId);
   if (meta) {

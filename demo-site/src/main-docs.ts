@@ -17,6 +17,7 @@ interface PackageDocsData {
   nestedTitle?: string;
   nestedDesc?: string;
   nestedRows?: DocRow[];
+  nestedLink?: { href: string; label: string };
   methods: DocRow[];
 }
 
@@ -70,16 +71,9 @@ const player = new PlayerCore('#video-container', {
       { name: 'protectSource', type: 'boolean', def: 'true', desc: 'Disable context menu, drag, download, and Ctrl+S.' },
       { name: 'drm', type: 'DRMOptions', def: 'undefined', desc: 'Widevine, FairPlay, PlayReady, and ClearKey EME configuration.' },
     ],
-    nestedTitle: 'DRMOptions (drm.*)',
-    nestedDesc: 'Configure EME key systems, bearer tokens, and dynamic license request headers.',
-    nestedRows: [
-      { name: 'drm.widevine / fairplay / playready', type: 'DRMKeySystemConfig', def: 'undefined', desc: '{ licenseUrl, certificateUrl, headers, withCredentials, robustness }.' },
-      { name: 'drm.clearKeyServer', type: 'DRMKeySystemConfig', def: 'undefined', desc: 'Remote W3C ClearKey license server endpoint.' },
-      { name: 'drm.clearKey', type: 'Record<string, string>', def: 'undefined', desc: 'Local keyIdHex to keyHex map (32-char hex).' },
-      { name: 'drm.token', type: 'string', def: 'undefined', desc: 'JWT/bearer token injected into license requests.' },
-      { name: 'drm.tokenHeader', type: 'string', def: "'Authorization'", desc: 'Header name used for token injection.' },
-      { name: 'drm.onLicenseRequest', type: 'Function', def: 'undefined', desc: 'Async hook returning dynamic headers per license request.' },
-    ],
+    nestedTitle: 'Advanced DRM Options & Backend Integration',
+    nestedDesc: 'ExtPlayer handles EME and Shaka Player on the client. Review the full guide for CENC/CBCS packaging, licenseUrl POST requests, dynamic headers, and local ClearKey testing.',
+    nestedLink: { href: '/drm-guide', label: 'Open Advanced DRM Guide' },
     methods: [
       { name: 'play() / pause() / togglePlay()', type: 'void | Promise', def: '-', desc: 'Control playback state.' },
       { name: 'loadSource(src)', type: 'void', def: '-', desc: 'Switch active video/stream source at runtime.' },
@@ -515,7 +509,18 @@ export function mountPage(): void {
           <p class="docs-section-sub">${doc.nestedDesc}</p>
           ${renderTable(doc.nestedRows, filter)}
         </section>`
-          : ''
+          : doc.nestedLink
+            ? `
+        <section class="docs-section-card">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;">
+            <div style="max-width: 58ch;">
+              <h3 class="docs-section-title">${doc.nestedTitle}</h3>
+              <p class="docs-section-sub" style="margin-bottom: 0;">${doc.nestedDesc}</p>
+            </div>
+            <a href="${doc.nestedLink.href}" class="btn btn-primary">${doc.nestedLink.label}</a>
+          </div>
+        </section>`
+            : ''
       }
 
       <section class="docs-section-card">
