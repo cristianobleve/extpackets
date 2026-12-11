@@ -1,6 +1,6 @@
 {
   "name": "@cristianobleve/lightbox",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "High-performance Glassmorphism Image & Video Gallery Viewer with Pinch-Zoom, Pan, and Touch Gestures",
   "type": "module",
   "main": "./dist/ext-lightbox.cjs",

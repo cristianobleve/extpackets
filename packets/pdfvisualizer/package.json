@@ -1,6 +1,6 @@
 {
   "name": "@cristianobleve/pdfvisualizer",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Enterprise-grade PDF Visualizer & Document Intelligence Analyzer with studio aesthetic and modular JSON configuration",
   "type": "module",
   "main": "./dist/pdf-visualizer.cjs",

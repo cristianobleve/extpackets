@@ -1,6 +1,6 @@
 {
   "name": "@cristianobleve/audio",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Next-Gen Glassmorphism Audio Player with Realtime Web Audio Waveform Visualizer & Playlist support",
   "type": "module",
   "main": "./dist/ext-audio.cjs",

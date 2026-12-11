@@ -1,6 +1,6 @@
 {
   "name": "@cristianobleve/transcoder",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Ultra-fast, lightweight MP4 to HLS multi-bitrate transcoder for ExtPackets Video Player",
   "type": "module",
   "main": "./dist/index.js",

@@ -1,6 +1,6 @@
 {
   "name": "@cristianobleve/uploader",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Modern Drag & Drop Large File Uploader with Chunking, Instant Preview, Progress, and Glassmorphism UI",
   "type": "module",
   "main": "./dist/ext-uploader.cjs",
