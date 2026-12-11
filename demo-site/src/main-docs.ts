@@ -480,11 +480,23 @@ export function mountPage(): void {
         <div class="docs-code-grid">
           <div>
             <div class="code-well-head"><span>ES Modules / TypeScript</span></div>
-            <pre class="code-well">${highlightCode(doc.esm)}</pre>
+            <div class="code-box-wrap">
+              <pre class="code-well" id="doc-esm-code">${highlightCode(doc.esm)}</pre>
+              <button type="button" class="code-copy-fab" data-copy-id="doc-esm-code" aria-label="Copy ES Modules snippet">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span>Copy</span>
+              </button>
+            </div>
           </div>
           <div>
             <div class="code-well-head"><span>${activePkgId === 'transcoder' ? 'CLI Usage' : 'CDN / HTML'}</span></div>
-            <pre class="code-well">${highlightCode(doc.cdn)}</pre>
+            <div class="code-box-wrap">
+              <pre class="code-well" id="doc-cdn-code">${highlightCode(doc.cdn)}</pre>
+              <button type="button" class="code-copy-fab" data-copy-id="doc-cdn-code" aria-label="Copy CDN or CLI snippet">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span>Copy</span>
+              </button>
+            </div>
           </div>
         </div>
       </section>
@@ -524,6 +536,22 @@ export function mountPage(): void {
         }, 1500);
       });
     }
+
+    bodyEl.querySelectorAll<HTMLButtonElement>('.code-copy-fab').forEach((fab) => {
+      fab.addEventListener('click', async () => {
+        const targetId = fab.dataset.copyId;
+        const targetEl = targetId ? document.getElementById(targetId) : null;
+        if (!targetEl) return;
+        await navigator.clipboard?.writeText(targetEl.textContent || '');
+        const label = fab.querySelector('span');
+        if (label) {
+          label.textContent = 'Copied';
+          window.setTimeout(() => {
+            label.textContent = 'Copy';
+          }, 1500);
+        }
+      });
+    });
   };
 
   searchEl?.addEventListener('input', renderDocs);
