@@ -1,0 +1,26 @@
+# ExtPackets Suite
+
+> Six focused, modular TypeScript libraries for web video, audio waveforms, lightbox galleries, chunked uploads, PDF document intelligence, and MP4-to-HLS transcoding by Cristiano Bleve.
+
+- Full Documentation: https://extpackets.cristianobleve.com/llms-full.txt
+- Agent Skill: https://extpackets.cristianobleve.com/SKILL.md
+- Interactive Docs UI: https://extpackets.cristianobleve.com/docs
+
+## Package Documentation (Markdown)
+
+- [ExtPlayer (@cristianobleve/player)](https://extpackets.cristianobleve.com/docs/player.md): HTML5 video engine for MP4, WebM, HLS, DASH, YouTube, Vimeo, and Widevine/FairPlay DRM.
+- [ExtAudio (@cristianobleve/audio)](https://extpackets.cristianobleve.com/docs/audio.md): Audio player with Web Audio waveform visualizer, playlist queue, RSS/podcast parsing, and speed control.
+- [ExtLightbox (@cristianobleve/lightbox)](https://extpackets.cristianobleve.com/docs/lightbox.md): Image and video gallery viewer with pinch-zoom, pan, rotation, keyboard navigation, and DRM shield.
+- [ExtUploader (@cristianobleve/uploader)](https://extpackets.cristianobleve.com/docs/uploader.md): Drag-and-drop file uploader with chunked transfers, MIME/size validation, clipboard paste, and previews.
+- [PdfVisualizer (@cristianobleve/pdfvisualizer)](https://extpackets.cristianobleve.com/docs/pdfvisualizer.md): Modular PDF viewer with thumbnail rail, text search, and Document Intelligence entity extraction.
+- [Transcoder (@cristianobleve/transcoder)](https://extpackets.cristianobleve.com/docs/transcoder.md): CLI and Node.js wrapper for multi-bitrate MP4 to HLS transcoding with FFmpeg presets.
+- [Advanced DRM & Backend Integration](https://extpackets.cristianobleve.com/docs/drm-guide.md): CENC/CBCS packaging, licenseUrl POST contract, Widevine/FairPlay/PlayReady, and ClearKey testing.
+
+## Interactive Minisites
+
+- [ExtPlayer](https://extpackets.cristianobleve.com/player)
+- [ExtAudio](https://extpackets.cristianobleve.com/audio)
+- [ExtLightbox](https://extpackets.cristianobleve.com/lightbox)
+- [ExtUploader](https://extpackets.cristianobleve.com/uploader)
+- [PdfVisualizer](https://extpackets.cristianobleve.com/pdfvisualizer)
+- [Transcoder](https://extpackets.cristianobleve.com/transcoder)

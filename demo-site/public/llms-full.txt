@@ -1,0 +1,511 @@
+# ExtPackets Suite — Complete Documentation
+
+---
+
+
+
+---
+
+> Source: https://extpackets.cristianobleve.com/docs
+
+---
+
+
+
+---
+
+# ExtPlayer (`@cristianobleve/player`)
+
+> HTML5 video engine for MP4, WebM, HLS, DASH, YouTube, Vimeo, and Widevine/FairPlay DRM.
+
+## Installation
+
+```bash
+npm install @cristianobleve/player
+```
+
+## ES Modules / TypeScript
+
+```typescript
+import { PlayerCore } from '@cristianobleve/player';
+import '@cristianobleve/player/css';
+
+const player = new PlayerCore('#video-container', {
+  src: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
+  title: 'Adaptive HLS Stream',
+  theme: 'monochrome',
+  preset: 'video',
+  autoPoster: true,
+  protectSource: true
+});
+```
+
+## CDN / HTML
+
+```html
+<link rel="stylesheet" href="https://cdn.cristianobleve.com/packets/player/latest/ext-player.css" />
+<script src="https://cdn.cristianobleve.com/packets/player/latest/ext-player.min.js"></script>
+<div id="video-container"></div>
+<script>
+  new ExtPlayer('#video-container', {
+    src: '/media/video.mp4',
+    theme: 'monochrome'
+  });
+</script>
+```
+
+## Options & Attributes
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `target` | `string \| HTMLElement` | `required` | Target selector or DOM element. |
+| `src` | `string` | `undefined` | MP4, WebM, HLS (.m3u8), DASH (.mpd), YouTube, Vimeo, or audio URL. |
+| `preset` | `'video' \| 'audio' \| 'background' \| 'live-video' \| 'live-audio'` | `'video'` | Layout and behavior preset. |
+| `theme` | `'monochrome' \| 'obsidian' \| 'cinema' \| 'nordic' \| 'v10' \| string` | `'monochrome'` | Built-in skin or custom theme name. |
+| `themeColor` | `string` | `'#3b82f6'` | Primary accent color for player controls. |
+| `aspectRatio` | `string` | `'16/9'` | Explicit CSS aspect-ratio (e.g. 16/9, 9/16, 21/9, auto). |
+| `poster` | `string` | `undefined` | Custom poster image URL. |
+| `autoPoster` | `boolean` | `true` | Automatically extract a poster frame from the video. |
+| `posterTime` | `number` | `1.5` | Timestamp in seconds for autoPoster capture. |
+| `thumbsVttUrl` | `string` | `undefined` | WebVTT sprite URL for timeline hover thumbnails. |
+| `autoplay` | `boolean \| 'muted' \| 'play' \| 'auto'` | `false` | Autoplay behavior. |
+| `loop` | `boolean` | `false` | Repeat playback continuously. |
+| `muted` | `boolean` | `false` | Start muted. |
+| `volume` | `number` | `1` | Initial volume (0.0 to 1.0). |
+| `showControls` | `boolean` | `true` | Show or hide the control bar. |
+| `showTitle` | `boolean` | `true` | Show or hide the top title bar. |
+| `showTime` | `boolean` | `true` | Show or hide time display. |
+| `showLoopBtn` | `boolean` | `false` | Show loop toggle button in controls. |
+| `showUnmuteBanner` | `boolean` | `true` | Show unmute prompt on muted autoplay. |
+| `ambientGlow` | `boolean` | `false` | Enable ambient glow backdrop around container. |
+| `controls` | `boolean \| string[]` | `true` | Subset of control buttons or boolean toggle. |
+| `qualities` | `QualityLevel[]` | `[]` | Manual quality levels ({ id, label, height, bitrate, src }). |
+| `preload` | `'auto' \| 'metadata' \| 'none'` | `'metadata'` | HTML5 video preload hint. |
+| `protectSource` | `boolean` | `true` | Disable context menu, drag, download, and Ctrl+S. |
+| `drm` | `DRMOptions` | `undefined` | Widevine, FairPlay, PlayReady, and ClearKey EME configuration. |
+
+## Advanced DRM Options & Backend Integration
+
+ExtPlayer handles EME and Shaka Player on the client. Review the full guide for CENC/CBCS packaging, licenseUrl POST requests, dynamic headers, and local ClearKey testing.
+
+Full guide: https://extpackets.cristianobleve.com/drm-guide
+
+## Methods & API
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `play() / pause() / togglePlay()` | `void \| Promise` | `-` | Control playback state. |
+| `loadSource(src)` | `void` | `-` | Switch active video/stream source at runtime. |
+| `setTheme(theme)` | `void` | `-` | Update skin theme dynamically. |
+| `destroy()` | `void` | `-` | Tear down DOM, listeners, and active media engines. |
+
+
+---
+
+# ExtAudio (`@cristianobleve/audio`)
+
+> Audio player with Web Audio waveform visualizer, playlist queue, RSS/podcast parsing, and speed control.
+
+## Installation
+
+```bash
+npm install @cristianobleve/audio
+```
+
+## ES Modules / TypeScript
+
+```typescript
+import { ExtAudio } from '@cristianobleve/audio';
+
+const audio = new ExtAudio({
+  target: '#audio-container',
+  theme: 'monochrome',
+  variant: 'standard',
+  ambient: true,
+  showPlaylist: true,
+  playlist: [
+    { id: 1, title: 'The Odyssey', artist: 'ExtPackets', src: '/audio/odyssey.mp3' }
+  ]
+});
+```
+
+## CDN / HTML
+
+```html
+<div id="audio-container"></div>
+<script src="https://cdn.cristianobleve.com/packets/audio/latest/ext-audio.min.js"></script>
+<script>
+  new ExtAudio({
+    target: '#audio-container',
+    variant: 'podcast',
+    rssUrl: 'https://example.com/feed.xml'
+  });
+</script>
+```
+
+## Options & Attributes
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `target` | `string \| HTMLElement` | `required` | Selector or container element. |
+| `playlist` | `AudioTrack[]` | `[]` | Array of { id, title, artist, album, coverUrl, duration, pubDate, description, src }. |
+| `rssUrl` | `string` | `undefined` | Remote RSS podcast feed URL to parse automatically. |
+| `rssXml` | `string` | `undefined` | Raw RSS XML string to parse. |
+| `variant` | `'compact' \| 'standard' \| 'large' \| 'podcast' \| 'vertical' \| 'banner' \| 'square'` | `'standard'` | Responsive player layout variant. |
+| `theme` | `'monochrome' \| 'obsidian' \| 'cinema' \| 'nordic' \| 'shadcn' \| string` | `'monochrome'` | Visual theme token preset. |
+| `autoplay` | `boolean` | `false` | Autoplay first track when permitted. |
+| `ambient` | `boolean` | `false` | Extract dominant color from coverUrl for ambient tint. |
+| `volume` | `number` | `1` | Initial volume (0.0 to 1.0). |
+| `showPlaylist` | `boolean` | `false` | Expand playlist panel on mount. |
+| `cors` | `boolean` | `false` | Enable crossOrigin="anonymous" for Web Audio spectrum. |
+| `ui` | `AudioUIOptions` | `{}` | Granular visibility toggles for controls and metadata. |
+
+## AudioUIOptions (ui.*)
+
+Toggle individual interface elements inside ExtAudio.
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `ui.showCover / showArtist / showNotes` | `boolean` | `true` | Show album artwork, artist name, and podcast episode notes. |
+| `ui.showProgress / showTime / showSpeed` | `boolean` | `true` | Show waveform/progress bar, timestamps, and speed rate button. |
+| `ui.showShuffle / showRepeat / showSkip` | `boolean` | `true` | Show shuffle, repeat (off/all/one), and 15s skip buttons. |
+| `ui.showPrevNext / showVolume / showPlaylistToggle` | `boolean` | `true` | Show track navigation, volume slider, and playlist button. |
+
+## Methods & API
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `play() / pause() / togglePlay()` | `void \| Promise` | `-` | Control audio playback. |
+| `next() / prev()` | `void` | `-` | Skip to next or previous track in playlist. |
+| `loadTrack(index, autoPlay?)` | `void` | `-` | Load a specific track by index. |
+| `seekBy(seconds)` | `void` | `-` | Seek forward or backward by N seconds. |
+| `loadRss(url) / loadRssXml(xml)` | `Promise<void> \| void` | `-` | Populate playlist dynamically from RSS podcast feed. |
+
+
+---
+
+# ExtLightbox (`@cristianobleve/lightbox`)
+
+> Image and video gallery viewer with pinch-zoom, pan, rotation, keyboard navigation, and DRM shield.
+
+## Installation
+
+```bash
+npm install @cristianobleve/lightbox
+```
+
+## ES Modules / TypeScript
+
+```typescript
+import { ExtLightbox } from '@cristianobleve/lightbox';
+
+const gallery = new ExtLightbox({
+  allowZoom: true,
+  allowRotate: true,
+  showThumbnails: true,
+  drm: false,
+  items: [
+    { src: '/img/still-1.jpg', caption: 'Frame 1', tag: '4K' },
+    { src: '/video/clip.mp4', type: 'video', poster: '/img/poster.jpg', caption: 'Clip' }
+  ]
+});
+
+gallery.open(0);
+```
+
+## CDN / HTML
+
+```html
+<script src="https://cdn.cristianobleve.com/packets/lightbox/latest/ext-lightbox.min.js"></script>
+<script>
+  const lb = new ExtLightbox({
+    items: [{ src: '/photo.jpg', caption: 'Photo' }]
+  });
+  lb.open(0);
+</script>
+```
+
+## Options & Attributes
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `items` | `LightboxItem[]` | `required` | Slides: { src, caption, alt, tag, type: "image" | "video", poster }. |
+| `startIndex` | `number` | `0` | Default opening slide index. |
+| `drm` | `boolean` | `true` | Activate blackout shield on window blur or visibility loss. |
+| `allowZoom` | `boolean` | `true` | Enable wheel, pinch-zoom, and drag panning. |
+| `allowRotate` | `boolean` | `true` | Enable 90-degree rotation control. |
+| `allowDownload` | `boolean` | `true` | Show download button when drm is false. |
+| `showThumbnails` | `boolean` | `true` | Show bottom thumbnail strip for multi-item galleries. |
+| `videoRenderer` | `'native' \| 'ext-player' \| Function` | `'native'` | Render video slides with native video or ExtPlayer. |
+| `ui` | `LightboxUIOptions` | `{}` | Toggle toolbar buttons, counter, hints, and arrows. |
+
+## LightboxUIOptions (ui.*)
+
+Control every toolbar button and overlay element.
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `ui.showCounter / showDrmBadge / showCaption` | `boolean` | `true` | Show slide counter, protection badge, and caption. |
+| `ui.showZoomControls / showRotate / showReset` | `boolean` | `true` | Show zoom in/out, rotate, and transform reset buttons. |
+| `ui.showFullscreen / showDownload / showArrows` | `boolean` | `true` | Show fullscreen toggle, download link, and prev/next arrows. |
+| `ui.showThumbnails / showHints` | `boolean` | `true` | Show thumbnail strip and keyboard hint bar. |
+
+## Methods & API
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `open(index?) / close()` | `void` | `-` | Open gallery at slide index or close overlay. |
+| `next() / prev()` | `void` | `-` | Navigate between slides. |
+| `zoomIn() / zoomOut() / resetTransform()` | `void` | `-` | Adjust or reset zoom and pan transform. |
+| `rotate() / toggleFullscreen()` | `void` | `-` | Rotate active image 90deg or toggle fullscreen. |
+
+
+---
+
+# ExtUploader (`@cristianobleve/uploader`)
+
+> Drag-and-drop file uploader with chunked transfers, MIME/size validation, clipboard paste, and previews.
+
+## Installation
+
+```bash
+npm install @cristianobleve/uploader
+```
+
+## ES Modules / TypeScript
+
+```typescript
+import { ExtUploader } from '@cristianobleve/uploader';
+
+const uploader = new ExtUploader({
+  target: '#uploader-box',
+  endpoint: '/api/upload',
+  theme: 'light',
+  customTheme: { '--ext-up-surface': '#f8fafc' },
+  maxFileSizeMB: 50,
+  chunkSizeMB: 5,
+  allowedTypes: ['image/*', 'application/pdf'],
+  onProgress: (pct, file) => console.log(file.name, pct),
+  onSuccess: (res, file) => console.log('Done:', file?.name, res)
+});
+```
+
+## CDN / HTML
+
+```html
+<div id="uploader-box"></div>
+<script src="https://cdn.cristianobleve.com/packets/uploader/latest/ext-uploader.min.js"></script>
+<script>
+  new ExtUploader({
+    target: '#uploader-box',
+    endpoint: '/api/upload',
+    theme: 'light'
+  });
+</script>
+```
+
+## Options & Attributes
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `target` | `string \| HTMLElement` | `required` | Target selector or DOM element. |
+| `endpoint` | `string` | `required` | HTTP POST endpoint URL. |
+| `theme` | `'dark' \| 'light' \| 'auto' \| string` | `'dark'` | Built-in dark/light/auto or custom theme key. |
+| `customTheme` | `Record<string, string>` | `undefined` | Override CSS custom properties (--ext-up-bg, --ext-up-surface, --ext-up-text, etc.). |
+| `maxFileSizeMB` | `number` | `100` | Maximum allowed file size in MB. |
+| `chunkSizeMB` | `number` | `undefined` | Split files larger than this threshold into sequential chunks. |
+| `allowedTypes` | `string[]` | `[]` | Allowed MIME patterns (image/*) or extensions (.pdf). |
+| `multiple` | `boolean` | `true` | Allow selecting multiple files. |
+| `headers` | `Record<string, string>` | `undefined` | Custom HTTP headers attached to XHR requests. |
+| `demoFallback` | `boolean` | `false` | Simulate upload locally when endpoint is unavailable. |
+| `onProgress / onSuccess / onError` | `Callbacks` | `undefined` | Lifecycle callbacks for upload progress, completion, and errors. |
+| `ui` | `UploaderUIOptions` | `{}` | Toggle subtitle, queue, preview, progress, cancel, retry, remove. |
+
+## UploaderUIOptions (ui.*)
+
+Customize dropzone and queue item controls.
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `ui.showSubtitle / showQueue` | `boolean` | `true` | Show max-size/MIME hint and upload queue list. |
+| `ui.showPreview / showProgress` | `boolean` | `true` | Show image thumbnail previews and progress bars. |
+| `ui.allowCancel / allowRetry / allowRemove` | `boolean` | `true` | Enable per-item cancel, retry, and remove buttons. |
+
+## Methods & API
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `setTheme(theme, customTheme?)` | `void` | `-` | Switch between dark/light/auto and apply custom CSS tokens. |
+| `uploadFile(file)` | `void` | `-` | Programmatically enqueue and upload a File instance. |
+| `destroy()` | `void` | `-` | Remove event listeners and clean up DOM. |
+
+
+---
+
+# PdfVisualizer (`@cristianobleve/pdfvisualizer`)
+
+> Modular PDF viewer with thumbnail rail, text search, and Document Intelligence entity extraction.
+
+## Installation
+
+```bash
+npm install @cristianobleve/pdfvisualizer
+```
+
+## ES Modules / TypeScript
+
+```typescript
+import { PdfVisualizer } from '@cristianobleve/pdfvisualizer';
+import '@cristianobleve/pdfvisualizer/css';
+
+const viewer = new PdfVisualizer('#pdf-viewer', {
+  configUrl: './pdfvisualizer.config.json',
+  src: '/docs/contract.pdf',
+  theme: 'studio-light',
+  mode: 'intelligence',
+  onLoaded: (intel) => console.log(intel)
+});
+```
+
+## CDN / HTML
+
+```html
+<link rel="stylesheet" href="https://cdn.cristianobleve.com/packets/pdfvisualizer/latest/pdf-visualizer.css" />
+<script src="https://cdn.cristianobleve.com/packets/pdfvisualizer/latest/pdf-visualizer.min.js"></script>
+<div id="pdf-viewer" style="height: 720px;"></div>
+<script>
+  new PdfVisualizer('#pdf-viewer', { src: '/doc.pdf', theme: 'studio-dark' });
+</script>
+```
+
+## Options & Attributes
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `src` | `string \| File \| Blob \| ArrayBuffer \| Uint8Array` | `undefined` | PDF source URL or binary buffer. |
+| `configUrl` | `string` | `undefined` | Remote JSON config URL merged with inline options. |
+| `theme` | `'studio-dark' \| 'studio-light' \| 'auto'` | `'studio-dark'` | Studio dark, light, or system-matched theme. |
+| `mode` | `'reader' \| 'intelligence'` | `'reader'` | Standard reader or Document Intelligence analyzer mode. |
+| `accentColor` | `string` | `'#ffffff'` | Primary accent color override. |
+| `workerSrc` | `string` | `pdf.js CDN` | Custom pdf.js Web Worker script URL. |
+| `branding` | `Object` | `{}` | { title, subtitle, badge, showLogo, showPoweredBy }. |
+| `sidebar` | `Object` | `{}` | { defaultOpen, defaultTab, position: "left" | "right", width }. |
+| `security` | `Object` | `{}` | { allowCopy, watermarkText }. |
+| `features` | `Object` | `{}` | Nested analyzer, viewer, and export feature toggles. |
+
+## features.analyzer, features.viewer & features.export
+
+Fine-grained control over Document Intelligence extraction and viewer toolbar.
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `features.analyzer.enabled / autoRun` | `boolean` | `false` | Enable client-side extraction and run automatically on load. |
+| `features.analyzer.extractContacts / Links / Entities / Financials / Dates` | `boolean` | `true` | Toggle extraction categories (emails, phones, URLs, IBANs, totals, dates). |
+| `features.analyzer.detectCodiceFiscale / detectVat` | `boolean` | `true` | Detect Italian tax IDs and VAT numbers. |
+| `features.viewer.defaultZoom / showThumbnails / enableSearch` | `mixed` | `'fit-width'` | Configure initial zoom, thumbnail rail, and in-document search. |
+| `features.viewer.allowDownload / allowPrint / allowFullscreen / showThemeToggle` | `boolean` | `true` | Toggle viewer toolbar actions. |
+| `features.export.allowJson / allowCsv / allowVCard` | `boolean` | `true` | Enable JSON, CSV, and vCard (.vcf) intelligence export. |
+
+## Methods & API
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `load(src)` | `Promise<void>` | `-` | Load a new PDF source and run analysis. |
+| `setTheme(theme) / toggleTheme()` | `void` | `-` | Switch between studio-dark and studio-light. |
+| `setZoom(scale) / goToPage(num)` | `void` | `-` | Adjust zoom or scroll to a specific page. |
+| `getIntelligence()` | `DocumentIntelligence \| null` | `-` | Return extracted contacts, links, entities, financials, and dates. |
+| `exportJson() / exportVCard() / exportCsv()` | `void` | `-` | Download extracted document intelligence. |
+
+
+---
+
+# Transcoder (`@cristianobleve/transcoder`)
+
+> CLI and Node.js wrapper for multi-bitrate MP4 to HLS transcoding with FFmpeg presets.
+
+## Installation
+
+```bash
+npm install @cristianobleve/transcoder
+```
+
+## ES Modules / TypeScript
+
+```typescript
+import { transcodeToHLS } from '@cristianobleve/transcoder';
+
+const result = await transcodeToHLS({
+  inputPath: './videos/master.mp4',
+  outputDir: './dist/hls',
+  instantCopy: false,
+  preset: 'ultrafast',
+  onProgress: ({ percentage, fps, time }) => {
+    console.log(`${percentage}% | ${fps} fps | ${time}`);
+  }
+});
+```
+
+## CLI Usage
+
+```bash
+# Multi-bitrate HLS (1080p, 720p, 480p)
+npx extpackets-transcode ./videos/master.mp4 --out ./dist/hls --preset ultrafast
+
+# Instant slice mode (< 1s, zero re-encoding)
+npx extpackets-transcode ./videos/master.mp4 --instant --out ./dist/hls
+```
+
+## Options & Attributes
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `inputPath` | `string` | `required` | Path to source MP4 video file. |
+| `outputDir` | `string` | `required` | Destination directory for master.m3u8 and .ts segments. |
+| `instantCopy` | `boolean` | `false` | Slice MP4 into HLS without re-encoding (< 1s). |
+| `preset` | `'ultrafast' \| 'superfast' \| 'fast'` | `'ultrafast'` | FFmpeg encoding speed preset. |
+| `qualities` | `Array<{ name, resolution, bitrate }>` | `1080p/720p/480p` | Custom ABR ladder resolutions and bitrates. |
+| `onProgress` | `(progress) => void` | `undefined` | Progress callback with { percentage, fps, time }. |
+
+## CLI Flags (npx extpackets-transcode)
+
+Available flags when running from the terminal or CI pipelines (requires ffmpeg on PATH).
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `<input.mp4>` | `positional` | `required` | First positional argument pointing to source MP4. |
+| `--out, -o <dir>` | `string` | `'./hls_output'` | Output directory for HLS files. |
+| `--instant, -i` | `boolean` | `false` | Enable instant copy slicing without re-encoding. |
+| `--preset <preset>` | `'ultrafast' \| 'superfast' \| 'fast'` | `'ultrafast'` | FFmpeg encoding preset. |
+
+## Methods & API
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `transcodeToHLS(options)` | `Promise<{ masterPlaylist: string }>` | `-` | Runs FFmpeg pipeline and returns the generated master.m3u8 path. |
+
+
+---
+
+# Advanced DRM Options & Backend Integration (@cristianobleve/player)
+
+> ExtPlayer implements W3C Encrypted Media Extensions (EME) via Shaka Player on the client. Your backend or DRM provider handles media encryption, token validation, and license issuance. Clavis is invite-only and is not required to use DRM.
+
+## Architecture & Responsibility Split
+
+1. **Encrypt & Package Media**: Package streams into CENC DASH (`.mpd`) for Widevine/PlayReady/ClearKey or CBCS HLS (`.m3u8`) for FairPlay using Shaka Packager or FFmpeg.
+2. **Expose License Proxy**: Expose a `POST` endpoint that validates the caller JWT, forwards the binary EME challenge to your KSM/provider, and returns license bytes with CORS headers.
+3. **Attach Player Config**: Pass `licenseUrl`, FairPlay `certificateUrl`, `token`, or `onLicenseRequest` into `drm`.
+4. **Listen to `drmstatus`**: Handle unsupported browsers or failed license exchanges gracefully.
+
+## DRMOptions & DRMKeySystemConfig
+
+| Attribute | Type | Default | Description |
+|---|---|---|---|
+| `drm.widevine` | `DRMKeySystemConfig` | `undefined` | `{ licenseUrl, headers, withCredentials, robustness, audioRobustness }` |
+| `drm.fairplay` | `DRMKeySystemConfig` | `undefined` | `{ licenseUrl, certificateUrl, headers, withCredentials }` |
+| `drm.playready` | `DRMKeySystemConfig` | `undefined` | `{ licenseUrl, headers, withCredentials }` |
+| `drm.clearKeyServer` | `DRMKeySystemConfig` | `undefined` | Remote W3C ClearKey license server endpoint |
+| `drm.clearKey` | `Record<string, string>` | `undefined` | Local 32-char hex keyId to key map for staging/offline tests |
+| `drm.token` | `string` | `undefined` | JWT/bearer token injected into license requests |
+| `drm.tokenHeader` | `string` | `'Authorization'` | Header name used for token injection |
+| `drm.onLicenseRequest` | `Function` | `undefined` | Async hook `(system, { uri, method })` returning dynamic headers |

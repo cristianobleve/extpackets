@@ -34,7 +34,46 @@
                 placeholder="Filter options, attributes, or methods..."
                 aria-label="Filter documentation"
               />
-              <a id="docs-open-minisite" href="/player" class="btn">Open Live Minisite</a>
+              <div class="docs-toolbar-actions">
+                <div class="ai-split-wrap" id="ai-split-wrap">
+                  <div class="ai-split-group">
+                    <button type="button" class="btn ai-split-main" id="ai-copy-page-btn">
+                      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                      <span>Copy for AI</span>
+                    </button>
+                    <button type="button" class="btn ai-split-toggle" id="ai-menu-toggle-btn" aria-label="AI and Markdown options" aria-haspopup="true" aria-expanded="false">
+                      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                  </div>
+                  <div class="ai-dropdown-menu" id="ai-dropdown-menu" role="menu" aria-label="AI documentation options">
+                    <button type="button" class="ai-dropdown-item" id="ai-item-copy-md" role="menuitem">
+                      <span class="ai-dropdown-title">Copy page as Markdown</span>
+                      <span class="ai-dropdown-sub">Copy this package API for LLMs</span>
+                    </button>
+                    <a class="ai-dropdown-item" id="ai-item-pkg-md" href="/docs/player.md" target="_blank" rel="noopener noreferrer" role="menuitem">
+                      <span class="ai-dropdown-title">Open Markdown (.md)</span>
+                      <span class="ai-dropdown-sub">Raw Markdown for this package</span>
+                    </a>
+                    <a class="ai-dropdown-item" href="/llms.txt" target="_blank" rel="noopener noreferrer" role="menuitem">
+                      <span class="ai-dropdown-title">llms.txt</span>
+                      <span class="ai-dropdown-sub">Structured index for AI agents</span>
+                    </a>
+                    <a class="ai-dropdown-item" href="/llms-full.txt" target="_blank" rel="noopener noreferrer" role="menuitem">
+                      <span class="ai-dropdown-title">llms-full.txt</span>
+                      <span class="ai-dropdown-sub">Complete suite docs in one file</span>
+                    </a>
+                    <button type="button" class="ai-dropdown-item" id="ai-item-copy-skill" role="menuitem">
+                      <span class="ai-dropdown-title">Copy Skill install command</span>
+                      <span class="ai-dropdown-sub">npx skills add cristianobleve/extpackets</span>
+                    </button>
+                    <a class="ai-dropdown-item" href="/SKILL.md" target="_blank" rel="noopener noreferrer" role="menuitem">
+                      <span class="ai-dropdown-title">View SKILL.md</span>
+                      <span class="ai-dropdown-sub">Official Agent Skill definition</span>
+                    </a>
+                  </div>
+                </div>
+                <a id="docs-open-minisite" href="/player" class="btn">Open Live Minisite</a>
+              </div>
             </div>
 
             <div id="docs-body" class="docs-content"></div>
