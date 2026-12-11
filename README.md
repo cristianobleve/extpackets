@@ -1,64 +1,86 @@
+<p align="center">
+  <a href="https://extpackets.cristianobleve.com" target="_blank">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://img.cristianobleve.com/img/pictures/banner_extpackets_dark.png">
+      <source media="(prefers-color-scheme: light)" srcset="https://img.cristianobleve.com/img/pictures/banner_extpackets_.png">
+      <img alt="ExtPackets Banner" src="https://img.cristianobleve.com/img/pictures/banner_extpackets_.png">
+    </picture>
+  </a>
+</p>
+
 # extpackets
 
-> Monorepo suite of modular web components & media libraries by Cristiano Bleve.
+Modular TypeScript media and document libraries by Cristiano Bleve.
 
-![ExtPlayer Banner](https://img.cristianobleve.com/img/pictures/ext_v1.png)
+[Live Showcase & Docs](https://extpackets.cristianobleve.com/docs) | [llms.txt](https://extpackets.cristianobleve.com/llms.txt) | [llms-full.txt](https://extpackets.cristianobleve.com/llms-full.txt)
 
 ## Suite Packages
 
-| Package | Description | Version | NPM Link |
+| Package | Description | Version | NPM |
 |---|---|---|---|
-| [`@cristianobleve/player`](./packets/player) | Modern Dark Monochrome HTML5 Video Player with YouTube, HLS, DRM & Auto-Poster | `1.0.16` | [![npm](https://img.shields.io/npm/v/@cristianobleve/player.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/player) |
-| [`@cristianobleve/audio`](./packets/audio) | Glassmorphism Audio Player with Realtime Web Audio Waveform Visualizer & Playlist | `1.0.0` | [![npm](https://img.shields.io/npm/v/@cristianobleve/audio.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/audio) |
-| [`@cristianobleve/lightbox`](./packets/lightbox) | High-performance Image & Video Gallery Viewer with Pinch-Zoom & Pan | `1.0.0` | [![npm](https://img.shields.io/npm/v/@cristianobleve/lightbox.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/lightbox) |
-| [`@cristianobleve/uploader`](./packets/uploader) | Drag & Drop File Uploader with Chunking, Instant Preview & Progress Bar | `1.0.0` | [![npm](https://img.shields.io/npm/v/@cristianobleve/uploader.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/uploader) |
-| [`@cristianobleve/pdfvisualizer`](./packets/pdfvisualizer) | Modular PDF Visualizer & Document Intelligence Analyzer with Studio Aesthetic | `1.0.0` | [![npm](https://img.shields.io/npm/v/@cristianobleve/pdfvisualizer.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/pdfvisualizer) |
-| [`@cristianobleve/transcoder`](./packets/transcoder) | Lightweight MP4 to HLS Multi-Bitrate Transcoder CLI & Node.js Wrapper | `1.0.0` | [![npm](https://img.shields.io/npm/v/@cristianobleve/transcoder.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/transcoder) |
+| [`@cristianobleve/player`](./packets/player) | HTML5, HLS, DASH, YouTube, Vimeo, and Widevine/FairPlay DRM video player | `1.0.16` | [![npm](https://img.shields.io/npm/v/@cristianobleve/player.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/player) |
+| [`@cristianobleve/audio`](./packets/audio) | Web Audio waveform player with playlists, repeat/shuffle, and theme presets | `1.0.0` | [![npm](https://img.shields.io/npm/v/@cristianobleve/audio.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/audio) |
+| [`@cristianobleve/lightbox`](./packets/lightbox) | Image and video gallery viewer with pinch-zoom, pan, rotation, and DRM guard | `1.0.0` | [![npm](https://img.shields.io/npm/v/@cristianobleve/lightbox.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/lightbox) |
+| [`@cristianobleve/uploader`](./packets/uploader) | Drag-and-drop file uploader with chunking, instant preview, and progress bar | `1.0.0` | [![npm](https://img.shields.io/npm/v/@cristianobleve/uploader.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/uploader) |
+| [`@cristianobleve/pdfvisualizer`](./packets/pdfvisualizer) | PDF viewer and document intelligence analyzer with thumbnails and export | `1.0.0` | [![npm](https://img.shields.io/npm/v/@cristianobleve/pdfvisualizer.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/pdfvisualizer) |
+| [`@cristianobleve/transcoder`](./packets/transcoder) | MP4 to multi-bitrate HLS transcoder CLI and Node.js wrapper | `1.0.0` | [![npm](https://img.shields.io/npm/v/@cristianobleve/transcoder.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/transcoder) |
 
----
+## AI Agent Integration
 
-## 💻 Usage Examples
+Install the official Agent Skill for coding assistants:
 
-### 1. 🎬 ExtPlayer (`@cristianobleve/player`)
+```bash
+npx skills add cristianobleve/extpackets
+```
 
-#### CDN / HTML Usage:
+Machine-readable documentation endpoints:
+- Index: `https://extpackets.cristianobleve.com/llms.txt`
+- Full reference: `https://extpackets.cristianobleve.com/llms-full.txt`
+- Skill file: `https://extpackets.cristianobleve.com/SKILL.md`
+
+## Usage Examples
+
+### 1. ExtPlayer (`@cristianobleve/player`)
+
+#### NPM / ES Modules
+
+```bash
+npm install @cristianobleve/player
+```
+
+```typescript
+import { PlayerCore } from '@cristianobleve/player';
+import '@cristianobleve/player/css';
+
+const player = new PlayerCore('#video-container', {
+  src: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
+  title: 'Adaptive HLS Stream',
+  theme: 'monochrome',
+  preset: 'video',
+  autoPoster: true,
+  protectSource: true
+});
+```
+
+#### CDN / HTML
+
 ```html
-<!-- Import CSS & JS Bundle -->
-<link rel="stylesheet" href="https://cdn.cristianobleve.com/packets/player/latest/ext-player.css">
+<link rel="stylesheet" href="https://cdn.cristianobleve.com/packets/player/latest/ext-player.css" />
 <script src="https://cdn.cristianobleve.com/packets/player/latest/ext-player.min.js"></script>
 
-<!-- Container Element -->
 <div id="my-video"></div>
 
 <script>
-  // Initialize Video Player (MP4, YouTube, HLS .m3u8, Cloud URLs)
-  const player = new ExtPlayer('#my-video', {
+  new ExtPlayer('#my-video', {
     src: 'https://media.w3.org/2010/05/sintel/trailer.mp4',
-    title: '🎬 Sintel Movie Trailer',
-    theme: 'monochrome', // 'monochrome' | 'obsidian' | 'cinema' | 'nordic'
+    title: 'Sintel Trailer',
+    theme: 'monochrome',
     autoplay: false
   });
 </script>
 ```
 
-#### NPM / ES Modules Usage:
-```bash
-npm install @cristianobleve/player
-```
-
-```javascript
-import ExtPlayer from '@cristianobleve/player';
-import '@cristianobleve/player/css';
-
-const player = new ExtPlayer('#video-container', {
-  src: 'https://www.youtube.com/watch?v=L_LUpnjgPso', // Auto YouTube Embed!
-  title: 'YouTube Video Demo'
-});
-```
-
----
-
-### 2. 🎵 ExtAudio (`@cristianobleve/audio`)
+### 2. ExtAudio (`@cristianobleve/audio`)
 
 ```html
 <script src="https://cdn.cristianobleve.com/packets/audio/latest/ext-audio.min.js"></script>
@@ -67,11 +89,12 @@ const player = new ExtPlayer('#video-container', {
 <script>
   new ExtAudio({
     target: '#audio-container',
+    theme: 'monochrome',
     playlist: [
       {
         id: 1,
         title: 'Midnight Drive',
-        artist: 'ExtPackets Synthwave',
+        artist: 'ExtPackets',
         coverUrl: 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?w=400',
         src: 'https://vjs.zencdn.net/v/oceans.mp4'
       }
@@ -80,9 +103,7 @@ const player = new ExtPlayer('#video-container', {
 </script>
 ```
 
----
-
-### 3. 🖼️ ExtLightbox (`@cristianobleve/lightbox`)
+### 3. ExtLightbox (`@cristianobleve/lightbox`)
 
 ```html
 <script src="https://cdn.cristianobleve.com/packets/lightbox/latest/ext-lightbox.min.js"></script>
@@ -91,8 +112,8 @@ const player = new ExtPlayer('#video-container', {
 <script>
   const gallery = new ExtLightbox({
     items: [
-      { src: 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=1200', caption: 'Cinema Photo 1' },
-      { src: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=1200', caption: 'Neon City Photo 2' }
+      { src: 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=1200', caption: 'Frame 1' },
+      { src: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=1200', caption: 'Frame 2' }
     ]
   });
 
@@ -101,8 +122,6 @@ const player = new ExtPlayer('#video-container', {
   });
 </script>
 ```
-
----
 
 ### 4. ExtUploader (`@cristianobleve/uploader`)
 
@@ -117,34 +136,30 @@ const player = new ExtPlayer('#video-container', {
     theme: 'light',
     maxFileSizeMB: 50,
     chunkSizeMB: 5,
-    onSuccess: (res, file) => console.log('File uploaded:', file?.name, res)
+    onSuccess: (res, file) => console.log('Uploaded:', file?.name, res)
   });
 </script>
 ```
 
----
-
 ### 5. PdfVisualizer (`@cristianobleve/pdfvisualizer`)
 
 ```html
-<link rel="stylesheet" href="https://cdn.cristianobleve.com/packets/pdfvisualizer/latest/pdf-visualizer.css">
+<link rel="stylesheet" href="https://cdn.cristianobleve.com/packets/pdfvisualizer/latest/pdf-visualizer.css" />
 <script src="https://cdn.cristianobleve.com/packets/pdfvisualizer/latest/pdf-visualizer.min.js"></script>
 
 <div id="pdf-viewer" style="width: 100%; height: 750px;"></div>
 
 <script>
-  const viewer = new PdfVisualizer('#pdf-viewer', {
+  new PdfVisualizer('#pdf-viewer', {
     configUrl: './pdfvisualizer.config.json',
     src: 'https://example.com/contract.pdf',
     theme: 'studio-dark',
     onLoaded: (intel) => {
-      console.log('Document Intelligence Extracted:', intel);
+      console.log('Document Intelligence:', intel);
     }
   });
 </script>
 ```
-
----
 
 ### 6. Transcoder (`@cristianobleve/transcoder`)
 
@@ -152,11 +167,11 @@ const player = new ExtPlayer('#video-container', {
 # Multi-bitrate HLS (1080p, 720p, 480p)
 npx extpackets-transcode ./videos/master.mp4 --out ./dist/hls --preset ultrafast
 
-# Instant slice mode (< 1s, zero re-encoding)
+# Instant slice mode (zero re-encoding)
 npx extpackets-transcode ./videos/master.mp4 --instant --out ./dist/hls
 ```
 
-```javascript
+```typescript
 import { transcodeToHLS } from '@cristianobleve/transcoder';
 
 await transcodeToHLS({
@@ -166,8 +181,6 @@ await transcodeToHLS({
 });
 ```
 
----
+## License
 
-## 📄 License
-
-MIT © [Cristiano Bleve](https://github.com/cristianobleve)
+MIT - [Cristiano Bleve](https://github.com/cristianobleve)
