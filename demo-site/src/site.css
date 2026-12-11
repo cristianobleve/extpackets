@@ -475,28 +475,45 @@ main.is-flush-top {
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  min-height: 2.35rem;
-  padding: 0.42rem 0.95rem;
-  border-radius: 0.55rem;
+  min-height: 44px;
+  padding: 0.5rem 1.1rem;
+  border-radius: 0.9rem;
+  corner-shape: squircle;
   border: 1px solid var(--border-strong);
   background: var(--surface);
   color: var(--text);
   font-family: inherit;
   font-size: 0.86rem;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   text-decoration: none;
-  box-shadow: var(--shadow-sm);
-  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out), transform 100ms var(--ease-out);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 3px 0 0 var(--border-strong),
+    0 4px 10px rgba(0, 0, 0, 0.08);
+  transition:
+    background-color 140ms var(--ease-out),
+    border-color 140ms var(--ease-out),
+    color 140ms var(--ease-out),
+    transform 90ms var(--ease-out),
+    box-shadow 90ms var(--ease-out);
 }
 
 .btn:hover {
   border-color: var(--text-muted);
   background: var(--surface-subtle);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 4px 0 0 var(--border-strong),
+    0 6px 14px rgba(0, 0, 0, 0.12);
 }
 
 .btn:active {
-  transform: translateY(1px);
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 1px 0 0 var(--border-strong);
 }
 
 .btn.is-active,
@@ -504,7 +521,10 @@ main.is-flush-top {
   background: var(--accent);
   color: var(--accent-ink);
   border-color: var(--accent-hover);
-  box-shadow: var(--shadow-sm);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 3px 0 0 var(--accent-hover),
+    0 5px 14px rgba(0, 0, 0, 0.18);
 }
 
 .btn.is-active:hover,
@@ -512,6 +532,19 @@ main.is-flush-top {
   background: var(--accent-hover);
   border-color: var(--accent-hover);
   color: var(--accent-ink);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 4px 0 0 var(--accent-hover),
+    0 7px 18px rgba(0, 0, 0, 0.22);
+}
+
+.btn.is-active:active,
+.btn-primary:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    0 1px 0 0 var(--accent-hover);
 }
 
 /* Flat Editorial Spec Grid (no boxes, clean typography) */
@@ -1481,17 +1514,33 @@ main.is-flush-top {
 
 .code-well {
   position: relative;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0;
   background: var(--surface-subtle);
   border: 1px solid var(--border-subtle);
-  border-radius: 0.85rem;
-  padding: 1.1rem 1.2rem;
+  border-radius: 1.05rem;
+  corner-shape: squircle;
+  padding: 1.1rem 1.25rem;
   font-family: var(--font-mono);
   font-size: 0.82rem;
-  line-height: 1.6;
+  line-height: 1.65;
   color: var(--text);
   overflow-x: auto;
   white-space: pre;
 }
+
+.tok-kw { color: #2563eb; font-weight: 600; }
+.tok-str { color: #047857; }
+.tok-prop { color: #7c3aed; }
+.tok-tag { color: #be123c; }
+.tok-comment { color: var(--text-muted); font-style: italic; }
+
+html[data-theme="dark"] .tok-kw { color: #60a5fa; }
+html[data-theme="dark"] .tok-str { color: #34d399; }
+html[data-theme="dark"] .tok-prop { color: #c4b5fd; }
+html[data-theme="dark"] .tok-tag { color: #fb7185; }
 
 .code-well-head {
   display: flex;
@@ -1854,12 +1903,38 @@ main.is-flush-top {
 }
 
 .docs-section-card {
+  min-width: 0;
+  max-width: 100%;
   background: var(--surface);
   border: 1px solid var(--border-subtle);
-  border-radius: 1.1rem;
+  border-radius: 1.35rem;
   corner-shape: squircle;
   padding: clamp(1.25rem, 2.5vw, 1.85rem);
   box-shadow: var(--shadow-sm);
+}
+
+.docs-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.docs-toolbar .cli-input {
+  height: 44px;
+  border-radius: 0.9rem;
+  corner-shape: squircle;
+}
+
+.docs-code-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.1rem;
+}
+
+.docs-code-grid > div {
+  min-width: 0;
 }
 
 .docs-section-title {

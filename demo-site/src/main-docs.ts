@@ -349,6 +349,25 @@ export function mountPage(): void {
   const searchEl = document.getElementById('docs-search-input') as HTMLInputElement | null;
   const minisiteBtn = document.getElementById('docs-open-minisite') as HTMLAnchorElement | null;
 
+  const highlightCode = (raw: string): string => {
+    const escaped = raw
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
+    return escaped.replace(
+      /(\/\/[^\n]*|#[^\n]*)|('[^'\n]*'|"[^"\n]*")|(&lt;\/?[a-zA-Z0-9-]+)|(\b(?:import|from|const|let|await|new|true|false|null|undefined|npx|npm|install)\b)|(\b[a-zA-Z0-9_]+(?=:))/g,
+      (match, comment, str, tag, kw, prop) => {
+        if (comment) return `<span class="tok-comment">${comment}</span>`;
+        if (str) return `<span class="tok-str">${str}</span>`;
+        if (tag) return `<span class="tok-tag">${tag}</span>`;
+        if (kw) return `<span class="tok-kw">${kw}</span>`;
+        if (prop) return `<span class="tok-prop">${prop}</span>`;
+        return match;
+      }
+    );
+  };
+
   const renderTable = (rows: DocRow[], filter: string): string => {
     const filtered = filter
       ? rows.filter((r) =>
@@ -442,20 +461,20 @@ export function mountPage(): void {
           </div>
           <button type="button" class="btn btn-primary" id="copy-doc-install">Copy install</button>
         </div>
-        <pre class="code-well" style="margin-top: 1rem;" id="doc-install-code">${doc.install}</pre>
+        <pre class="code-well" style="margin-top: 1rem;" id="doc-install-code">${highlightCode(doc.install)}</pre>
       </section>
 
       <section class="docs-section-card">
         <h3 class="docs-section-title">Quick Start (ESM / TypeScript &amp; CDN)</h3>
         <p class="docs-section-sub">Use via npm bundler or standalone browser script.</p>
-        <div style="display: grid; gap: 1rem;">
+        <div class="docs-code-grid">
           <div>
             <div class="code-well-head"><span>ES Modules / TypeScript</span></div>
-            <pre class="code-well">${doc.esm.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
+            <pre class="code-well">${highlightCode(doc.esm)}</pre>
           </div>
           <div>
             <div class="code-well-head"><span>${activePkgId === 'transcoder' ? 'CLI Usage' : 'CDN / HTML'}</span></div>
-            <pre class="code-well">${doc.cdn.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
+            <pre class="code-well">${highlightCode(doc.cdn)}</pre>
           </div>
         </div>
       </section>
