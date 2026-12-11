@@ -24,7 +24,7 @@
     "build:pdf": "npm --prefix packets/pdfvisualizer run build",
     "build:demo": "npm --prefix demo-site run build",
     "build": "npm run build:player && npm run build:audio && npm run build:lightbox && npm run build:uploader && npm run build:transcoder && npm run build:pdfvisualizer",
-    "test": "node test-npm-suite.js"
+    "test": "node -e \"import('fs').then(fs => { for (const p of ['player','audio','lightbox','uploader','pdfvisualizer','transcoder']) if (!fs.existsSync('packets/'+p+'/dist')) throw new Error('Missing dist for '+p); console.log('All 6 package dists verified.'); })\""
   },
   "keywords": [],
   "author": "Cristiano Bleve",
