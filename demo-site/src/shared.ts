@@ -56,6 +56,7 @@ export type SitePageId =
   | 'pdfvisualizer'
   | 'pdfcompiler'
   | 'esign-guide'
+  | 'packages'
   | 'transcoder'
   | 'docs'
   | 'drm-guide'
@@ -73,6 +74,7 @@ const ROUTES: { id: SitePageId; path: string }[] = [
   { id: 'pdfvisualizer', path: '/pdfvisualizer' },
   { id: 'pdfcompiler', path: '/pdfcompiler' },
   { id: 'esign-guide', path: '/esign-guide' },
+  { id: 'packages', path: '/packages' },
   { id: 'transcoder', path: '/transcoder' },
   { id: 'docs', path: '/docs' },
   { id: 'drm-guide', path: '/drm-guide' },
@@ -93,6 +95,7 @@ function getPageIdFromPath(pathname: string): SitePageId {
   if (clean === '/pdfvisualizer') return 'pdfvisualizer';
   if (clean === '/pdfcompiler') return 'pdfcompiler';
   if (clean === '/esign-guide') return 'esign-guide';
+  if (clean === '/packages') return 'packages';
   if (clean === '/transcoder') return 'transcoder';
   if (clean === '/docs') return 'docs';
   if (clean === '/drm-guide') return 'drm-guide';
@@ -141,6 +144,9 @@ async function initPageScript(pageId: SitePageId): Promise<void> {
     mod.mountPage?.();
   } else if (pageId === 'esign-guide') {
     const mod = await import('./main-esign-guide');
+    mod.mountPage?.();
+  } else if (pageId === 'packages') {
+    const mod = await import('./main-packages');
     mod.mountPage?.();
   } else if (pageId === 'transcoder') {
     const mod = await import('./main-transcoder');
@@ -344,10 +350,14 @@ export function renderSiteChrome(activePage: SitePageId): void {
     const themeIconSvg = currentTheme === 'dark'
       ? Sun.toSvg({ size: 16, color: 'currentColor' })
       : Moon.toSvg({ size: 16, color: 'currentColor' });
-    const navPkgLinks = SUITE_PACKAGES_META.map((pkg) => {
-      const active = (pkg.id === 'player' && isPlayerSub) || activePage === pkg.id;
-      return `<a href="${pkg.href}" class="nav-pkg-link" ${active ? 'aria-current="page"' : ''}><span class="nav-pkg-logo" style="color: ${pkg.accent};">${pkg.logoSvg}</span><span>${pkg.shortLabel}</span></a>`;
-    }).join('');
+    const PRIMARY_NAV_IDS = ['player', 'audio', 'pdfvisualizer'];
+    const navPkgLinks = SUITE_PACKAGES_META
+      .filter((pkg) => PRIMARY_NAV_IDS.includes(pkg.id))
+      .map((pkg) => {
+        const active = (pkg.id === 'player' && isPlayerSub) || activePage === pkg.id;
+        return `<a href="${pkg.href}" class="nav-pkg-link" ${active ? 'aria-current="page"' : ''}><span class="nav-pkg-logo" style="color: ${pkg.accent};">${pkg.logoSvg}</span><span>${pkg.shortLabel}</span></a>`;
+      }).join('');
+    const isAllActive = activePage === 'packages' || ['lightbox', 'uploader', 'pdfcompiler', 'transcoder'].includes(activePage);
     header.innerHTML = `
       <div class="site-header-inner">
         <a href="/" class="site-brand">
@@ -357,6 +367,7 @@ export function renderSiteChrome(activePage: SitePageId): void {
         <nav class="site-nav" aria-label="Primary navigation">
           <a href="/" ${activePage === 'index' ? 'aria-current="page"' : ''}>Suite</a>
           ${navPkgLinks}
+          <a href="/packages" ${isAllActive ? 'aria-current="page"' : ''}>All Packages</a>
         </nav>
         <div class="header-actions">
           <button type="button" class="theme-toggle-btn" id="theme-toggle-btn" aria-label="${currentTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}" title="${currentTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}">
@@ -424,6 +435,8 @@ export function renderSiteChrome(activePage: SitePageId): void {
               <li><a href="/lightbox">ExtLightbox</a></li>
               <li><a href="/uploader">ExtUploader</a></li>
               <li><a href="/pdfvisualizer">PdfVisualizer</a></li>
+              <li><a href="/pdfcompiler">PdfCompiler</a></li>
+              <li><a href="/packages">All Packages</a></li>
               <li><a href="/transcoder">Transcoder</a></li>
             </ul>
           </div>
