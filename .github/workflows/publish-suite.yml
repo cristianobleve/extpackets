@@ -9,6 +9,7 @@ on:
       - 'packets/lightbox/**'
       - 'packets/uploader/**'
       - 'packets/pdfvisualizer/**'
+      - 'packets/pdfcompiler/**'
       - 'packets/transcoder/**'
       - '.github/workflows/publish-suite.yml'
   workflow_dispatch:
@@ -37,42 +38,47 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pkg: [audio, lightbox, uploader, pdfvisualizer, transcoder]
+        pkg: [audio, lightbox, uploader, pdfvisualizer, pdfcompiler, transcoder]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Filter selected package
-        id: filter
+      - name: Check if package should be published
+        id: check
+        working-directory: packets/${{ matrix.pkg }}
         run: |
           SELECTED="${{ github.event.inputs.package }}"
-          if [ -z "$SELECTED" ] || [ "$SELECTED" = "all" ] || [ "$SELECTED" = "${{ matrix.pkg }}" ]; then
-            echo "skip=false" >> "$GITHUB_OUTPUT"
-          else
+          if [ -n "$SELECTED" ] && [ "$SELECTED" != "all" ] && [ "$SELECTED" != "${{ matrix.pkg }}" ]; then
+            echo "Not selected via workflow_dispatch. Skipping."
             echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          PKG_NAME=$(node -p "require('./package.json').name")
+          PKG_VER=$(node -p "require('./package.json').version")
+          if npm view "${PKG_NAME}@${PKG_VER}" version >/dev/null 2>&1; then
+            echo "${PKG_NAME}@${PKG_VER} is already published on npm. Skipping install, build, and publish."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "${PKG_NAME}@${PKG_VER} is not yet published. Proceeding."
+            echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Setup Node.js
-        if: steps.filter.outputs.skip == 'false'
+        if: steps.check.outputs.skip == 'false'
         uses: actions/setup-node@v4
         with:
           node-version: '22'
           registry-url: 'https://registry.npmjs.org'
 
       - name: Upgrade npm CLI for OIDC Trusted Publishing
-        if: steps.filter.outputs.skip == 'false'
+        if: steps.check.outputs.skip == 'false'
         run: npm install -g npm@latest
 
       - name: Install, build, and publish ${{ matrix.pkg }}
-        if: steps.filter.outputs.skip == 'false'
+        if: steps.check.outputs.skip == 'false'
         working-directory: packets/${{ matrix.pkg }}
         run: |
           npm install
           npm run build
-          PKG_NAME=$(node -p "require('./package.json').name")
-          PKG_VER=$(node -p "require('./package.json').version")
-          if npm view "${PKG_NAME}@${PKG_VER}" version >/dev/null 2>&1; then
-            echo "Version ${PKG_VER} is already published on npm. Skipping publish."
-            exit 0
-          fi
           npm publish --provenance --access public
