@@ -14,19 +14,19 @@
   --ext-pc-bg-hover: rgba(255, 255, 255, 0.12);
   --ext-pc-bg-active: rgba(255, 255, 255, 0.2);
 
-  --ext-pc-glass-bg: rgba(22, 22, 26, 0.74);
-  --ext-pc-glass-bg-strong: rgba(20, 20, 24, 0.9);
-  --ext-pc-glass-border: rgba(255, 255, 255, 0.14);
-  --ext-pc-glass-highlight: rgba(255, 255, 255, 0.09);
-  --ext-pc-glass-shadow: 0 14px 34px -8px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.25);
+  --ext-pc-glass-bg: rgba(22, 22, 26, 0.88);
+  --ext-pc-glass-bg-strong: rgba(20, 20, 24, 0.95);
+  --ext-pc-glass-border: rgba(255, 255, 255, 0.18);
+  --ext-pc-glass-highlight: rgba(255, 255, 255, 0.12);
+  --ext-pc-glass-shadow: 0 14px 34px -8px rgba(0, 0, 0, 0.56), 0 2px 6px rgba(0, 0, 0, 0.3);
   --ext-pc-glass-filter: blur(22px) saturate(1.8);
 
-  --ext-pc-border: rgba(255, 255, 255, 0.11);
+  --ext-pc-border: rgba(255, 255, 255, 0.14);
   --ext-pc-border-focus: rgba(255, 255, 255, 0.55);
 
-  --ext-pc-text-primary: rgba(255, 255, 255, 0.96);
-  --ext-pc-text-secondary: rgba(255, 255, 255, 0.72);
-  --ext-pc-text-muted: rgba(255, 255, 255, 0.48);
+  --ext-pc-text-primary: #ffffff;
+  --ext-pc-text-secondary: rgba(255, 255, 255, 0.84);
+  --ext-pc-text-muted: rgba(255, 255, 255, 0.62);
 
   --ext-pc-accent: #ffffff;
   --ext-pc-accent-contrast: #0b0b0d;
@@ -37,28 +37,28 @@
 }
 
 .ext-pc-root[data-theme="studio-light"] {
-  --ext-pc-bg-root: #ebebe9;
-  --ext-pc-bg-canvas: #ebebe9;
-  --ext-pc-bg-hover: rgba(0, 0, 0, 0.07);
-  --ext-pc-bg-active: rgba(0, 0, 0, 0.12);
+  --ext-pc-bg-root: #e8e8e5;
+  --ext-pc-bg-canvas: #e8e8e5;
+  --ext-pc-bg-hover: rgba(0, 0, 0, 0.08);
+  --ext-pc-bg-active: rgba(0, 0, 0, 0.14);
 
-  --ext-pc-glass-bg: rgba(255, 255, 255, 0.78);
-  --ext-pc-glass-bg-strong: rgba(252, 252, 251, 0.92);
-  --ext-pc-glass-border: rgba(0, 0, 0, 0.09);
-  --ext-pc-glass-highlight: rgba(255, 255, 255, 0.88);
-  --ext-pc-glass-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.06);
+  --ext-pc-glass-bg: rgba(255, 255, 255, 0.9);
+  --ext-pc-glass-bg-strong: rgba(255, 255, 255, 0.96);
+  --ext-pc-glass-border: rgba(0, 0, 0, 0.12);
+  --ext-pc-glass-highlight: rgba(255, 255, 255, 0.95);
+  --ext-pc-glass-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.2), 0 2px 6px rgba(0, 0, 0, 0.08);
 
-  --ext-pc-border: rgba(0, 0, 0, 0.1);
-  --ext-pc-border-focus: rgba(0, 0, 0, 0.48);
+  --ext-pc-border: rgba(0, 0, 0, 0.12);
+  --ext-pc-border-focus: rgba(0, 0, 0, 0.55);
 
-  --ext-pc-text-primary: rgba(17, 17, 20, 0.94);
-  --ext-pc-text-secondary: rgba(17, 17, 20, 0.66);
-  --ext-pc-text-muted: rgba(17, 17, 20, 0.45);
+  --ext-pc-text-primary: #111114;
+  --ext-pc-text-secondary: rgba(17, 17, 20, 0.8);
+  --ext-pc-text-muted: rgba(17, 17, 20, 0.58);
 
   --ext-pc-accent: #111114;
   --ext-pc-accent-contrast: #ffffff;
   --ext-pc-field-accent: #0052cc;
-  --ext-pc-shadow-page: 0 14px 36px -10px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.04);
+  --ext-pc-shadow-page: 0 14px 36px -10px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.05);
 }
 
 .ext-pc-root {
@@ -74,7 +74,7 @@
   font-family: var(--ext-pc-font);
   font-size: 13px;
   line-height: 1.4;
-  border-radius: 16px;
+  border-radius: 22px;
   overflow: hidden;
   isolation: isolate;
   outline: none;
@@ -205,37 +205,46 @@
   object-fit: contain;
 }
 
-/* Minimal Flush Top Strip (no floating pills) */
+/* Concentric Top-Left Glass Header Tab (matches outer container radius) */
 .ext-pc-topbar {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
+  top: 10px;
+  left: 10px;
   z-index: 25;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  height: 44px;
-  padding: 0 18px;
+  gap: 10px;
+  max-width: calc(100% - 20px);
+  height: 36px;
+  padding: 0 14px 0 15px;
+  border-radius: 13px 11px 11px 11px;
   background: var(--ext-pc-glass-bg);
   backdrop-filter: var(--ext-pc-glass-filter);
   -webkit-backdrop-filter: var(--ext-pc-glass-filter);
-  border-bottom: 1px solid var(--ext-pc-border);
+  border: 1px solid var(--ext-pc-glass-border);
+  box-shadow: var(--ext-pc-glass-shadow), inset 0 1px 0 var(--ext-pc-glass-highlight);
 }
 
 .ext-pc-doc-title {
   font-size: 12.5px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
+  font-weight: 600;
+  letter-spacing: -0.012em;
   color: var(--ext-pc-text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  max-width: 280px;
+}
+
+.ext-pc-topbar-sep {
+  width: 1px;
+  height: 14px;
+  background: var(--ext-pc-border);
+  flex-shrink: 0;
 }
 
 .ext-pc-status-text {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--ext-pc-text-secondary);
@@ -514,7 +523,7 @@
   position: absolute;
   bottom: calc(100% + 12px);
   right: 0;
-  min-width: 184px;
+  min-width: 214px;
   padding: 6px;
   border-radius: 14px;
   background: var(--ext-pc-glass-bg-strong);
@@ -524,7 +533,7 @@
   box-shadow: var(--ext-pc-glass-shadow), inset 0 1px 0 var(--ext-pc-glass-highlight);
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   opacity: 0;
   pointer-events: none;
   transform: translateY(6px) scale(0.96);
@@ -542,24 +551,31 @@
 .ext-pc-menu-item {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   width: 100%;
-  padding: 7px 10px;
+  padding: 8px 11px;
   border: none;
   border-radius: 9px;
   background: transparent;
-  color: var(--ext-pc-text-secondary);
+  color: var(--ext-pc-text-primary);
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
   text-align: left;
-  transition: background-color 120ms ease, color 120ms ease;
+  transition: background-color 120ms ease;
+  outline: none;
 }
 
-.ext-pc-menu-item:hover {
+.ext-pc-menu-item:hover,
+.ext-pc-menu-item:focus-visible {
   background: var(--ext-pc-bg-hover);
-  color: var(--ext-pc-text-primary);
+}
+
+.ext-pc-menu-item svg {
+  flex-shrink: 0;
+  opacity: 0.85;
 }
 
 .ext-pc-menu-sep {

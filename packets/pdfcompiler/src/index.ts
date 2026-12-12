@@ -95,6 +95,7 @@ export class PdfCompiler {
 
       <header class="ext-pc-topbar">
         <span class="ext-pc-doc-title" id="ext-pc-title">${this.escape(this.title)}</span>
+        <span class="ext-pc-topbar-sep" aria-hidden="true"></span>
         <span class="ext-pc-status-text" id="ext-pc-status-text">Ready</span>
       </header>
 
