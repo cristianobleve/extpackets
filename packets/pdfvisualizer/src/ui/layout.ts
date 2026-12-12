@@ -1,6 +1,5 @@
 import { ExtPDFConfig, DocumentIntelligence } from '../types';
-import { ICONS, getIcon } from './icons';
-import { DocumentSummary } from '../analyzer/summary';
+import { ICONS } from './icons';
 
 export class UILayout {
   private root: HTMLElement;
@@ -14,7 +13,7 @@ export class UILayout {
   public docTitleEl!: HTMLElement;
   public pageInputEl!: HTMLInputElement;
   public pageTotalEl!: HTMLElement;
-  public zoomValue: string = '1.0';
+  public zoomValue: string = 'fit-width';
   public searchInputEl!: HTMLInputElement;
   public searchMatchesEl!: HTMLElement;
   public activeTab: string = 'intelligence';
@@ -29,6 +28,7 @@ export class UILayout {
   private build(): void {
     this.root.classList.add('ext-pdf-root');
     this.root.setAttribute('data-theme', this.config.theme || 'studio-dark');
+    this.root.setAttribute('data-user-active', 'true');
 
     const brand = this.config.branding || {};
     const labels = this.config.i18n?.labels || {};
@@ -43,207 +43,207 @@ export class UILayout {
     const showTheme = viewer.showThemeToggle !== false;
     const showPrint = viewer.allowPrint !== false;
     const showDownload = viewer.allowDownload !== false;
+    const hasMoreMenu = showRotate || showPrint || showTheme;
 
-    this.isIntelligenceMode = this.config.mode === 'intelligence' || Boolean(this.config.features?.analyzer?.enabled && this.config.mode !== 'reader');
+    this.isIntelligenceMode =
+      this.config.mode === 'intelligence' ||
+      Boolean(this.config.features?.analyzer?.enabled && this.config.mode !== 'reader');
 
     this.root.setAttribute('data-mode', this.isIntelligenceMode ? 'intelligence' : 'reader');
 
+    const initialThumbsCollapsed = !this.config.sidebar?.defaultOpen;
+    const isLight = (this.config.theme || 'studio-dark') === 'studio-light';
+
     this.root.innerHTML = `
-      ${this.isIntelligenceMode ? `
-      <header class="ext-pdf-header">
-        <div class="ext-pdf-brand">
-          <div class="ext-pdf-brand-icon">${ICONS.vault}</div>
-          <div class="ext-pdf-brand-info">
-            <div class="ext-pdf-title-row">
-              <span class="ext-pdf-doc-title" id="ext-pdf-title">${brand.title || 'Documento PDF'}</span>
-              ${brand.badge ? `<span class="ext-pdf-vault-badge">${ICONS.shield} ${brand.badge}</span>` : ''}
-            </div>
-            ${brand.subtitle ? `<span class="ext-pdf-subtitle">${brand.subtitle}</span>` : ''}
-          </div>
-        </div>
-
-        <div class="ext-pdf-header-actions">
-          <button class="ext-pdf-btn ext-pdf-btn-icon" id="ext-pdf-btn-fullscreen" title="Schermo intero">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
-          </button>
-          <button class="ext-pdf-btn ext-pdf-btn-icon" id="ext-pdf-btn-theme" title="Inverti Tema Dark / Light">
-            ${ICONS.sun}
-          </button>
-          <button class="ext-pdf-btn ext-pdf-btn-icon" id="ext-pdf-btn-print" title="Stampa Documento">
-            ${ICONS.print}
-          </button>
-          <button class="ext-pdf-btn ext-pdf-btn-primary" id="ext-pdf-btn-download" title="Scarica PDF">
-            ${ICONS.download} <span>Download</span>
-          </button>
-        </div>
-      </header>
-      ` : ''}
-
-      <div class="ext-pdf-toolbar">
-        <div class="ext-pdf-toolbar-group">
-          ${showThumbs ? `
-            <button class="ext-pdf-btn ext-pdf-btn-icon" id="ext-pdf-btn-toggle-thumbs" title="Miniature Pagine">
-              ${ICONS.thumbnails}
-            </button>
-          ` : ''}
-          ${!this.isIntelligenceMode && showTitle ? `<span class="ext-pdf-doc-title ext-pdf-reader-title" id="ext-pdf-title">${brand.title || 'Documento PDF'}</span>` : ''}
-          ${showSearch ? `
-            <div class="ext-pdf-search-box">
-              ${ICONS.search}
-              <input type="text" class="ext-pdf-search-input" id="ext-pdf-search-input" placeholder="${labels.searchPlaceholder || 'Cerca nel PDF...'}" />
-              <span class="ext-pdf-search-matches" id="ext-pdf-search-matches"></span>
-              <button class="ext-pdf-search-nav-btn" id="ext-pdf-btn-search-prev" title="Risultato precedente" type="button">
-                ${ICONS.chevronLeft}
-              </button>
-              <button class="ext-pdf-search-nav-btn" id="ext-pdf-btn-search-next" title="Risultato successivo" type="button">
-                ${ICONS.chevronRight}
-              </button>
-            </div>
-          ` : ''}
-        </div>
-
-        ${(showPageNav || showRotate) ? `
-        <div class="ext-pdf-toolbar-group">
-          ${showPageNav ? `
-            <button class="ext-pdf-btn ext-pdf-btn-icon" id="ext-pdf-btn-prev" title="Pagina precedente">
-              ${ICONS.chevronLeft}
-            </button>
-            <div class="ext-pdf-page-nav">
-              <input type="number" min="1" value="1" class="ext-pdf-page-input" id="ext-pdf-page-input" />
-              <span>${labels.pageOf || 'di'}</span>
-              <span id="ext-pdf-page-total">1</span>
-            </div>
-            <button class="ext-pdf-btn ext-pdf-btn-icon" id="ext-pdf-btn-next" title="Pagina successiva">
-              ${ICONS.chevronRight}
-            </button>
-          ` : ''}
-
-          ${(showPageNav && showRotate) ? '<div class="ext-pdf-divider"></div>' : ''}
-
-          ${showRotate ? `
-            <button class="ext-pdf-btn ext-pdf-btn-icon" id="ext-pdf-btn-rotate" title="Ruota 90 gradi">
-              ${ICONS.rotate}
-            </button>
-          ` : ''}
-        </div>
-        ` : ''}
-
-        <div class="ext-pdf-toolbar-group">
-          ${showZoom ? `
-            <button class="ext-pdf-btn ext-pdf-btn-icon" id="ext-pdf-btn-zoom-out" title="Rimpicciolisci">
-              ${ICONS.zoomOut}
-            </button>
-            <div class="ext-pdf-custom-select" id="ext-pdf-zoom-dropdown">
-              <button type="button" class="ext-pdf-custom-select-trigger" id="ext-pdf-zoom-trigger" aria-haspopup="listbox" aria-expanded="false">
-                <span id="ext-pdf-zoom-label">100%</span>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-              </button>
-              <div class="ext-pdf-custom-select-menu" id="ext-pdf-zoom-menu" role="listbox">
-                <button type="button" class="ext-pdf-custom-option" data-value="fit-width">Adatta Larghezza</button>
-                <button type="button" class="ext-pdf-custom-option" data-value="fit-page">Adatta Pagina</button>
-                <button type="button" class="ext-pdf-custom-option" data-value="0.75">75%</button>
-                <button type="button" class="ext-pdf-custom-option active" data-value="1.0">100%</button>
-                <button type="button" class="ext-pdf-custom-option" data-value="1.25">125%</button>
-                <button type="button" class="ext-pdf-custom-option" data-value="1.5">150%</button>
-                <button type="button" class="ext-pdf-custom-option" data-value="2.0">200%</button>
-              </div>
-            </div>
-            <button class="ext-pdf-btn ext-pdf-btn-icon" id="ext-pdf-btn-zoom-in" title="Ingrandisci">
-              ${ICONS.zoomIn}
-            </button>
-          ` : ''}
-
-          ${!this.isIntelligenceMode ? `
-            ${(showZoom && (showFullscreen || showTheme || showPrint || showDownload)) ? '<div class="ext-pdf-divider"></div>' : ''}
-            ${showFullscreen ? `
-              <button class="ext-pdf-btn ext-pdf-btn-icon" id="ext-pdf-btn-fullscreen" title="Schermo intero">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
-              </button>
-            ` : ''}
-            ${showTheme ? `
-              <button class="ext-pdf-btn ext-pdf-btn-icon" id="ext-pdf-btn-theme" title="Inverti Tema Dark / Light">
-                ${ICONS.sun}
-              </button>
-            ` : ''}
-            ${showPrint ? `
-              <button class="ext-pdf-btn ext-pdf-btn-icon" id="ext-pdf-btn-print" title="Stampa Documento">
-                ${ICONS.print}
-              </button>
-            ` : ''}
-            ${showDownload ? `
-              <button class="ext-pdf-btn ext-pdf-btn-primary" id="ext-pdf-btn-download" title="Scarica PDF">
-                ${ICONS.download} <span>Scarica</span>
-              </button>
-            ` : ''}
-          ` : `
-            <div class="ext-pdf-divider"></div>
-            <button class="ext-pdf-btn active" id="ext-pdf-btn-toggle-inspector" title="Pannello Document Intelligence">
-              ${ICONS.intelligence} <span>Intelligence</span>
-            </button>
-          `}
-        </div>
-      </div>
-
       <div class="ext-pdf-body">
-        <aside class="ext-pdf-thumbnails-panel" id="ext-pdf-thumbnails-panel"></aside>
-
         <main class="ext-pdf-viewport" id="ext-pdf-viewport">
           <div class="ext-pdf-dropzone" id="ext-pdf-dropzone">
             <div class="ext-pdf-dropzone-icon">${ICONS.upload}</div>
-            <div class="ext-pdf-dropzone-title">${labels.dropPrompt || 'Trascina qui un file PDF o clicca per sfogliare'}</div>
-            <div class="ext-pdf-dropzone-sub">Lettura locale nel browser, nessun caricamento esterno</div>
+            <div class="ext-pdf-dropzone-title">${labels.dropPrompt || 'Drop a PDF here or click to open'}</div>
+            <div class="ext-pdf-dropzone-sub">Local rendering in your browser</div>
             <input type="file" id="ext-pdf-file-input" accept="application/pdf" style="display: none;" />
           </div>
         </main>
 
+        ${showThumbs ? `
+        <aside class="ext-pdf-thumbnails-panel ${initialThumbsCollapsed ? 'collapsed' : ''}" id="ext-pdf-thumbnails-panel" aria-label="Page thumbnails"></aside>
+        ` : `<aside class="ext-pdf-thumbnails-panel collapsed" id="ext-pdf-thumbnails-panel" hidden></aside>`}
+
         ${this.isIntelligenceMode ? `
-        <aside class="ext-pdf-inspector" id="ext-pdf-inspector">
-          <!-- Segmented Tab Navigation -->
+        <aside class="ext-pdf-inspector" id="ext-pdf-inspector" aria-label="Document analysis panel">
           <div class="ext-pdf-tabs">
-            <button class="ext-pdf-tab-btn active" data-tab="intelligence">
+            <button type="button" class="ext-pdf-tab-btn active" data-tab="intelligence">
               ${ICONS.intelligence} <span>Vault</span>
             </button>
-            <button class="ext-pdf-tab-btn" data-tab="contacts">
-              ${ICONS.mail} <span>Contatti</span> <span class="ext-pdf-tab-badge" id="badge-contacts">0</span>
+            <button type="button" class="ext-pdf-tab-btn" data-tab="contacts">
+              ${ICONS.mail} <span>Contacts</span> <span class="ext-pdf-tab-badge" id="badge-contacts">0</span>
             </button>
-            <button class="ext-pdf-tab-btn" data-tab="links">
-              ${ICONS.externalLink} <span>Link</span> <span class="ext-pdf-tab-badge" id="badge-links">0</span>
+            <button type="button" class="ext-pdf-tab-btn" data-tab="links">
+              ${ICONS.externalLink} <span>Links</span> <span class="ext-pdf-tab-badge" id="badge-links">0</span>
             </button>
-            <button class="ext-pdf-tab-btn" data-tab="entities">
-              ${ICONS.user} <span>Entità</span> <span class="ext-pdf-tab-badge" id="badge-entities">0</span>
+            <button type="button" class="ext-pdf-tab-btn" data-tab="entities">
+              ${ICONS.user} <span>Entities</span> <span class="ext-pdf-tab-badge" id="badge-entities">0</span>
             </button>
           </div>
 
-          <!-- Inspector Content -->
           <div class="ext-pdf-inspector-content" id="ext-pdf-inspector-content">
             <div class="ext-pdf-loader">
               <div class="ext-pdf-spinner"></div>
-              <span>${labels.loading || 'Caricamento e analisi documento...'}</span>
+              <span>${labels.loading || 'Loading document...'}</span>
             </div>
           </div>
 
-          <!-- Inspector Export Footer -->
           <footer class="ext-pdf-inspector-footer">
             <div class="ext-pdf-footer-btn-row">
-              <button class="ext-pdf-btn" id="ext-pdf-export-vcard" style="flex: 1;" title="Esporta Contatti in rubrica">
+              <button type="button" class="ext-pdf-panel-btn" id="ext-pdf-export-vcard" title="Export contacts as vCard">
                 ${ICONS.user} <span>vCard</span>
               </button>
-              <button class="ext-pdf-btn" id="ext-pdf-export-csv" style="flex: 1;" title="Esporta Tabella CSV">
+              <button type="button" class="ext-pdf-panel-btn" id="ext-pdf-export-csv" title="Export CSV">
                 ${ICONS.document} <span>CSV</span>
               </button>
-              <button class="ext-pdf-btn ext-pdf-btn-primary" id="ext-pdf-export-json" style="flex: 1;" title="Esporta JSON completo">
+              <button type="button" class="ext-pdf-panel-btn ext-pdf-panel-btn-primary" id="ext-pdf-export-json" title="Export JSON">
                 ${ICONS.download} <span>JSON</span>
               </button>
             </div>
           </footer>
         </aside>
         ` : ''}
+
+        ${showTitle ? `
+        <div class="ext-pdf-title-pill" id="ext-pdf-header">
+          <span class="ext-pdf-doc-title" id="ext-pdf-title">${brand.title || 'PDF Document'}</span>
+        </div>
+        ` : ''}
+
+        ${showSearch ? `
+        <div class="ext-pdf-search-popover" id="ext-pdf-search-popover" aria-hidden="true">
+          <span class="ext-pdf-search-icon">${ICONS.search}</span>
+          <input type="text" class="ext-pdf-search-input" id="ext-pdf-search-input" placeholder="${labels.searchPlaceholder || 'Search document...'}" autocomplete="off" />
+          <span class="ext-pdf-search-matches" id="ext-pdf-search-matches"></span>
+          <button type="button" class="ext-pdf-dock-btn ext-pdf-dock-btn-sm" id="ext-pdf-btn-search-prev" title="Previous match" aria-label="Previous match">
+            ${ICONS.chevronLeft}
+          </button>
+          <button type="button" class="ext-pdf-dock-btn ext-pdf-dock-btn-sm" id="ext-pdf-btn-search-next" title="Next match" aria-label="Next match">
+            ${ICONS.chevronRight}
+          </button>
+          <button type="button" class="ext-pdf-dock-btn ext-pdf-dock-btn-sm" id="ext-pdf-btn-search-close" title="Close search" aria-label="Close search">
+            ${ICONS.close}
+          </button>
+        </div>
+        ` : ''}
+
+        <div class="ext-pdf-toolbar ext-pdf-dock" role="toolbar" aria-label="PDF controls">
+          ${showThumbs ? `
+            <div class="ext-pdf-dock-group">
+              <button type="button" class="ext-pdf-dock-btn ${!initialThumbsCollapsed ? 'active' : ''}" id="ext-pdf-btn-toggle-thumbs" title="Page thumbnails" aria-label="Page thumbnails" aria-pressed="${!initialThumbsCollapsed}">
+                ${ICONS.sidebar}
+              </button>
+            </div>
+          ` : ''}
+
+          ${showPageNav ? `
+            ${showThumbs ? '<div class="ext-pdf-divider"></div>' : ''}
+            <div class="ext-pdf-dock-group ext-pdf-dock-page-group">
+              <button type="button" class="ext-pdf-dock-btn" id="ext-pdf-btn-prev" title="Previous page" aria-label="Previous page">
+                ${ICONS.chevronLeft}
+              </button>
+              <label class="ext-pdf-page-nav" aria-label="Page number">
+                <input type="number" min="1" value="1" class="ext-pdf-page-input" id="ext-pdf-page-input" inputmode="numeric" />
+                <span class="ext-pdf-page-sep">/</span>
+                <span class="ext-pdf-page-total" id="ext-pdf-page-total">1</span>
+              </label>
+              <button type="button" class="ext-pdf-dock-btn" id="ext-pdf-btn-next" title="Next page" aria-label="Next page">
+                ${ICONS.chevronRight}
+              </button>
+            </div>
+          ` : ''}
+
+          ${showZoom ? `
+            ${(showThumbs || showPageNav) ? '<div class="ext-pdf-divider"></div>' : ''}
+            <div class="ext-pdf-dock-group ext-pdf-dock-zoom-group">
+              <button type="button" class="ext-pdf-dock-btn" id="ext-pdf-btn-zoom-out" title="Zoom out" aria-label="Zoom out">
+                ${ICONS.minus}
+              </button>
+              <div class="ext-pdf-custom-select" id="ext-pdf-zoom-dropdown">
+                <button type="button" class="ext-pdf-custom-select-trigger" id="ext-pdf-zoom-trigger" aria-haspopup="listbox" aria-expanded="false" title="Zoom level">
+                  <span id="ext-pdf-zoom-label">Fit</span>
+                </button>
+                <div class="ext-pdf-custom-select-menu" id="ext-pdf-zoom-menu" role="listbox">
+                  <button type="button" class="ext-pdf-custom-option active" data-value="fit-width" data-label="Fit">Fit Width</button>
+                  <button type="button" class="ext-pdf-custom-option" data-value="fit-page" data-label="Page">Fit Page</button>
+                  <div class="ext-pdf-menu-sep"></div>
+                  <button type="button" class="ext-pdf-custom-option" data-value="0.75" data-label="75%">75%</button>
+                  <button type="button" class="ext-pdf-custom-option" data-value="1.0" data-label="100%">100%</button>
+                  <button type="button" class="ext-pdf-custom-option" data-value="1.25" data-label="125%">125%</button>
+                  <button type="button" class="ext-pdf-custom-option" data-value="1.5" data-label="150%">150%</button>
+                  <button type="button" class="ext-pdf-custom-option" data-value="2.0" data-label="200%">200%</button>
+                </div>
+              </div>
+              <button type="button" class="ext-pdf-dock-btn" id="ext-pdf-btn-zoom-in" title="Zoom in" aria-label="Zoom in">
+                ${ICONS.plus}
+              </button>
+            </div>
+          ` : ''}
+
+          ${(showSearch || showDownload || showFullscreen || hasMoreMenu || this.isIntelligenceMode) ? `
+            <div class="ext-pdf-divider"></div>
+            <div class="ext-pdf-dock-group">
+              ${showSearch ? `
+                <button type="button" class="ext-pdf-dock-btn" id="ext-pdf-btn-search-toggle" title="Search document" aria-label="Search document" aria-expanded="false">
+                  ${ICONS.search}
+                </button>
+              ` : ''}
+              ${showDownload ? `
+                <button type="button" class="ext-pdf-dock-btn" id="ext-pdf-btn-download" title="Download PDF" aria-label="Download PDF">
+                  ${ICONS.download}
+                </button>
+              ` : ''}
+              ${showFullscreen ? `
+                <button type="button" class="ext-pdf-dock-btn" id="ext-pdf-btn-fullscreen" title="Enter fullscreen" aria-label="Enter fullscreen">
+                  ${ICONS.fullscreen}
+                </button>
+              ` : ''}
+              ${this.isIntelligenceMode ? `
+                <button type="button" class="ext-pdf-dock-btn active" id="ext-pdf-btn-toggle-inspector" title="Analysis panel" aria-label="Analysis panel" aria-pressed="true">
+                  ${ICONS.intelligence}
+                </button>
+              ` : ''}
+              ${hasMoreMenu ? `
+                <div class="ext-pdf-custom-select" id="ext-pdf-more-dropdown">
+                  <button type="button" class="ext-pdf-dock-btn" id="ext-pdf-btn-more" title="More options" aria-label="More options" aria-haspopup="menu" aria-expanded="false">
+                    ${ICONS.ellipsis}
+                  </button>
+                  <div class="ext-pdf-custom-select-menu ext-pdf-more-menu" id="ext-pdf-more-menu" role="menu">
+                    ${showRotate ? `
+                      <button type="button" class="ext-pdf-menu-action" id="ext-pdf-btn-rotate" role="menuitem">
+                        <span class="ext-pdf-menu-action-icon">${ICONS.rotate}</span>
+                        <span>Rotate page</span>
+                      </button>
+                    ` : ''}
+                    ${showPrint ? `
+                      <button type="button" class="ext-pdf-menu-action" id="ext-pdf-btn-print" role="menuitem">
+                        <span class="ext-pdf-menu-action-icon">${ICONS.print}</span>
+                        <span>Print</span>
+                      </button>
+                    ` : ''}
+                    ${(showRotate || showPrint) && showTheme ? '<div class="ext-pdf-menu-sep"></div>' : ''}
+                    ${showTheme ? `
+                      <button type="button" class="ext-pdf-menu-action" id="ext-pdf-btn-theme" role="menuitem">
+                        <span class="ext-pdf-menu-action-icon" id="ext-pdf-theme-icon">${isLight ? ICONS.moon : ICONS.sun}</span>
+                        <span id="ext-pdf-theme-label">${isLight ? 'Dark appearance' : 'Light appearance'}</span>
+                      </button>
+                    ` : ''}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
+        </div>
       </div>
     `;
 
-    // Query elements
-    this.headerEl = this.root.querySelector('.ext-pdf-header');
-    this.toolbarEl = this.root.querySelector('.ext-pdf-toolbar')!;
+    this.headerEl = this.root.querySelector('#ext-pdf-header');
+    this.toolbarEl = this.root.querySelector('.ext-pdf-dock')!;
     this.thumbnailsPanelEl = this.root.querySelector('#ext-pdf-thumbnails-panel')!;
     this.viewportEl = this.root.querySelector('#ext-pdf-viewport')!;
     this.inspectorEl = this.root.querySelector('#ext-pdf-inspector');
@@ -258,13 +258,15 @@ export class UILayout {
    * Render Inspector panels based on active tab
    */
   public renderInspector(intel: DocumentIntelligence, onJumpPage: (page: number) => void, onCopy: (text: string) => void): void {
-    // Update badge counts
-    const totalContacts = intel.emails.length + intel.phones.length + intel.addresses.length;
-    (this.root.querySelector('#badge-contacts') as HTMLElement).textContent = totalContacts.toString();
-    (this.root.querySelector('#badge-links') as HTMLElement).textContent = intel.links.length.toString();
-    (this.root.querySelector('#badge-entities') as HTMLElement).textContent = (intel.entities.length + intel.financials.length).toString();
+    const badgeContacts = this.root.querySelector('#badge-contacts');
+    const badgeLinks = this.root.querySelector('#badge-links');
+    const badgeEntities = this.root.querySelector('#badge-entities');
+    if (badgeContacts) badgeContacts.textContent = (intel.emails.length + intel.phones.length + intel.addresses.length).toString();
+    if (badgeLinks) badgeLinks.textContent = intel.links.length.toString();
+    if (badgeEntities) badgeEntities.textContent = (intel.entities.length + intel.financials.length).toString();
 
-    const contentEl = this.root.querySelector('#ext-pdf-inspector-content')!;
+    const contentEl = this.root.querySelector('#ext-pdf-inspector-content');
+    if (!contentEl) return;
     contentEl.innerHTML = '';
 
     if (this.activeTab === 'intelligence') {
@@ -277,7 +279,6 @@ export class UILayout {
       contentEl.innerHTML = this.buildEntitiesTab(intel);
     }
 
-    // Attach jump-to-page click handlers
     contentEl.querySelectorAll('[data-jump-page]').forEach(el => {
       el.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -286,7 +287,6 @@ export class UILayout {
       });
     });
 
-    // Attach copy click handlers
     contentEl.querySelectorAll('[data-copy-text]').forEach(el => {
       el.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -305,51 +305,49 @@ export class UILayout {
         <div class="ext-pdf-vault-card-header">
           <div class="ext-pdf-vault-status">
             <div class="ext-pdf-vault-status-icon">${ICONS.shield}</div>
-            <span>Stato Documento Protetto</span>
+            <span>Document Summary</span>
           </div>
-          <span class="ext-pdf-vault-badge">Vault Verificato</span>
         </div>
 
         <div class="ext-pdf-meta-grid">
           <div class="ext-pdf-meta-item">
-            <span class="ext-pdf-meta-label">Pagine</span>
-            <span class="ext-pdf-meta-value">${stats.pageCount} ${stats.pageCount === 1 ? 'pagina' : 'pagine'}</span>
+            <span class="ext-pdf-meta-label">Pages</span>
+            <span class="ext-pdf-meta-value">${stats.pageCount} ${stats.pageCount === 1 ? 'page' : 'pages'}</span>
           </div>
           <div class="ext-pdf-meta-item">
-            <span class="ext-pdf-meta-label">Parole Rilevate</span>
+            <span class="ext-pdf-meta-label">Words</span>
             <span class="ext-pdf-meta-value">${stats.wordCount.toLocaleString()}</span>
           </div>
           <div class="ext-pdf-meta-item">
-            <span class="ext-pdf-meta-label">Tempo di Lettura</span>
+            <span class="ext-pdf-meta-label">Reading time</span>
             <span class="ext-pdf-meta-value">~${stats.readingTimeMinutes} min</span>
           </div>
           <div class="ext-pdf-meta-item">
-            <span class="ext-pdf-meta-label">Lingua Primaria</span>
-            <span class="ext-pdf-meta-value">${stats.language || 'Italiano'}</span>
+            <span class="ext-pdf-meta-label">Language</span>
+            <span class="ext-pdf-meta-value">${stats.language || 'English'}</span>
           </div>
           <div class="ext-pdf-meta-item">
-            <span class="ext-pdf-meta-label">Versione PDF</span>
+            <span class="ext-pdf-meta-label">Version</span>
             <span class="ext-pdf-meta-value">${meta.pdfVersion || 'PDF 1.7'}</span>
           </div>
           <div class="ext-pdf-meta-item">
-            <span class="ext-pdf-meta-label">Autore / Creator</span>
-            <span class="ext-pdf-meta-value">${meta.author || meta.creator || 'Documento Digitale'}</span>
+            <span class="ext-pdf-meta-label">Author</span>
+            <span class="ext-pdf-meta-value">${meta.author || meta.creator || 'Digital document'}</span>
           </div>
         </div>
       </div>
 
-      <!-- Quick Summary Stats -->
       <div class="ext-pdf-section">
         <div class="ext-pdf-section-title">
-          <span>Elementi Rilevati nel Documento</span>
+          <span>Detected elements</span>
         </div>
 
         <div class="ext-pdf-item-card">
           <div class="ext-pdf-item-left">
             <div class="ext-pdf-item-icon">${ICONS.mail}</div>
             <div class="ext-pdf-item-details">
-              <span class="ext-pdf-item-title">Contatti & Canali</span>
-              <span class="ext-pdf-item-sub">${intel.emails.length} email, ${intel.phones.length} numeri</span>
+              <span class="ext-pdf-item-title">Contacts</span>
+              <span class="ext-pdf-item-sub">${intel.emails.length} emails, ${intel.phones.length} phone numbers</span>
             </div>
           </div>
         </div>
@@ -358,8 +356,8 @@ export class UILayout {
           <div class="ext-pdf-item-left">
             <div class="ext-pdf-item-icon">${ICONS.externalLink}</div>
             <div class="ext-pdf-item-details">
-              <span class="ext-pdf-item-title">Collegamenti Ipertestuali</span>
-              <span class="ext-pdf-item-sub">${intel.links.length} URL analizzati</span>
+              <span class="ext-pdf-item-title">Links</span>
+              <span class="ext-pdf-item-sub">${intel.links.length} URLs detected</span>
             </div>
           </div>
         </div>
@@ -368,8 +366,8 @@ export class UILayout {
           <div class="ext-pdf-item-left">
             <div class="ext-pdf-item-icon">${ICONS.user}</div>
             <div class="ext-pdf-item-details">
-              <span class="ext-pdf-item-title">Entità & Firmatari</span>
-              <span class="ext-pdf-item-sub">${intel.entities.length} nominativi e codici</span>
+              <span class="ext-pdf-item-title">Entities</span>
+              <span class="ext-pdf-item-sub">${intel.entities.length} names and identifiers</span>
             </div>
           </div>
         </div>
@@ -379,8 +377,8 @@ export class UILayout {
             <div class="ext-pdf-item-left">
               <div class="ext-pdf-item-icon">${ICONS.currency}</div>
               <div class="ext-pdf-item-details">
-                <span class="ext-pdf-item-title">Dati Economici</span>
-                <span class="ext-pdf-item-sub">${intel.financials.length} importi rilevati</span>
+                <span class="ext-pdf-item-title">Amounts</span>
+                <span class="ext-pdf-item-sub">${intel.financials.length} values detected</span>
               </div>
             </div>
           </div>
@@ -390,15 +388,12 @@ export class UILayout {
   }
 
   private buildContactsTab(intel: DocumentIntelligence): string {
-    let html = '';
-
-    // Emails
-    html += `
+    let html = `
       <div class="ext-pdf-section">
         <div class="ext-pdf-section-title">
-          <span>Indirizzi Email (${intel.emails.length})</span>
+          <span>Email addresses (${intel.emails.length})</span>
         </div>
-        ${intel.emails.length === 0 ? '<div class="ext-pdf-item-sub" style="padding: 6px;">Nessun indirizzo email rilevato</div>' : ''}
+        ${intel.emails.length === 0 ? '<div class="ext-pdf-item-sub" style="padding: 6px;">No email addresses detected</div>' : ''}
         ${intel.emails.map(e => `
           <div class="ext-pdf-item-card">
             <div class="ext-pdf-item-left">
@@ -409,35 +404,31 @@ export class UILayout {
               </div>
             </div>
             <div class="ext-pdf-item-actions">
-              <span class="ext-pdf-pill-page" data-jump-page="${e.page}">Pag. ${e.page}</span>
-              <button class="ext-pdf-btn ext-pdf-btn-icon" data-copy-text="${this.escape(e.email)}" title="Copia email">
+              <span class="ext-pdf-pill-page" data-jump-page="${e.page}">P. ${e.page}</span>
+              <button type="button" class="ext-pdf-panel-btn ext-pdf-panel-btn-icon" data-copy-text="${this.escape(e.email)}" title="Copy email">
                 ${ICONS.copy}
               </button>
             </div>
           </div>
         `).join('')}
       </div>
-    `;
-
-    // Phones
-    html += `
       <div class="ext-pdf-section">
         <div class="ext-pdf-section-title">
-          <span>Recapiti Telefonici (${intel.phones.length})</span>
+          <span>Phone numbers (${intel.phones.length})</span>
         </div>
-        ${intel.phones.length === 0 ? '<div class="ext-pdf-item-sub" style="padding: 6px;">Nessun numero telefonico rilevato</div>' : ''}
+        ${intel.phones.length === 0 ? '<div class="ext-pdf-item-sub" style="padding: 6px;">No phone numbers detected</div>' : ''}
         ${intel.phones.map(ph => `
           <div class="ext-pdf-item-card">
             <div class="ext-pdf-item-left">
               <div class="ext-pdf-item-icon">${ICONS.phone}</div>
               <div class="ext-pdf-item-details">
                 <span class="ext-pdf-item-title">${this.escape(ph.number)}</span>
-                <span class="ext-pdf-item-sub">Tipo: ${ph.type}</span>
+                <span class="ext-pdf-item-sub">Type: ${ph.type}</span>
               </div>
             </div>
             <div class="ext-pdf-item-actions">
-              <span class="ext-pdf-pill-page" data-jump-page="${ph.page}">Pag. ${ph.page}</span>
-              <button class="ext-pdf-btn ext-pdf-btn-icon" data-copy-text="${this.escape(ph.number)}" title="Copia recapito">
+              <span class="ext-pdf-pill-page" data-jump-page="${ph.page}">P. ${ph.page}</span>
+              <button type="button" class="ext-pdf-panel-btn ext-pdf-panel-btn-icon" data-copy-text="${this.escape(ph.number)}" title="Copy phone">
                 ${ICONS.copy}
               </button>
             </div>
@@ -446,12 +437,11 @@ export class UILayout {
       </div>
     `;
 
-    // Addresses
     if (intel.addresses.length > 0) {
       html += `
         <div class="ext-pdf-section">
           <div class="ext-pdf-section-title">
-            <span>Indirizzi & Sedi (${intel.addresses.length})</span>
+            <span>Addresses (${intel.addresses.length})</span>
           </div>
           ${intel.addresses.map(a => `
             <div class="ext-pdf-item-card">
@@ -462,8 +452,8 @@ export class UILayout {
                 </div>
               </div>
               <div class="ext-pdf-item-actions">
-                <span class="ext-pdf-pill-page" data-jump-page="${a.page}">Pag. ${a.page}</span>
-                <button class="ext-pdf-btn ext-pdf-btn-icon" data-copy-text="${this.escape(a.raw)}" title="Copia indirizzo">
+                <span class="ext-pdf-pill-page" data-jump-page="${a.page}">P. ${a.page}</span>
+                <button type="button" class="ext-pdf-panel-btn ext-pdf-panel-btn-icon" data-copy-text="${this.escape(a.raw)}" title="Copy address">
                   ${ICONS.copy}
                 </button>
               </div>
@@ -480,8 +470,8 @@ export class UILayout {
     if (intel.links.length === 0) {
       return `
         <div class="ext-pdf-section">
-          <div class="ext-pdf-section-title"><span>Collegamenti Ipertestuali</span></div>
-          <div class="ext-pdf-item-sub" style="padding: 10px;">Nessun collegamento o URL rilevato nel testo o nei metadati.</div>
+          <div class="ext-pdf-section-title"><span>Links</span></div>
+          <div class="ext-pdf-item-sub" style="padding: 10px;">No links detected in this document.</div>
         </div>
       `;
     }
@@ -489,7 +479,7 @@ export class UILayout {
     return `
       <div class="ext-pdf-section">
         <div class="ext-pdf-section-title">
-          <span>Collegamenti Web & Risorse (${intel.links.length})</span>
+          <span>Web links (${intel.links.length})</span>
         </div>
         ${intel.links.map(l => `
           <div class="ext-pdf-item-card">
@@ -501,11 +491,11 @@ export class UILayout {
               </div>
             </div>
             <div class="ext-pdf-item-actions">
-              <span class="ext-pdf-pill-page" data-jump-page="${l.page}">Pag. ${l.page}</span>
-              <a href="${this.escape(l.url)}" target="_blank" rel="noopener noreferrer" class="ext-pdf-btn ext-pdf-btn-icon" title="Apri collegamento">
+              <span class="ext-pdf-pill-page" data-jump-page="${l.page}">P. ${l.page}</span>
+              <a href="${this.escape(l.url)}" target="_blank" rel="noopener noreferrer" class="ext-pdf-panel-btn ext-pdf-panel-btn-icon" title="Open link">
                 ${ICONS.externalLink}
               </a>
-              <button class="ext-pdf-btn ext-pdf-btn-icon" data-copy-text="${this.escape(l.url)}" title="Copia URL">
+              <button type="button" class="ext-pdf-panel-btn ext-pdf-panel-btn-icon" data-copy-text="${this.escape(l.url)}" title="Copy URL">
                 ${ICONS.copy}
               </button>
             </div>
@@ -516,15 +506,12 @@ export class UILayout {
   }
 
   private buildEntitiesTab(intel: DocumentIntelligence): string {
-    let html = '';
-
-    // Entities & People
-    html += `
+    let html = `
       <div class="ext-pdf-section">
         <div class="ext-pdf-section-title">
-          <span>Persone, Firmatari & Organizzazioni (${intel.entities.length})</span>
+          <span>People and organizations (${intel.entities.length})</span>
         </div>
-        ${intel.entities.length === 0 ? '<div class="ext-pdf-item-sub" style="padding: 6px;">Nessuna entità identificata</div>' : ''}
+        ${intel.entities.length === 0 ? '<div class="ext-pdf-item-sub" style="padding: 6px;">No entities identified</div>' : ''}
         ${intel.entities.map(e => `
           <div class="ext-pdf-item-card">
             <div class="ext-pdf-item-left">
@@ -537,8 +524,8 @@ export class UILayout {
               </div>
             </div>
             <div class="ext-pdf-item-actions">
-              <span class="ext-pdf-pill-page" data-jump-page="${e.page}">Pag. ${e.page}</span>
-              <button class="ext-pdf-btn ext-pdf-btn-icon" data-copy-text="${this.escape(e.name)}" title="Copia testo">
+              <span class="ext-pdf-pill-page" data-jump-page="${e.page}">P. ${e.page}</span>
+              <button type="button" class="ext-pdf-panel-btn ext-pdf-panel-btn-icon" data-copy-text="${this.escape(e.name)}" title="Copy text">
                 ${ICONS.copy}
               </button>
             </div>
@@ -547,12 +534,11 @@ export class UILayout {
       </div>
     `;
 
-    // Financials
     if (intel.financials.length > 0) {
       html += `
         <div class="ext-pdf-section">
           <div class="ext-pdf-section-title">
-            <span>Valori Economici & Importi (${intel.financials.length})</span>
+            <span>Financial values (${intel.financials.length})</span>
           </div>
           ${intel.financials.map(f => `
             <div class="ext-pdf-item-card">
@@ -560,12 +546,12 @@ export class UILayout {
                 <div class="ext-pdf-item-icon">${ICONS.currency}</div>
                 <div class="ext-pdf-item-details">
                   <span class="ext-pdf-item-title">${f.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })} ${f.currency}</span>
-                  <span class="ext-pdf-item-sub">${this.escape(f.context || 'Importo rilevato')}</span>
+                  <span class="ext-pdf-item-sub">${this.escape(f.context || 'Detected amount')}</span>
                 </div>
               </div>
               <div class="ext-pdf-item-actions">
-                <span class="ext-pdf-pill-page" data-jump-page="${f.page}">Pag. ${f.page}</span>
-                <button class="ext-pdf-btn ext-pdf-btn-icon" data-copy-text="${f.amount.toString()}" title="Copia valore">
+                <span class="ext-pdf-pill-page" data-jump-page="${f.page}">P. ${f.page}</span>
+                <button type="button" class="ext-pdf-panel-btn ext-pdf-panel-btn-icon" data-copy-text="${f.amount.toString()}" title="Copy value">
                   ${ICONS.copy}
                 </button>
               </div>
@@ -575,12 +561,11 @@ export class UILayout {
       `;
     }
 
-    // Dates
     if (intel.dates.length > 0) {
       html += `
         <div class="ext-pdf-section">
           <div class="ext-pdf-section-title">
-            <span>Date Rilevate (${intel.dates.length})</span>
+            <span>Detected dates (${intel.dates.length})</span>
           </div>
           ${intel.dates.map(d => `
             <div class="ext-pdf-item-card">
@@ -588,12 +573,12 @@ export class UILayout {
                 <div class="ext-pdf-item-icon">${ICONS.calendar}</div>
                 <div class="ext-pdf-item-details">
                   <span class="ext-pdf-item-title">${this.escape(d.raw)}</span>
-                  <span class="ext-pdf-item-sub">${this.escape(d.context || 'Data testo')}</span>
+                  <span class="ext-pdf-item-sub">${this.escape(d.context || 'Text date')}</span>
                 </div>
               </div>
               <div class="ext-pdf-item-actions">
-                <span class="ext-pdf-pill-page" data-jump-page="${d.page}">Pag. ${d.page}</span>
-                <button class="ext-pdf-btn ext-pdf-btn-icon" data-copy-text="${this.escape(d.raw)}" title="Copia data">
+                <span class="ext-pdf-pill-page" data-jump-page="${d.page}">P. ${d.page}</span>
+                <button type="button" class="ext-pdf-panel-btn ext-pdf-panel-btn-icon" data-copy-text="${this.escape(d.raw)}" title="Copy date">
                   ${ICONS.copy}
                 </button>
               </div>

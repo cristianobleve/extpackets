@@ -1,73 +1,87 @@
 /* ==========================================================================
-   ExtPDF - Studio Aesthetic Styling
+   ExtPDF - Apple Glass Reader Design System
+   Aligned with @cristianobleve/player floating glass controls.
    ========================================================================== */
 
 :root {
-  --ext-pdf-font: 'Instrument Sans Variable', 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --ext-pdf-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-  
-  /* Monochrome Accent Palette (aligned with ExtPlayer) */
-  --ext-pdf-blue: #ffffff;
-  --ext-pdf-blue-hover: #e4e4e7;
-  --ext-pdf-blue-light: rgba(255, 255, 255, 0.1);
-  --ext-pdf-blue-border: rgba(255, 255, 255, 0.22);
-  --ext-pdf-primary-contrast: #000000;
-  
-  --ext-pdf-green: #34d399;
-  --ext-pdf-green-light: rgba(52, 211, 153, 0.12);
-  --ext-pdf-amber: #fbbf24;
-  --ext-pdf-amber-light: rgba(251, 191, 36, 0.12);
-  
-  /* Dark Obsidian Theme (Default) */
-  --ext-pdf-bg-root: #09090b;
-  --ext-pdf-bg-canvas: #000000;
-  --ext-pdf-bg-surface: #09090b;
-  --ext-pdf-bg-elevated: #141417;
-  --ext-pdf-bg-hover: #1c1c21;
-  --ext-pdf-bg-active: #27272d;
-  
-  --ext-pdf-border: rgba(255, 255, 255, 0.09);
-  --ext-pdf-border-focus: rgba(255, 255, 255, 0.45);
-  
-  --ext-pdf-text-primary: #ffffff;
+  --ext-pdf-font: 'Instrument Sans Variable', 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+
+  /* Motion Tokens */
+  --ext-pdf-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ext-pdf-dur-fast: 140ms;
+  --ext-pdf-dur-med: 240ms;
+  --ext-pdf-dur-fade: 280ms;
+
+  /* Dark Obsidian Canvas & Frosted Glass (Default) */
+  --ext-pdf-bg-root: #0e0e11;
+  --ext-pdf-bg-canvas: #0e0e11;
+  --ext-pdf-bg-surface: #141418;
+  --ext-pdf-bg-elevated: #1c1c21;
+  --ext-pdf-bg-hover: rgba(255, 255, 255, 0.12);
+  --ext-pdf-bg-active: rgba(255, 255, 255, 0.2);
+
+  --ext-pdf-glass-bg: rgba(22, 22, 26, 0.72);
+  --ext-pdf-glass-bg-strong: rgba(20, 20, 24, 0.86);
+  --ext-pdf-glass-border: rgba(255, 255, 255, 0.14);
+  --ext-pdf-glass-highlight: rgba(255, 255, 255, 0.09);
+  --ext-pdf-glass-shadow: 0 12px 32px -6px rgba(0, 0, 0, 0.48), 0 2px 6px rgba(0, 0, 0, 0.24);
+  --ext-pdf-glass-filter: blur(22px) saturate(1.8);
+
+  --ext-pdf-border: rgba(255, 255, 255, 0.1);
+  --ext-pdf-border-focus: rgba(255, 255, 255, 0.55);
+
+  --ext-pdf-text-primary: rgba(255, 255, 255, 0.96);
   --ext-pdf-text-secondary: rgba(255, 255, 255, 0.72);
   --ext-pdf-text-muted: rgba(255, 255, 255, 0.48);
-  
-  --ext-pdf-shadow-card: 0 12px 32px -8px rgba(0, 0, 0, 0.65);
-  --ext-pdf-shadow-page: 0 18px 42px -10px rgba(0, 0, 0, 0.85);
-  --ext-pdf-radius-sm: 6px;
-  --ext-pdf-radius-md: 10px;
-  --ext-pdf-radius-lg: 12px;
+
+  --ext-pdf-accent: #ffffff;
+  --ext-pdf-accent-contrast: #0b0b0d;
+  --ext-pdf-green: #34d399;
+  --ext-pdf-green-light: rgba(52, 211, 153, 0.14);
+  --ext-pdf-red: #f87171;
+
+  --ext-pdf-shadow-card: 0 12px 32px -8px rgba(0, 0, 0, 0.55);
+  --ext-pdf-shadow-page: 0 20px 50px -14px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.06);
+
+  --ext-pdf-radius-sm: 8px;
+  --ext-pdf-radius-md: 12px;
+  --ext-pdf-radius-lg: 16px;
   --ext-pdf-radius-full: 9999px;
 }
 
-/* Light Theme Variables */
+/* Light Studio Theme & Frosted Glass */
 .ext-pdf-root[data-theme="studio-light"] {
-  --ext-pdf-blue: #09090b;
-  --ext-pdf-blue-hover: #27272a;
-  --ext-pdf-blue-light: rgba(9, 9, 11, 0.08);
-  --ext-pdf-blue-border: rgba(9, 9, 11, 0.2);
-  --ext-pdf-primary-contrast: #ffffff;
+  --ext-pdf-bg-root: #ebebe9;
+  --ext-pdf-bg-canvas: #ebebe9;
+  --ext-pdf-bg-surface: #f7f7f5;
+  --ext-pdf-bg-elevated: #ffffff;
+  --ext-pdf-bg-hover: rgba(0, 0, 0, 0.07);
+  --ext-pdf-bg-active: rgba(0, 0, 0, 0.12);
 
-  --ext-pdf-bg-root: #ffffff;
-  --ext-pdf-bg-canvas: #f4f4f5;
-  --ext-pdf-bg-surface: #ffffff;
-  --ext-pdf-bg-elevated: #f4f4f5;
-  --ext-pdf-bg-hover: #e4e4e7;
-  --ext-pdf-bg-active: #d4d4d8;
-  
-  --ext-pdf-border: #e4e4e7;
-  --ext-pdf-border-focus: #09090b;
-  
-  --ext-pdf-text-primary: #09090b;
-  --ext-pdf-text-secondary: #52525b;
-  --ext-pdf-text-muted: #71717a;
-  
-  --ext-pdf-shadow-card: 0 4px 16px -4px rgba(0, 0, 0, 0.08);
-  --ext-pdf-shadow-page: 0 12px 30px -8px rgba(0, 0, 0, 0.14);
+  --ext-pdf-glass-bg: rgba(255, 255, 255, 0.76);
+  --ext-pdf-glass-bg-strong: rgba(252, 252, 251, 0.9);
+  --ext-pdf-glass-border: rgba(0, 0, 0, 0.08);
+  --ext-pdf-glass-highlight: rgba(255, 255, 255, 0.85);
+  --ext-pdf-glass-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.06);
+
+  --ext-pdf-border: rgba(0, 0, 0, 0.09);
+  --ext-pdf-border-focus: rgba(0, 0, 0, 0.48);
+
+  --ext-pdf-text-primary: rgba(17, 17, 20, 0.94);
+  --ext-pdf-text-secondary: rgba(17, 17, 20, 0.66);
+  --ext-pdf-text-muted: rgba(17, 17, 20, 0.45);
+
+  --ext-pdf-accent: #111114;
+  --ext-pdf-accent-contrast: #ffffff;
+
+  --ext-pdf-shadow-card: 0 4px 18px -4px rgba(0, 0, 0, 0.08);
+  --ext-pdf-shadow-page: 0 14px 36px -10px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.04);
 }
 
-/* Main Container */
+/* ==========================================================================
+   Root Container
+   ========================================================================== */
+
 .ext-pdf-root {
   display: flex;
   flex-direction: column;
@@ -79,15 +93,26 @@
   color: var(--ext-pdf-text-primary);
   font-family: var(--ext-pdf-font);
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.4;
   box-sizing: border-box;
   overflow: hidden;
   position: relative;
   user-select: none;
   border-radius: var(--ext-pdf-radius-lg);
-  corner-shape: squircle;
-  border: 1px solid var(--ext-pdf-border);
-  box-shadow: var(--ext-pdf-shadow-card);
+  isolation: isolate;
+  outline: none;
+}
+
+.ext-pdf-root:focus-visible {
+  box-shadow: 0 0 0 2px var(--ext-pdf-border-focus);
+}
+
+.ext-pdf-root:fullscreen,
+.ext-pdf-root:-webkit-full-screen {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  border-radius: 0;
 }
 
 .ext-pdf-root *,
@@ -96,456 +121,53 @@
   box-sizing: border-box;
 }
 
-/* Header & Top Branding */
-.ext-pdf-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 18px;
-  background: var(--ext-pdf-bg-surface);
-  border-bottom: 1px solid var(--ext-pdf-border);
-  gap: 16px;
-  flex-shrink: 0;
-  z-index: 10;
-}
-
-.ext-pdf-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.ext-pdf-brand-icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  background: var(--ext-pdf-bg-elevated);
-  border: 1px solid var(--ext-pdf-border);
-  color: var(--ext-pdf-text-primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.ext-pdf-brand-info {
-  display: flex;
-  flex-direction: column;
-}
-
-.ext-pdf-title-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.ext-pdf-doc-title {
-  font-weight: 600;
-  font-size: 13.5px;
-  color: var(--ext-pdf-text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 320px;
-}
-
-.ext-pdf-vault-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
-  border-radius: var(--ext-pdf-radius-full);
-  font-size: 11px;
-  font-weight: 500;
-  background: var(--ext-pdf-bg-elevated);
-  color: var(--ext-pdf-text-secondary);
-  border: 1px solid var(--ext-pdf-border);
-}
-
-.ext-pdf-subtitle {
-  font-size: 11.5px;
-  color: var(--ext-pdf-text-muted);
-}
-
-/* Header Toolbar Controls */
-.ext-pdf-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.ext-pdf-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: 8px;
-  corner-shape: squircle;
-  background: var(--ext-pdf-bg-elevated);
-  border: 1px solid var(--ext-pdf-border);
-  color: var(--ext-pdf-text-primary);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 0.15s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.15s cubic-bezier(0.16, 1, 0.3, 1), color 0.15s ease;
-  white-space: nowrap;
-}
-
-.ext-pdf-btn:hover {
-  background: var(--ext-pdf-bg-hover);
-  border-color: var(--ext-pdf-blue-border);
-}
-
-.ext-pdf-btn:focus-visible,
-.ext-pdf-search-nav-btn:focus-visible {
-  outline: 2px solid var(--ext-pdf-border-focus);
-  outline-offset: 2px;
-}
-
-.ext-pdf-btn-icon {
-  width: 32px;
-  padding: 0;
-}
-
-.ext-pdf-btn-primary {
-  background: var(--ext-pdf-blue);
-  color: var(--ext-pdf-primary-contrast);
-  border-color: var(--ext-pdf-blue);
-}
-
-.ext-pdf-btn-primary:hover {
-  background: var(--ext-pdf-blue-hover);
-  border-color: var(--ext-pdf-blue-hover);
-}
-
-.ext-pdf-btn.active {
-  background: var(--ext-pdf-blue-light);
-  color: var(--ext-pdf-text-primary);
-  border-color: var(--ext-pdf-blue-border);
-}
-
-/* Secondary Navigation Toolbar */
-.ext-pdf-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  padding: 6px 14px;
-  background: var(--ext-pdf-bg-surface);
-  border-bottom: 1px solid var(--ext-pdf-border);
-  gap: 8px 12px;
-  flex-shrink: 0;
-}
-
-.ext-pdf-toolbar-group {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.ext-pdf-divider {
-  width: 1px;
-  height: 20px;
-  background: var(--ext-pdf-border);
-  margin: 0 4px;
-}
-
-.ext-pdf-page-nav {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--ext-pdf-text-secondary);
-}
-
-.ext-pdf-page-input {
-  width: 42px;
-  height: 32px;
-  text-align: center;
-  background: var(--ext-pdf-bg-root);
-  border: 1px solid var(--ext-pdf-border);
-  border-radius: 8px;
-  corner-shape: squircle;
-  color: var(--ext-pdf-text-primary);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  outline: none;
-}
-
-.ext-pdf-page-input:focus {
-  border-color: var(--ext-pdf-border-focus);
-}
-
-.ext-pdf-reader-title {
-  max-width: 180px;
-  font-size: 12.5px;
-  padding: 0 4px;
-}
-
-/* Custom Squircle Zoom Selector */
-.ext-pdf-custom-select {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-
-.ext-pdf-custom-select-trigger {
-  height: 32px;
-  min-width: 96px;
-  padding: 0 10px;
-  background: var(--ext-pdf-bg-root);
-  border: 1px solid var(--ext-pdf-border);
-  border-radius: 8px;
-  corner-shape: squircle;
-  color: var(--ext-pdf-text-primary);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  cursor: pointer;
-  transition: border-color 0.15s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s ease;
-}
-
-.ext-pdf-custom-select-trigger:hover {
-  border-color: var(--ext-pdf-blue-border);
-  background: var(--ext-pdf-bg-elevated);
-}
-
-.ext-pdf-custom-select-trigger:focus-visible {
-  outline: 2px solid var(--ext-pdf-border-focus);
-  outline-offset: 2px;
-}
-
-.ext-pdf-custom-select-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  min-width: 156px;
-  padding: 4px;
-  background: var(--ext-pdf-bg-surface);
-  border: 1px solid var(--ext-pdf-border);
-  border-radius: 12px;
-  corner-shape: squircle;
-  box-shadow: 0 14px 36px -6px rgba(0, 0, 0, 0.7);
-  display: none;
-  flex-direction: column;
-  gap: 2px;
-  z-index: 60;
-}
-
-.ext-pdf-custom-select.open .ext-pdf-custom-select-menu {
-  display: flex;
-}
-
-.ext-pdf-custom-option {
-  width: 100%;
-  text-align: left;
-  padding: 6px 10px;
-  border: none;
-  border-radius: 8px;
-  corner-shape: squircle;
-  background: transparent;
-  color: var(--ext-pdf-text-secondary);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  transition: background-color 0.12s ease, color 0.12s ease;
-}
-
-.ext-pdf-custom-option:hover {
-  background: var(--ext-pdf-bg-hover);
-  color: var(--ext-pdf-text-primary);
-}
-
-.ext-pdf-custom-option.active {
-  background: var(--ext-pdf-blue-light);
-  color: var(--ext-pdf-text-primary);
-  font-weight: 600;
-}
-
-.ext-pdf-zoom-select {
-  height: 28px;
-  padding: 0 8px;
-  background: var(--ext-pdf-bg-root);
-  border: 1px solid var(--ext-pdf-border);
-  border-radius: var(--ext-pdf-radius-sm);
-  corner-shape: squircle;
-  color: var(--ext-pdf-text-primary);
-  font-size: 12px;
-  outline: none;
-  cursor: pointer;
-}
-
-/* Search Bar in Toolbar */
-.ext-pdf-search-box {
-  display: flex;
-  align-items: center;
-  background: var(--ext-pdf-bg-root);
-  border: 1px solid var(--ext-pdf-border);
-  border-radius: 8px;
-  corner-shape: squircle;
-  height: 32px;
-  padding: 0 6px 0 8px;
-  gap: 4px;
-}
-
-.ext-pdf-search-input {
-  background: transparent;
-  border: none;
-  color: var(--ext-pdf-text-primary);
-  font-family: inherit;
-  font-size: 12px;
-  outline: none;
-  width: 130px;
-}
-
-.ext-pdf-search-matches {
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  color: var(--ext-pdf-text-muted);
-  white-space: nowrap;
-}
-
-.ext-pdf-search-nav-btn {
-  width: 20px;
-  height: 20px;
-  border: none;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--ext-pdf-text-muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  padding: 0;
-}
-
-.ext-pdf-search-nav-btn:hover {
-  background: var(--ext-pdf-bg-hover);
-  color: var(--ext-pdf-text-primary);
-}
-
-/* App Main Body (Thumbnails + Canvas + Inspector) */
+/* Main Stage */
 .ext-pdf-body {
-  display: flex;
-  flex: 1;
   position: relative;
-  overflow: hidden;
-  height: 100%;
-}
-
-/* Thumbnails Filmstrip Sidebar */
-.ext-pdf-thumbnails-panel {
-  width: 180px;
-  background: var(--ext-pdf-bg-surface);
-  border-right: 1px solid var(--ext-pdf-border);
-  overflow-y: auto;
-  padding: 12px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  flex-shrink: 0;
-  transition: width 0.2s ease, margin 0.2s ease;
-}
-
-.ext-pdf-thumbnails-panel.collapsed {
-  width: 0;
-  padding: 0;
-  margin: 0;
-  border-right: none;
-  overflow: hidden;
-}
-
-.ext-pdf-thumb-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  transition: transform 0.15s ease;
-}
-
-.ext-pdf-thumb-card:hover {
-  transform: translateY(-2px);
-}
-
-.ext-pdf-thumb-wrap {
-  width: 130px;
-  min-height: 170px;
-  background: #ffffff;
-  border-radius: 4px;
-  overflow: hidden;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
-  border: 2px solid transparent;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: border-color 0.15s ease;
-}
-
-.ext-pdf-thumb-card.active .ext-pdf-thumb-wrap {
-  border-color: var(--ext-pdf-blue);
-  box-shadow: 0 0 0 1px var(--ext-pdf-blue), 0 6px 14px rgba(0, 0, 0, 0.5);
-}
-
-.ext-pdf-thumb-card canvas {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
-.ext-pdf-thumb-num {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--ext-pdf-text-muted);
-}
-
-.ext-pdf-thumb-card.active .ext-pdf-thumb-num {
-  color: var(--ext-pdf-text-primary);
-  font-weight: 600;
-}
-
-/* Center PDF Viewport */
-.ext-pdf-viewport {
   flex: 1;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Full-Bleed PDF Viewport */
+.ext-pdf-viewport {
+  width: 100%;
+  height: 100%;
   background: var(--ext-pdf-bg-canvas);
   overflow: auto;
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 24px 16px;
+  padding: 56px 20px 88px;
   gap: 20px;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(128, 128, 134, 0.35) transparent;
+}
+
+.ext-pdf-root[data-mode="intelligence"] .ext-pdf-viewport {
+  padding-right: 20px;
 }
 
 .ext-pdf-page-container {
   position: relative;
   box-shadow: var(--ext-pdf-shadow-page);
-  border-radius: 2px;
+  border-radius: 3px;
   background: #ffffff;
   user-select: text;
+  flex-shrink: 0;
 }
 
 .ext-pdf-page-container canvas {
   display: block;
+  border-radius: inherit;
 }
 
 .ext-pdf-text-layer {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   overflow: hidden;
   opacity: 0.95;
   line-height: 1;
@@ -561,81 +183,560 @@
 }
 
 .ext-pdf-text-layer ::selection {
-  background: rgba(5, 114, 236, 0.28);
+  background: rgba(0, 122, 255, 0.28);
   color: transparent;
 }
 
-/* Watermark Overlay */
 .ext-pdf-watermark {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%) rotate(-45deg);
   font-size: 48px;
-  font-weight: 800;
-  color: rgba(200, 200, 200, 0.15);
+  font-weight: 700;
+  color: rgba(128, 128, 128, 0.14);
   pointer-events: none;
   white-space: nowrap;
-  letter-spacing: 4px;
+  letter-spacing: 0.08em;
 }
 
-/* Right Inspector / Intelligence Panel */
-.ext-pdf-inspector {
-  width: 380px;
-  background: var(--ext-pdf-bg-surface);
-  border-left: 1px solid var(--ext-pdf-border);
+/* ==========================================================================
+   Floating Glass Surface — Top-Left Title Capsule
+   ========================================================================== */
+
+.ext-pdf-title-pill {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top, 0px));
+  left: max(14px, env(safe-area-inset-left, 0px));
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  max-width: min(320px, calc(100% - 28px));
+  height: 32px;
+  padding: 0 13px;
+  border-radius: var(--ext-pdf-radius-full);
+  background: var(--ext-pdf-glass-bg);
+  backdrop-filter: var(--ext-pdf-glass-filter);
+  -webkit-backdrop-filter: var(--ext-pdf-glass-filter);
+  border: 1px solid var(--ext-pdf-glass-border);
+  box-shadow: var(--ext-pdf-glass-shadow), inset 0 1px 0 var(--ext-pdf-glass-highlight);
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity var(--ext-pdf-dur-fade) var(--ext-pdf-ease-out), transform var(--ext-pdf-dur-fade) var(--ext-pdf-ease-out);
+  pointer-events: auto;
+}
+
+.ext-pdf-doc-title {
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--ext-pdf-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   Floating Glass Control Dock (Player-Style)
+   ========================================================================== */
+
+.ext-pdf-dock {
+  position: absolute;
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%) translateY(0);
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 44px;
+  padding: 0 6px;
+  border-radius: var(--ext-pdf-radius-full);
+  background: var(--ext-pdf-glass-bg);
+  backdrop-filter: var(--ext-pdf-glass-filter);
+  -webkit-backdrop-filter: var(--ext-pdf-glass-filter);
+  border: 1px solid var(--ext-pdf-glass-border);
+  box-shadow: var(--ext-pdf-glass-shadow), inset 0 1px 0 var(--ext-pdf-glass-highlight);
+  max-width: calc(100% - 24px);
+  opacity: 1;
+  transition: opacity var(--ext-pdf-dur-fade) var(--ext-pdf-ease-out), transform var(--ext-pdf-dur-fade) var(--ext-pdf-ease-out);
+  pointer-events: auto;
+}
+
+/* Video-player idle auto-hide */
+.ext-pdf-root[data-user-idle] .ext-pdf-dock {
+  opacity: 0;
+  transform: translateX(-50%) translateY(10px);
+  pointer-events: none;
+}
+
+.ext-pdf-root[data-user-idle] .ext-pdf-title-pill {
+  opacity: 0;
+  transform: translateY(-8px);
+  pointer-events: none;
+}
+
+.ext-pdf-dock-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.ext-pdf-divider {
+  width: 1px;
+  height: 18px;
+  background: var(--ext-pdf-border);
+  margin: 0 5px;
+  flex-shrink: 0;
+}
+
+.ext-pdf-dock-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: var(--ext-pdf-radius-full);
+  background: transparent;
+  color: var(--ext-pdf-text-primary);
+  cursor: pointer;
+  transition: background-color var(--ext-pdf-dur-fast) var(--ext-pdf-ease-out), transform var(--ext-pdf-dur-fast) var(--ext-pdf-ease-out), color var(--ext-pdf-dur-fast) ease;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+
+.ext-pdf-dock-btn-sm {
+  width: 28px;
+  height: 28px;
+}
+
+.ext-pdf-dock-btn:hover {
+  background: var(--ext-pdf-bg-hover);
+}
+
+.ext-pdf-dock-btn:active {
+  transform: scale(0.92);
+}
+
+.ext-pdf-dock-btn.active {
+  background: var(--ext-pdf-bg-active);
+}
+
+.ext-pdf-dock-btn:focus-visible {
+  box-shadow: 0 0 0 2px var(--ext-pdf-border-focus);
+}
+
+/* Inline Page Input: 1 / 4 */
+.ext-pdf-page-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 4px;
+  font-size: 12.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ext-pdf-text-secondary);
+}
+
+.ext-pdf-page-input {
+  width: 30px;
+  height: 26px;
+  padding: 0 2px;
+  text-align: center;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ext-pdf-text-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+  appearance: textfield;
+  -moz-appearance: textfield;
+  transition: background-color var(--ext-pdf-dur-fast) ease, border-color var(--ext-pdf-dur-fast) ease;
+}
+
+.ext-pdf-page-input::-webkit-outer-spin-button,
+.ext-pdf-page-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.ext-pdf-page-input:hover {
+  background: var(--ext-pdf-bg-hover);
+}
+
+.ext-pdf-page-input:focus {
+  background: var(--ext-pdf-bg-hover);
+  border-color: var(--ext-pdf-border-focus);
+}
+
+.ext-pdf-page-sep {
+  color: var(--ext-pdf-text-muted);
+  font-weight: 400;
+}
+
+.ext-pdf-page-total {
+  min-width: 14px;
+  text-align: left;
+  color: var(--ext-pdf-text-secondary);
+}
+
+/* ==========================================================================
+   Floating Glass Menus (Zoom & More Popovers)
+   ========================================================================== */
+
+.ext-pdf-custom-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.ext-pdf-custom-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  min-width: 56px;
+  padding: 0 8px;
+  border: none;
+  border-radius: var(--ext-pdf-radius-full);
+  background: transparent;
+  color: var(--ext-pdf-text-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--ext-pdf-dur-fast) ease;
+  outline: none;
+}
+
+.ext-pdf-custom-select-trigger:hover {
+  background: var(--ext-pdf-bg-hover);
+}
+
+.ext-pdf-custom-select-trigger:focus-visible {
+  box-shadow: 0 0 0 2px var(--ext-pdf-border-focus);
+}
+
+.ext-pdf-custom-select-menu {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  min-width: 164px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--ext-pdf-glass-bg-strong);
+  backdrop-filter: var(--ext-pdf-glass-filter);
+  -webkit-backdrop-filter: var(--ext-pdf-glass-filter);
+  border: 1px solid var(--ext-pdf-glass-border);
+  box-shadow: var(--ext-pdf-glass-shadow), inset 0 1px 0 var(--ext-pdf-glass-highlight);
   display: flex;
   flex-direction: column;
+  gap: 1px;
+  z-index: 60;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(6px) scale(0.96);
+  transform-origin: bottom center;
+  transition: opacity var(--ext-pdf-dur-fast) var(--ext-pdf-ease-out), transform var(--ext-pdf-dur-med) var(--ext-pdf-ease-out);
+}
+
+.ext-pdf-more-menu {
+  left: auto;
+  right: 0;
+  min-width: 176px;
+  transform: translateY(6px) scale(0.96);
+  transform-origin: bottom right;
+}
+
+.ext-pdf-custom-select.open .ext-pdf-custom-select-menu {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+.ext-pdf-custom-select.open .ext-pdf-more-menu {
+  transform: translateY(0) scale(1);
+}
+
+.ext-pdf-menu-sep {
+  height: 1px;
+  background: var(--ext-pdf-border);
+  margin: 4px 6px;
+}
+
+.ext-pdf-custom-option,
+.ext-pdf-menu-action {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  text-align: left;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ext-pdf-text-secondary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+  outline: none;
+}
+
+.ext-pdf-custom-option:hover,
+.ext-pdf-menu-action:hover,
+.ext-pdf-custom-option:focus-visible,
+.ext-pdf-menu-action:focus-visible {
+  background: var(--ext-pdf-bg-hover);
+  color: var(--ext-pdf-text-primary);
+}
+
+.ext-pdf-custom-option.active {
+  background: var(--ext-pdf-bg-active);
+  color: var(--ext-pdf-text-primary);
+  font-weight: 600;
+}
+
+.ext-pdf-menu-action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: var(--ext-pdf-text-secondary);
   flex-shrink: 0;
-  transition: width 0.2s ease, margin 0.2s ease;
-  z-index: 5;
+}
+
+.ext-pdf-menu-action:hover .ext-pdf-menu-action-icon {
+  color: var(--ext-pdf-text-primary);
+}
+
+/* ==========================================================================
+   Floating Glass Search Popover (Expands Above Dock)
+   ========================================================================== */
+
+.ext-pdf-search-popover {
+  position: absolute;
+  bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + 54px);
+  left: 50%;
+  z-index: 35;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  padding: 0 6px 0 12px;
+  width: min(340px, calc(100% - 28px));
+  border-radius: var(--ext-pdf-radius-full);
+  background: var(--ext-pdf-glass-bg-strong);
+  backdrop-filter: var(--ext-pdf-glass-filter);
+  -webkit-backdrop-filter: var(--ext-pdf-glass-filter);
+  border: 1px solid var(--ext-pdf-glass-border);
+  box-shadow: var(--ext-pdf-glass-shadow), inset 0 1px 0 var(--ext-pdf-glass-highlight);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(8px) scale(0.96);
+  transform-origin: bottom center;
+  transition: opacity var(--ext-pdf-dur-fast) var(--ext-pdf-ease-out), transform var(--ext-pdf-dur-med) var(--ext-pdf-ease-out);
+}
+
+.ext-pdf-search-popover.open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+.ext-pdf-search-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--ext-pdf-text-muted);
+  flex-shrink: 0;
+}
+
+.ext-pdf-search-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  color: var(--ext-pdf-text-primary);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  padding: 0 4px;
+}
+
+.ext-pdf-search-input::placeholder {
+  color: var(--ext-pdf-text-muted);
+}
+
+.ext-pdf-search-matches {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ext-pdf-text-muted);
+  white-space: nowrap;
+  padding: 0 4px;
+}
+
+/* ==========================================================================
+   Floating Glass Thumbnails Drawer (Collapsed by Default)
+   ========================================================================== */
+
+.ext-pdf-thumbnails-panel {
+  position: absolute;
+  top: max(56px, calc(env(safe-area-inset-top, 0px) + 52px));
+  bottom: max(72px, calc(env(safe-area-inset-bottom, 0px) + 70px));
+  left: max(14px, env(safe-area-inset-left, 0px));
+  width: 156px;
+  padding: 12px 10px;
+  border-radius: 16px;
+  background: var(--ext-pdf-glass-bg-strong);
+  backdrop-filter: var(--ext-pdf-glass-filter);
+  -webkit-backdrop-filter: var(--ext-pdf-glass-filter);
+  border: 1px solid var(--ext-pdf-glass-border);
+  box-shadow: var(--ext-pdf-glass-shadow), inset 0 1px 0 var(--ext-pdf-glass-highlight);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  z-index: 22;
+  opacity: 1;
+  transform: translateX(0);
+  transition: opacity var(--ext-pdf-dur-med) var(--ext-pdf-ease-out), transform var(--ext-pdf-dur-med) var(--ext-pdf-ease-out);
+}
+
+.ext-pdf-thumbnails-panel.collapsed {
+  opacity: 0;
+  transform: translateX(-18px);
+  pointer-events: none;
+}
+
+.ext-pdf-thumb-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.ext-pdf-thumb-wrap {
+  width: 118px;
+  min-height: 150px;
+  background: #ffffff;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  border: 2px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color var(--ext-pdf-dur-fast) ease, box-shadow var(--ext-pdf-dur-fast) ease;
+}
+
+.ext-pdf-thumb-card:hover .ext-pdf-thumb-wrap {
+  border-color: var(--ext-pdf-border-focus);
+}
+
+.ext-pdf-thumb-card.active .ext-pdf-thumb-wrap {
+  border-color: var(--ext-pdf-accent);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.ext-pdf-thumb-card canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.ext-pdf-thumb-num {
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ext-pdf-text-muted);
+}
+
+.ext-pdf-thumb-card.active .ext-pdf-thumb-num {
+  color: var(--ext-pdf-text-primary);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   Floating Glass Inspector Panel (Intelligence Mode Only)
+   ========================================================================== */
+
+.ext-pdf-inspector {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top, 0px));
+  bottom: max(14px, env(safe-area-inset-bottom, 0px));
+  right: max(14px, env(safe-area-inset-right, 0px));
+  width: min(360px, calc(100% - 28px));
+  background: var(--ext-pdf-glass-bg-strong);
+  backdrop-filter: var(--ext-pdf-glass-filter);
+  -webkit-backdrop-filter: var(--ext-pdf-glass-filter);
+  border: 1px solid var(--ext-pdf-glass-border);
+  border-radius: 18px;
+  box-shadow: var(--ext-pdf-glass-shadow), inset 0 1px 0 var(--ext-pdf-glass-highlight);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 28;
+  opacity: 1;
+  transform: translateX(0);
+  transition: opacity var(--ext-pdf-dur-med) var(--ext-pdf-ease-out), transform var(--ext-pdf-dur-med) var(--ext-pdf-ease-out);
 }
 
 .ext-pdf-inspector.collapsed {
-  width: 0;
-  margin: 0;
-  border-left: none;
-  overflow: hidden;
+  opacity: 0;
+  transform: translateX(18px);
+  pointer-events: none;
 }
 
-/* Inspector Tabs */
 .ext-pdf-tabs {
   display: flex;
   align-items: center;
-  background: var(--ext-pdf-bg-root);
-  padding: 4px;
+  padding: 6px;
   border-bottom: 1px solid var(--ext-pdf-border);
-  gap: 4px;
+  gap: 2px;
   flex-shrink: 0;
 }
 
 .ext-pdf-tab-btn {
   flex: 1;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 8px 6px;
-  border-radius: var(--ext-pdf-radius-sm);
+  gap: 5px;
+  padding: 7px 6px;
+  border-radius: 10px;
   background: transparent;
   border: none;
   color: var(--ext-pdf-text-secondary);
+  font-family: inherit;
   font-size: 11.5px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color var(--ext-pdf-dur-fast) ease, color var(--ext-pdf-dur-fast) ease;
 }
 
 .ext-pdf-tab-btn:hover {
   color: var(--ext-pdf-text-primary);
-  background: var(--ext-pdf-bg-surface);
+  background: var(--ext-pdf-bg-hover);
 }
 
 .ext-pdf-tab-btn.active {
-  background: var(--ext-pdf-bg-elevated);
+  background: var(--ext-pdf-bg-active);
   color: var(--ext-pdf-text-primary);
   font-weight: 600;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
 }
 
 .ext-pdf-tab-badge {
@@ -643,27 +744,65 @@
   font-variant-numeric: tabular-nums;
   padding: 1px 5px;
   border-radius: var(--ext-pdf-radius-full);
-  background: var(--ext-pdf-blue-light);
+  background: var(--ext-pdf-bg-hover);
   color: var(--ext-pdf-text-secondary);
   font-weight: 600;
 }
 
-/* Inspector Content Area */
 .ext-pdf-inspector-content {
   flex: 1;
   overflow-y: auto;
-  padding: 16px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
-/* Overview Security Card */
-.ext-pdf-vault-card {
-  background: var(--ext-pdf-bg-elevated);
+.ext-pdf-panel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  flex: 1;
+  border-radius: 9px;
+  background: var(--ext-pdf-bg-hover);
   border: 1px solid var(--ext-pdf-border);
-  border-radius: var(--ext-pdf-radius-md);
-  padding: 14px;
+  color: var(--ext-pdf-text-primary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--ext-pdf-dur-fast) ease, border-color var(--ext-pdf-dur-fast) ease;
+}
+
+.ext-pdf-panel-btn:hover {
+  background: var(--ext-pdf-bg-active);
+}
+
+.ext-pdf-panel-btn-icon {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}
+
+.ext-pdf-panel-btn-primary {
+  background: var(--ext-pdf-accent);
+  color: var(--ext-pdf-accent-contrast);
+  border-color: var(--ext-pdf-accent);
+}
+
+.ext-pdf-panel-btn-primary:hover {
+  opacity: 0.9;
+}
+
+.ext-pdf-vault-card {
+  background: var(--ext-pdf-bg-hover);
+  border: 1px solid var(--ext-pdf-border);
+  border-radius: 12px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -680,14 +819,14 @@
   align-items: center;
   gap: 8px;
   font-weight: 600;
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--ext-pdf-text-primary);
 }
 
 .ext-pdf-vault-status-icon {
   width: 24px;
   height: 24px;
-  border-radius: 6px;
+  border-radius: 7px;
   background: var(--ext-pdf-green-light);
   color: var(--ext-pdf-green);
   display: flex;
@@ -708,10 +847,8 @@
 }
 
 .ext-pdf-meta-label {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
   color: var(--ext-pdf-text-muted);
 }
 
@@ -724,46 +861,42 @@
   text-overflow: ellipsis;
 }
 
-/* Extracted Item Section Cards */
 .ext-pdf-section {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .ext-pdf-section-title {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
+  font-size: 11.5px;
+  font-weight: 600;
   color: var(--ext-pdf-text-muted);
   padding: 0 2px;
 }
 
 .ext-pdf-item-card {
-  background: var(--ext-pdf-bg-elevated);
+  background: var(--ext-pdf-bg-hover);
   border: 1px solid var(--ext-pdf-border);
-  border-radius: var(--ext-pdf-radius-md);
-  padding: 10px 12px;
+  border-radius: 11px;
+  padding: 9px 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  transition: all 0.15s ease;
+  gap: 8px;
+  transition: background-color var(--ext-pdf-dur-fast) ease;
 }
 
 .ext-pdf-item-card:hover {
-  background: var(--ext-pdf-bg-hover);
-  border-color: rgba(255, 255, 255, 0.16);
+  background: var(--ext-pdf-bg-active);
 }
 
 .ext-pdf-item-left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   min-width: 0;
   flex: 1;
 }
@@ -771,9 +904,8 @@
 .ext-pdf-item-icon {
   width: 28px;
   height: 28px;
-  border-radius: 6px;
-  background: var(--ext-pdf-bg-elevated);
-  border: 1px solid var(--ext-pdf-border);
+  border-radius: 8px;
+  background: var(--ext-pdf-bg-hover);
   color: var(--ext-pdf-text-primary);
   display: flex;
   align-items: center;
@@ -785,7 +917,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  gap: 2px;
+  gap: 1px;
 }
 
 .ext-pdf-item-title {
@@ -815,68 +947,66 @@
 .ext-pdf-pill-page {
   padding: 2px 7px;
   border-radius: var(--ext-pdf-radius-full);
-  background: var(--ext-pdf-bg-root);
+  background: var(--ext-pdf-bg-hover);
   border: 1px solid var(--ext-pdf-border);
   font-size: 10.5px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--ext-pdf-text-secondary);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color var(--ext-pdf-dur-fast) ease, color var(--ext-pdf-dur-fast) ease;
 }
 
 .ext-pdf-pill-page:hover {
-  background: var(--ext-pdf-blue-light);
+  background: var(--ext-pdf-bg-active);
   color: var(--ext-pdf-text-primary);
-  border-color: var(--ext-pdf-blue-border);
 }
 
-/* Inspector Bottom Export Footer */
 .ext-pdf-inspector-footer {
-  padding: 12px 16px;
-  background: var(--ext-pdf-bg-surface);
+  padding: 10px 14px;
   border-top: 1px solid var(--ext-pdf-border);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
   flex-shrink: 0;
 }
 
 .ext-pdf-footer-btn-row {
   display: flex;
-  gap: 8px;
+  gap: 6px;
 }
 
-/* Empty Dropzone State */
+/* ==========================================================================
+   Empty Dropzone & Loader
+   ========================================================================== */
+
 .ext-pdf-dropzone {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 40px 20px;
-  border: 2px dashed var(--ext-pdf-border);
-  border-radius: var(--ext-pdf-radius-lg);
-  corner-shape: squircle;
+  padding: 40px 28px;
+  border: 1.5px dashed var(--ext-pdf-border);
+  border-radius: 20px;
   margin: auto;
-  max-width: 460px;
+  max-width: 380px;
   width: 90%;
   text-align: center;
-  background: var(--ext-pdf-bg-surface);
+  background: var(--ext-pdf-glass-bg);
+  backdrop-filter: var(--ext-pdf-glass-filter);
+  -webkit-backdrop-filter: var(--ext-pdf-glass-filter);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: border-color var(--ext-pdf-dur-fast) ease, background-color var(--ext-pdf-dur-fast) ease;
 }
 
 .ext-pdf-dropzone:hover,
 .ext-pdf-dropzone.dragover {
-  border-color: var(--ext-pdf-blue);
-  background: var(--ext-pdf-blue-light);
+  border-color: var(--ext-pdf-border-focus);
+  background: var(--ext-pdf-glass-bg-strong);
 }
 
 .ext-pdf-dropzone-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 10px;
-  background: var(--ext-pdf-bg-elevated);
-  border: 1px solid var(--ext-pdf-border);
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--ext-pdf-bg-hover);
   color: var(--ext-pdf-text-primary);
   display: flex;
   align-items: center;
@@ -885,7 +1015,7 @@
 }
 
 .ext-pdf-dropzone-title {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ext-pdf-text-primary);
   margin-bottom: 4px;
@@ -896,38 +1026,41 @@
   color: var(--ext-pdf-text-muted);
 }
 
-/* Loading Spinner */
 .ext-pdf-loader {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  padding: 60px 20px;
+  gap: 12px;
+  padding: 48px 20px;
   color: var(--ext-pdf-text-secondary);
 }
 
 .ext-pdf-spinner {
-  width: 32px;
-  height: 32px;
-  border: 3px solid rgba(255, 255, 255, 0.1);
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--ext-pdf-border);
   border-radius: 50%;
-  border-top-color: var(--ext-pdf-blue);
-  animation: extPdfSpin 0.8s linear infinite;
+  border-top-color: var(--ext-pdf-text-primary);
+  animation: extPdfSpin 0.75s linear infinite;
 }
 
 @keyframes extPdfSpin {
   to { transform: rotate(360deg); }
 }
 
-/* Toast Notifications */
+/* ==========================================================================
+   Toast Notifications (Glass Capsule)
+   ========================================================================== */
+
 .ext-pdf-toast-container {
   position: absolute;
-  bottom: 20px;
+  top: max(14px, env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 8px;
   z-index: 1000;
   pointer-events: none;
@@ -936,23 +1069,26 @@
 .ext-pdf-toast {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-  background: #1E293B;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #F8FAFC;
+  gap: 7px;
+  height: 32px;
+  padding: 0 13px;
+  background: var(--ext-pdf-glass-bg-strong);
+  backdrop-filter: var(--ext-pdf-glass-filter);
+  -webkit-backdrop-filter: var(--ext-pdf-glass-filter);
+  border: 1px solid var(--ext-pdf-glass-border);
+  color: var(--ext-pdf-text-primary);
   border-radius: var(--ext-pdf-radius-full);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 500;
-  box-shadow: 0 10px 25px -4px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--ext-pdf-glass-shadow);
   opacity: 0;
-  transform: translateY(10px);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translateY(-8px) scale(0.96);
+  transition: opacity var(--ext-pdf-dur-med) var(--ext-pdf-ease-out), transform var(--ext-pdf-dur-med) var(--ext-pdf-ease-out);
 }
 
 .ext-pdf-toast.ext-pdf-toast-visible {
   opacity: 1;
-  transform: translateY(0);
+  transform: translateY(0) scale(1);
 }
 
 .ext-pdf-toast-icon {
@@ -961,10 +1097,17 @@
   align-items: center;
 }
 
-/* Scrollbar Customization */
+.ext-pdf-toast-error .ext-pdf-toast-icon {
+  color: var(--ext-pdf-red);
+}
+
+/* ==========================================================================
+   Scrollbars
+   ========================================================================== */
+
 .ext-pdf-root ::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
+  width: 6px;
+  height: 6px;
 }
 
 .ext-pdf-root ::-webkit-scrollbar-track {
@@ -972,19 +1115,22 @@
 }
 
 .ext-pdf-root ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(128, 128, 134, 0.32);
   border-radius: 9999px;
+}
+
+.ext-pdf-root ::-webkit-scrollbar-thumb:hover {
+  background: rgba(128, 128, 134, 0.5);
 }
 
 .ext-pdf-root ::-webkit-scrollbar-button {
   display: none;
 }
 
-.ext-pdf-root ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3);
-}
+/* ==========================================================================
+   Interactive PDF Link Layer
+   ========================================================================== */
 
-/* Interactive PDF Link Layer */
 .ext-pdf-link-layer {
   position: absolute;
   inset: 0;
@@ -996,38 +1142,38 @@
   position: absolute;
   pointer-events: auto;
   cursor: pointer;
-  border-radius: 5px;
-  corner-shape: squircle;
+  border-radius: 4px;
   border: 1px solid transparent;
   background: transparent;
-  transition: background-color 0.14s ease, border-color 0.14s ease;
+  transition: background-color var(--ext-pdf-dur-fast) ease, border-color var(--ext-pdf-dur-fast) ease;
   text-decoration: none;
 }
 
 .ext-pdf-link-hotspot:hover {
-  background: rgba(59, 130, 246, 0.16);
-  border-color: rgba(59, 130, 246, 0.55);
+  background: rgba(0, 122, 255, 0.14);
+  border-color: rgba(0, 122, 255, 0.45);
 }
 
 .ext-pdf-link-tooltip {
   position: absolute;
   bottom: calc(100% + 6px);
   left: 0;
-  padding: 5px 10px;
+  padding: 4px 10px;
   border-radius: 8px;
-  corner-shape: squircle;
-  background: #09090b;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #ffffff;
+  background: var(--ext-pdf-glass-bg-strong);
+  backdrop-filter: var(--ext-pdf-glass-filter);
+  -webkit-backdrop-filter: var(--ext-pdf-glass-filter);
+  border: 1px solid var(--ext-pdf-glass-border);
+  color: var(--ext-pdf-text-primary);
   font-family: var(--ext-pdf-font);
   font-size: 11.5px;
   font-weight: 500;
   white-space: nowrap;
-  box-shadow: 0 10px 26px -6px rgba(0, 0, 0, 0.75);
+  box-shadow: var(--ext-pdf-glass-shadow);
   opacity: 0;
   pointer-events: none;
   transform: translateY(3px);
-  transition: opacity 0.14s ease, transform 0.14s ease;
+  transition: opacity var(--ext-pdf-dur-fast) ease, transform var(--ext-pdf-dur-fast) ease;
   z-index: 30;
 }
 
@@ -1036,67 +1182,57 @@
   transform: translateY(0);
 }
 
-/* Responsive Rules */
-@media (max-width: 900px) {
-  .ext-pdf-inspector {
-    width: 320px;
+/* ==========================================================================
+   Responsive Container Queries & Touch Targets
+   ========================================================================== */
+
+@container (max-width: 560px) {
+  .ext-pdf-dock {
+    height: 42px;
+    padding: 0 5px;
+    gap: 1px;
+  }
+  .ext-pdf-dock-zoom-group,
+  .ext-pdf-dock-zoom-group + .ext-pdf-divider {
+    display: none;
+  }
+  .ext-pdf-title-pill {
+    max-width: calc(100% - 28px);
+  }
+  .ext-pdf-viewport {
+    padding: 52px 12px 84px;
   }
 }
 
-@container (max-width: 640px) {
-  .ext-pdf-toolbar {
-    padding: 8px 10px;
-    gap: 6px;
+@container (max-width: 380px) {
+  .ext-pdf-dock-btn {
+    width: 30px;
+    height: 30px;
   }
-  .ext-pdf-reader-title,
-  .ext-pdf-subtitle,
-  .ext-pdf-vault-badge {
-    display: none;
+  .ext-pdf-divider {
+    margin: 0 3px;
   }
-  .ext-pdf-search-input {
-    width: 96px;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .ext-pdf-dock-btn {
+    min-width: 36px;
+    min-height: 36px;
   }
-  .ext-pdf-thumbnails-panel {
-    display: none;
-  }
-  .ext-pdf-inspector {
+  .ext-pdf-dock-btn::before {
+    content: '';
     position: absolute;
-    right: 0;
-    top: 0;
-    bottom: 0;
-    width: 100%;
-    max-width: 340px;
+    inset: -4px;
   }
 }
 
-@media (max-width: 768px) {
-  .ext-pdf-toolbar {
-    flex-wrap: wrap;
-    padding: 8px 10px;
-  }
-  .ext-pdf-subtitle,
-  .ext-pdf-vault-badge {
-    display: none;
-  }
-  .ext-pdf-thumbnails-panel {
-    display: none;
-  }
-  .ext-pdf-inspector {
-    position: absolute;
-    right: 0;
-    top: 0;
-    bottom: 0;
-    width: 100%;
-    max-width: 360px;
-    box-shadow: -10px 0 30px rgba(0, 0, 0, 0.5);
-  }
-}
-
+/* Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
-  .ext-pdf-btn,
-  .ext-pdf-pill-page,
-  .ext-pdf-dropzone,
-  .ext-pdf-toast {
-    transition: none;
+  .ext-pdf-root *,
+  .ext-pdf-root *::before,
+  .ext-pdf-root *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }

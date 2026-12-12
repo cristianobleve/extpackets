@@ -102,6 +102,12 @@ export class PDFRenderer {
     return this.currentPage;
   }
 
+  public setCurrentPage(pageNum: number): void {
+    if (this.pdfDoc && pageNum >= 1 && pageNum <= this.pdfDoc.numPages) {
+      this.currentPage = pageNum;
+    }
+  }
+
   public getScale(): number {
     return this.currentScale;
   }
@@ -280,10 +286,10 @@ export class PDFRenderer {
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
         const shortUrl = url.length > 48 ? url.slice(0, 45) + '...' : url;
-        tooltip.textContent = `Apri link: ${shortUrl}`;
+        tooltip.textContent = `Open link: ${shortUrl}`;
       } else if (dest) {
         a.href = '#';
-        tooltip.textContent = 'Vai alla sezione';
+        tooltip.textContent = 'Go to section';
         a.addEventListener('click', async (e) => {
           e.preventDefault();
           try {

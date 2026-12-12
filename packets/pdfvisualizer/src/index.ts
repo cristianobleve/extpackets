@@ -8,6 +8,7 @@ import {
 import { DEFAULT_CONFIG, deepMerge, loadConfigFromUrl } from './config/config-loader';
 import { UILayout } from './ui/layout';
 import { ToastManager } from './ui/toast';
+import { ICONS } from './ui/icons';
 import { PDFRenderer } from './viewer/renderer';
 import { ThumbnailManager } from './viewer/thumbnails';
 import { EntityExtractor } from './analyzer/extractor';
@@ -29,6 +30,8 @@ export class PdfVisualizer {
   private intelligence: DocumentIntelligence | null = null;
   private searchMatches: Array<{ page: number; text: string }> = [];
   private currentSearchMatchIndex: number = -1;
+  private idleTimer: number | null = null;
+  private pageObserver: IntersectionObserver | null = null;
 
   constructor(target: string | HTMLElement, options: Partial<ExtPDFOptions> = {}) {
     const el = typeof target === 'string' ? document.querySelector(target) as HTMLElement : target;
@@ -83,7 +86,7 @@ export class PdfVisualizer {
       contentEl.innerHTML = `
         <div class="ext-pdf-loader">
           <div class="ext-pdf-spinner"></div>
-          <span>${this.config.i18n?.labels?.loading || 'Caricamento e analisi documento...'}</span>
+          <span>${this.config.i18n?.labels?.loading || 'Loading and analyzing document...'}</span>
         </div>
       `;
     }
@@ -98,7 +101,7 @@ export class PdfVisualizer {
       const numPages = pdfDoc.numPages;
 
       // Update UI title and page counter
-      let title = 'Documento PDF';
+      let title = 'PDF Document';
       if (typeof src === 'string') {
         const parts = src.split('/');
         title = decodeURIComponent(parts[parts.length - 1].split('?')[0]);
@@ -114,6 +117,7 @@ export class PdfVisualizer {
 
       // 2. Render all pages canvas & text layer
       await this.renderer.renderAllPages();
+      this.setupScrollPageObserver();
 
       // 3. Render thumbnails
       if (this.config.features?.viewer?.showThumbnails !== false) {
@@ -169,7 +173,7 @@ export class PdfVisualizer {
       return intelligence;
     } catch (err: any) {
       console.error('[ExtPDF] Error loading PDF document:', err);
-      this.toast.show(`Errore caricamento: ${err.message}`, 'error');
+      this.toast.show(`Loading error: ${err.message}`, 'error');
       if (this.options.onError) this.options.onError(err);
       throw err;
     }
@@ -291,7 +295,7 @@ export class PdfVisualizer {
         name: metaObj.author,
         category: 'person',
         page: 1,
-        context: 'Autore nei metadati PDF',
+        context: 'Author from PDF metadata',
         confidence: 'high'
       });
     }
@@ -336,8 +340,11 @@ export class PdfVisualizer {
     const btnThumbs = this.targetEl.querySelector('#ext-pdf-btn-toggle-thumbs');
     if (btnThumbs) {
       btnThumbs.addEventListener('click', () => {
-        this.layout.thumbnailsPanelEl.classList.toggle('collapsed');
-        btnThumbs.classList.toggle('active');
+        const isCollapsed = this.layout.thumbnailsPanelEl.classList.toggle('collapsed');
+        const isOpen = !isCollapsed;
+        btnThumbs.classList.toggle('active', isOpen);
+        btnThumbs.setAttribute('aria-pressed', String(isOpen));
+        this.markUserActive();
       });
     }
 
@@ -345,22 +352,49 @@ export class PdfVisualizer {
     const btnInspector = this.targetEl.querySelector('#ext-pdf-btn-toggle-inspector');
     if (btnInspector && this.layout.inspectorEl) {
       btnInspector.addEventListener('click', () => {
-        this.layout.inspectorEl!.classList.toggle('collapsed');
-        btnInspector.classList.toggle('active');
+        const isCollapsed = this.layout.inspectorEl!.classList.toggle('collapsed');
+        const isOpen = !isCollapsed;
+        btnInspector.classList.toggle('active', isOpen);
+        btnInspector.setAttribute('aria-pressed', String(isOpen));
+        this.markUserActive();
       });
     }
 
-    // 4. Custom Squircle Zoom Selector
+    // 4. Floating Zoom & More Popovers
     const zoomDropdown = this.targetEl.querySelector('#ext-pdf-zoom-dropdown');
     const zoomTrigger = this.targetEl.querySelector('#ext-pdf-zoom-trigger');
     const zoomLabel = this.targetEl.querySelector('#ext-pdf-zoom-label');
     const zoomMenu = this.targetEl.querySelector('#ext-pdf-zoom-menu');
 
+    const moreDropdown = this.targetEl.querySelector('#ext-pdf-more-dropdown');
+    const moreTrigger = this.targetEl.querySelector('#ext-pdf-btn-more');
+    const moreMenu = this.targetEl.querySelector('#ext-pdf-more-menu');
+
+    const closePopovers = () => {
+      if (zoomDropdown && zoomTrigger) {
+        zoomDropdown.classList.remove('open');
+        zoomTrigger.setAttribute('aria-expanded', 'false');
+      }
+      if (moreDropdown && moreTrigger) {
+        moreDropdown.classList.remove('open');
+        moreTrigger.setAttribute('aria-expanded', 'false');
+      }
+    };
+
+    const updateZoomLabel = (labelText: string) => {
+      if (zoomLabel) zoomLabel.textContent = labelText;
+    };
+
     if (zoomDropdown && zoomTrigger && zoomMenu && zoomLabel) {
       zoomTrigger.addEventListener('click', (e) => {
         e.stopPropagation();
-        const isOpen = zoomDropdown.classList.toggle('open');
-        zoomTrigger.setAttribute('aria-expanded', String(isOpen));
+        const willOpen = !zoomDropdown.classList.contains('open');
+        closePopovers();
+        if (willOpen) {
+          zoomDropdown.classList.add('open');
+          zoomTrigger.setAttribute('aria-expanded', 'true');
+        }
+        this.markUserActive();
       });
 
       zoomMenu.addEventListener('click', (e) => {
@@ -368,39 +402,66 @@ export class PdfVisualizer {
         if (!opt) return;
         const val = opt.dataset.value || '1.0';
         this.layout.zoomValue = val;
-        zoomLabel.textContent = opt.textContent || val;
+        updateZoomLabel(opt.dataset.label || opt.textContent || val);
         zoomMenu.querySelectorAll('.ext-pdf-custom-option').forEach((o) => o.classList.remove('active'));
         opt.classList.add('active');
-        zoomDropdown.classList.remove('open');
-        zoomTrigger.setAttribute('aria-expanded', 'false');
+        closePopovers();
 
         if (val === 'fit-width' || val === 'fit-page') {
           this.renderer.setZoom(val);
         } else {
           this.renderer.setZoom(parseFloat(val));
         }
-      });
-
-      document.addEventListener('click', (e) => {
-        if (!zoomDropdown.contains(e.target as Node)) {
-          zoomDropdown.classList.remove('open');
-          zoomTrigger.setAttribute('aria-expanded', 'false');
-        }
+        this.setupScrollPageObserver();
+        this.markUserActive();
       });
     }
 
+    if (moreDropdown && moreTrigger && moreMenu) {
+      moreTrigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = !moreDropdown.classList.contains('open');
+        closePopovers();
+        if (willOpen) {
+          moreDropdown.classList.add('open');
+          moreTrigger.setAttribute('aria-expanded', 'true');
+        }
+        this.markUserActive();
+      });
+
+      moreMenu.addEventListener('click', () => {
+        closePopovers();
+        this.markUserActive();
+      });
+    }
+
+    document.addEventListener('click', (e) => {
+      const target = e.target as Node;
+      if (zoomDropdown && !zoomDropdown.contains(target) && (!moreDropdown || !moreDropdown.contains(target))) {
+        closePopovers();
+      } else if (!zoomDropdown && moreDropdown && !moreDropdown.contains(target)) {
+        closePopovers();
+      }
+    });
+
+    const stepZoom = (delta: number) => {
+      const next = Math.min(3.0, Math.max(0.5, this.renderer.getScale() + delta));
+      this.layout.zoomValue = next.toFixed(2);
+      this.renderer.setZoom(next);
+      updateZoomLabel(`${Math.round(next * 100)}%`);
+      zoomMenu?.querySelectorAll('.ext-pdf-custom-option').forEach((o) => o.classList.remove('active'));
+      this.setupScrollPageObserver();
+      this.markUserActive();
+    };
+
     const btnZoomIn = this.targetEl.querySelector('#ext-pdf-btn-zoom-in');
     if (btnZoomIn) {
-      btnZoomIn.addEventListener('click', () => {
-        this.renderer.setZoom(this.renderer.getScale() + 0.2);
-      });
+      btnZoomIn.addEventListener('click', () => stepZoom(0.2));
     }
 
     const btnZoomOut = this.targetEl.querySelector('#ext-pdf-btn-zoom-out');
     if (btnZoomOut) {
-      btnZoomOut.addEventListener('click', () => {
-        this.renderer.setZoom(Math.max(0.4, this.renderer.getScale() - 0.2));
-      });
+      btnZoomOut.addEventListener('click', () => stepZoom(-0.2));
     }
 
     // 5. Rotation
@@ -408,6 +469,7 @@ export class PdfVisualizer {
     if (btnRotate) {
       btnRotate.addEventListener('click', () => {
         this.renderer.rotateClockwise();
+        this.setupScrollPageObserver();
       });
     }
 
@@ -435,12 +497,40 @@ export class PdfVisualizer {
         const p = parseInt(pageInput.value, 10);
         if (p >= 1 && p <= this.renderer.getPageCount()) {
           this.goToPage(p);
+        } else {
+          pageInput.value = this.renderer.getCurrentPage().toString();
         }
       });
     }
 
-    // 7. Search in PDF
+    // 7. Floating Search Popover
+    const searchPopover = this.targetEl.querySelector('#ext-pdf-search-popover');
+    const btnSearchToggle = this.targetEl.querySelector('#ext-pdf-btn-search-toggle');
+    const btnSearchClose = this.targetEl.querySelector('#ext-pdf-btn-search-close');
     const searchInput = this.layout.searchInputEl;
+
+    const setSearchOpen = (open: boolean) => {
+      if (!searchPopover || !btnSearchToggle) return;
+      searchPopover.classList.toggle('open', open);
+      searchPopover.setAttribute('aria-hidden', String(!open));
+      btnSearchToggle.classList.toggle('active', open);
+      btnSearchToggle.setAttribute('aria-expanded', String(open));
+      if (open) {
+        closePopovers();
+        this.markUserActive();
+        setTimeout(() => searchInput?.focus(), 40);
+      }
+    };
+
+    btnSearchToggle?.addEventListener('click', () => {
+      const isOpen = searchPopover?.classList.contains('open') || false;
+      setSearchOpen(!isOpen);
+    });
+
+    btnSearchClose?.addEventListener('click', () => {
+      setSearchOpen(false);
+    });
+
     if (searchInput) {
       let debounceTimeout: any;
       searchInput.addEventListener('input', () => {
@@ -456,6 +546,9 @@ export class PdfVisualizer {
           } else {
             this.nextSearchMatch();
           }
+        } else if (e.key === 'Escape') {
+          setSearchOpen(false);
+          this.targetEl.focus();
         }
       });
     }
@@ -465,18 +558,35 @@ export class PdfVisualizer {
     btnSearchPrev?.addEventListener('click', () => this.prevSearchMatch());
     btnSearchNext?.addEventListener('click', () => this.nextSearchMatch());
 
+    // Fullscreen toggle + icon sync
     const btnFullscreen = this.targetEl.querySelector('#ext-pdf-btn-fullscreen');
+    const syncFullscreenIcon = () => {
+      if (!btnFullscreen) return;
+      const isFs = document.fullscreenElement === this.targetEl;
+      btnFullscreen.innerHTML = isFs ? ICONS.exitFullscreen : ICONS.fullscreen;
+      btnFullscreen.setAttribute('title', isFs ? 'Exit fullscreen' : 'Enter fullscreen');
+      btnFullscreen.setAttribute('aria-label', isFs ? 'Exit fullscreen' : 'Enter fullscreen');
+    };
+    document.addEventListener('fullscreenchange', syncFullscreenIcon);
     btnFullscreen?.addEventListener('click', () => {
       if (!document.fullscreenElement) {
         this.targetEl.requestFullscreen?.().catch(() => {});
       } else {
         document.exitFullscreen?.().catch(() => {});
       }
+      this.markUserActive();
     });
 
+    // Keyboard shortcuts
     this.targetEl.setAttribute('tabindex', '0');
     this.targetEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closePopovers();
+        setSearchOpen(false);
+        return;
+      }
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+      this.markUserActive();
       if (e.key === 'ArrowRight') {
         const cur = this.renderer.getCurrentPage();
         if (cur < this.renderer.getPageCount()) this.goToPage(cur + 1);
@@ -484,14 +594,22 @@ export class PdfVisualizer {
         const cur = this.renderer.getCurrentPage();
         if (cur > 1) this.goToPage(cur - 1);
       } else if (e.key === '+' || e.key === '=') {
-        this.renderer.setZoom(this.renderer.getScale() + 0.2);
+        stepZoom(0.2);
       } else if (e.key === '-') {
-        this.renderer.setZoom(Math.max(0.4, this.renderer.getScale() - 0.2));
+        stepZoom(-0.2);
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
         e.preventDefault();
-        searchInput?.focus();
+        setSearchOpen(true);
       }
     });
+
+    // Idle auto-hide (video-player style)
+    const onPointerActivity = () => this.markUserActive();
+    this.targetEl.addEventListener('pointermove', onPointerActivity, { passive: true });
+    this.targetEl.addEventListener('pointerdown', onPointerActivity, { passive: true });
+    this.targetEl.addEventListener('pointerenter', onPointerActivity, { passive: true });
+    this.layout.viewportEl.addEventListener('scroll', onPointerActivity, { passive: true });
+    this.markUserActive();
 
     // 8. Inspector Tabs
     this.targetEl.querySelectorAll('.ext-pdf-tab-btn').forEach(tabBtn => {
@@ -604,24 +722,24 @@ export class PdfVisualizer {
 
     if (this.searchMatches.length > 0) {
       this.currentSearchMatchIndex = 0;
-      if (this.layout.searchMatchesEl) this.layout.searchMatchesEl.textContent = `1 di ${this.searchMatches.length}`;
+      if (this.layout.searchMatchesEl) this.layout.searchMatchesEl.textContent = `1 of ${this.searchMatches.length}`;
       this.goToPage(this.searchMatches[0].page);
     } else {
-      if (this.layout.searchMatchesEl) this.layout.searchMatchesEl.textContent = this.config.i18n?.labels?.noMatches || '0 trovati';
+      if (this.layout.searchMatchesEl) this.layout.searchMatchesEl.textContent = this.config.i18n?.labels?.noMatches || '0 found';
     }
   }
 
   private nextSearchMatch(): void {
     if (this.searchMatches.length === 0) return;
     this.currentSearchMatchIndex = (this.currentSearchMatchIndex + 1) % this.searchMatches.length;
-    if (this.layout.searchMatchesEl) this.layout.searchMatchesEl.textContent = `${this.currentSearchMatchIndex + 1} di ${this.searchMatches.length}`;
+    if (this.layout.searchMatchesEl) this.layout.searchMatchesEl.textContent = `${this.currentSearchMatchIndex + 1} of ${this.searchMatches.length}`;
     this.goToPage(this.searchMatches[this.currentSearchMatchIndex].page);
   }
 
   private prevSearchMatch(): void {
     if (this.searchMatches.length === 0) return;
     this.currentSearchMatchIndex = (this.currentSearchMatchIndex - 1 + this.searchMatches.length) % this.searchMatches.length;
-    if (this.layout.searchMatchesEl) this.layout.searchMatchesEl.textContent = `${this.currentSearchMatchIndex + 1} di ${this.searchMatches.length}`;
+    if (this.layout.searchMatchesEl) this.layout.searchMatchesEl.textContent = `${this.currentSearchMatchIndex + 1} of ${this.searchMatches.length}`;
     this.goToPage(this.searchMatches[this.currentSearchMatchIndex].page);
   }
 
@@ -651,6 +769,73 @@ export class PdfVisualizer {
   public setTheme(theme: ExtPDFTheme): void {
     this.config.theme = theme;
     this.targetEl.setAttribute('data-theme', theme);
+    const isLight = theme === 'studio-light';
+    const iconEl = this.targetEl.querySelector('#ext-pdf-theme-icon');
+    const labelEl = this.targetEl.querySelector('#ext-pdf-theme-label');
+    if (iconEl) iconEl.innerHTML = isLight ? ICONS.moon : ICONS.sun;
+    if (labelEl) labelEl.textContent = isLight ? 'Dark appearance' : 'Light appearance';
+  }
+
+  private hasActiveOverlay(): boolean {
+    if (this.targetEl.querySelector('.ext-pdf-custom-select.open')) return true;
+    if (this.targetEl.querySelector('#ext-pdf-search-popover.open')) return true;
+    if (this.layout.thumbnailsPanelEl && !this.layout.thumbnailsPanelEl.classList.contains('collapsed')) return true;
+    const dock = this.layout.toolbarEl;
+    if (dock && dock.matches(':hover')) return true;
+    const activeEl = document.activeElement;
+    if (activeEl && this.targetEl.contains(activeEl) && activeEl instanceof HTMLInputElement) return true;
+    return false;
+  }
+
+  private markUserActive(): void {
+    this.targetEl.setAttribute('data-user-active', 'true');
+    this.targetEl.removeAttribute('data-user-idle');
+    if (this.idleTimer !== null) {
+      window.clearTimeout(this.idleTimer);
+    }
+    this.idleTimer = window.setTimeout(() => {
+      if (this.hasActiveOverlay()) {
+        this.markUserActive();
+        return;
+      }
+      this.targetEl.setAttribute('data-user-idle', 'true');
+      this.targetEl.removeAttribute('data-user-active');
+    }, 2800);
+  }
+
+  private setupScrollPageObserver(): void {
+    if (this.pageObserver) {
+      this.pageObserver.disconnect();
+      this.pageObserver = null;
+    }
+    if (typeof IntersectionObserver === 'undefined') return;
+    const pages = this.layout.viewportEl.querySelectorAll<HTMLElement>('.ext-pdf-page-container');
+    if (!pages.length) return;
+
+    this.pageObserver = new IntersectionObserver(
+      (entries) => {
+        let bestPage = -1;
+        let bestRatio = 0;
+        for (const entry of entries) {
+          if (entry.isIntersecting && entry.intersectionRatio >= bestRatio) {
+            bestRatio = entry.intersectionRatio;
+            bestPage = parseInt((entry.target as HTMLElement).dataset.pageNumber || '1', 10);
+          }
+        }
+        if (bestPage > 0) {
+          this.renderer.setCurrentPage(bestPage);
+          if (this.layout.pageInputEl && document.activeElement !== this.layout.pageInputEl) {
+            this.layout.pageInputEl.value = bestPage.toString();
+          }
+          if (this.thumbnailManager) {
+            this.thumbnailManager.setActivePage(bestPage);
+          }
+        }
+      },
+      { root: this.layout.viewportEl, threshold: [0.25, 0.5, 0.75] }
+    );
+
+    pages.forEach((p) => this.pageObserver!.observe(p));
   }
 
   /**
@@ -659,7 +844,7 @@ export class PdfVisualizer {
   public copyToClipboard(text: string): void {
     if (!text) return;
     navigator.clipboard.writeText(text).then(() => {
-      this.toast.show(this.config.i18n?.labels?.copied || 'Copiato negli appunti!', 'success');
+      this.toast.show(this.config.i18n?.labels?.copied || 'Copied to clipboard', 'success');
     }).catch(() => {
       this.toast.show(text, 'info');
     });
@@ -671,19 +856,19 @@ export class PdfVisualizer {
   public exportJson(): void {
     if (!this.intelligence) return;
     IntelligenceExporter.exportJson(this.intelligence);
-    this.toast.show('JSON Intelligence scaricato', 'success');
+    this.toast.show('JSON Intelligence downloaded', 'success');
   }
 
   public exportVCard(): void {
     if (!this.intelligence) return;
     IntelligenceExporter.exportVCard(this.intelligence);
-    this.toast.show('Rubrica vCard scaricata', 'success');
+    this.toast.show('vCard contacts downloaded', 'success');
   }
 
   public exportCsv(): void {
     if (!this.intelligence) return;
     IntelligenceExporter.exportCsv(this.intelligence);
-    this.toast.show('Tabella CSV scaricata', 'success');
+    this.toast.show('CSV table downloaded', 'success');
   }
 
   public printDocument(): void {

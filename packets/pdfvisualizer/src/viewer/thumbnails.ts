@@ -28,7 +28,7 @@ export class ThumbnailManager {
 
       const numLabel = document.createElement('span');
       numLabel.className = 'ext-pdf-thumb-num';
-      numLabel.textContent = `Pagina ${p}`;
+      numLabel.textContent = `${p}`;
 
       card.appendChild(wrap);
       card.appendChild(numLabel);
