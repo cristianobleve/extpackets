@@ -93,14 +93,10 @@ export class PdfCompiler {
         </div>
       </main>
 
-      <div class="ext-pc-title-pill">
+      <header class="ext-pc-topbar">
         <span class="ext-pc-doc-title" id="ext-pc-title">${this.escape(this.title)}</span>
-      </div>
-
-      <div class="ext-pc-status-pill" id="ext-pc-status">
-        ${ICONS.lock}
-        <span id="ext-pc-status-text">Ready</span>
-      </div>
+        <span class="ext-pc-status-text" id="ext-pc-status-text">Ready</span>
+      </header>
 
       <aside class="ext-pc-drawer collapsed" id="ext-pc-drawer" aria-label="Audit trail and integrity">
         <div class="ext-pc-drawer-header">
@@ -248,10 +244,6 @@ export class PdfCompiler {
     });
 
     this.compileBtnEl.addEventListener('click', () => this.compileAndDownload());
-
-    this.viewportEl.addEventListener('scroll', () => {
-      this.targetEl.classList.toggle('is-scrolled', this.viewportEl.scrollTop > 28);
-    }, { passive: true });
   }
 
   public async loadSampleContract(): Promise<void> {
