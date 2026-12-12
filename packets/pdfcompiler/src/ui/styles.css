@@ -344,6 +344,10 @@
   outline: none;
 }
 
+.ext-pc-dock-primary:focus-visible {
+  box-shadow: 0 0 0 2px var(--ext-pc-border-focus);
+}
+
 .ext-pc-dock-primary:hover {
   opacity: 0.9;
 }
@@ -495,8 +499,14 @@
   font-family: inherit;
   font-size: 12px;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color var(--ext-pc-dur-fast) ease;
+  outline: none;
+}
+
+.ext-pc-btn:focus-visible {
+  box-shadow: 0 0 0 2px var(--ext-pc-border-focus);
 }
 
 .ext-pc-btn:hover {

@@ -20,19 +20,19 @@
   --ext-pdf-bg-hover: rgba(255, 255, 255, 0.12);
   --ext-pdf-bg-active: rgba(255, 255, 255, 0.2);
 
-  --ext-pdf-glass-bg: rgba(22, 22, 26, 0.72);
-  --ext-pdf-glass-bg-strong: rgba(20, 20, 24, 0.86);
-  --ext-pdf-glass-border: rgba(255, 255, 255, 0.14);
-  --ext-pdf-glass-highlight: rgba(255, 255, 255, 0.09);
-  --ext-pdf-glass-shadow: 0 12px 32px -6px rgba(0, 0, 0, 0.48), 0 2px 6px rgba(0, 0, 0, 0.24);
+  --ext-pdf-glass-bg: rgba(22, 22, 26, 0.88);
+  --ext-pdf-glass-bg-strong: rgba(20, 20, 24, 0.95);
+  --ext-pdf-glass-border: rgba(255, 255, 255, 0.18);
+  --ext-pdf-glass-highlight: rgba(255, 255, 255, 0.12);
+  --ext-pdf-glass-shadow: 0 14px 34px -8px rgba(0, 0, 0, 0.56), 0 2px 6px rgba(0, 0, 0, 0.3);
   --ext-pdf-glass-filter: blur(22px) saturate(1.8);
 
-  --ext-pdf-border: rgba(255, 255, 255, 0.1);
+  --ext-pdf-border: rgba(255, 255, 255, 0.14);
   --ext-pdf-border-focus: rgba(255, 255, 255, 0.55);
 
-  --ext-pdf-text-primary: rgba(255, 255, 255, 0.96);
-  --ext-pdf-text-secondary: rgba(255, 255, 255, 0.72);
-  --ext-pdf-text-muted: rgba(255, 255, 255, 0.48);
+  --ext-pdf-text-primary: #ffffff;
+  --ext-pdf-text-secondary: rgba(255, 255, 255, 0.84);
+  --ext-pdf-text-muted: rgba(255, 255, 255, 0.62);
 
   --ext-pdf-accent: #ffffff;
   --ext-pdf-accent-contrast: #0b0b0d;
@@ -41,35 +41,35 @@
   --ext-pdf-red: #f87171;
 
   --ext-pdf-shadow-card: 0 12px 32px -8px rgba(0, 0, 0, 0.55);
-  --ext-pdf-shadow-page: 0 20px 50px -14px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --ext-pdf-shadow-page: 0 20px 50px -14px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.06);
 
   --ext-pdf-radius-sm: 8px;
   --ext-pdf-radius-md: 12px;
-  --ext-pdf-radius-lg: 16px;
+  --ext-pdf-radius-lg: 22px;
   --ext-pdf-radius-full: 9999px;
 }
 
 /* Light Studio Theme & Frosted Glass */
 .ext-pdf-root[data-theme="studio-light"] {
-  --ext-pdf-bg-root: #ebebe9;
-  --ext-pdf-bg-canvas: #ebebe9;
+  --ext-pdf-bg-root: #e8e8e5;
+  --ext-pdf-bg-canvas: #e8e8e5;
   --ext-pdf-bg-surface: #f7f7f5;
   --ext-pdf-bg-elevated: #ffffff;
-  --ext-pdf-bg-hover: rgba(0, 0, 0, 0.07);
-  --ext-pdf-bg-active: rgba(0, 0, 0, 0.12);
+  --ext-pdf-bg-hover: rgba(0, 0, 0, 0.08);
+  --ext-pdf-bg-active: rgba(0, 0, 0, 0.14);
 
-  --ext-pdf-glass-bg: rgba(255, 255, 255, 0.76);
-  --ext-pdf-glass-bg-strong: rgba(252, 252, 251, 0.9);
-  --ext-pdf-glass-border: rgba(0, 0, 0, 0.08);
-  --ext-pdf-glass-highlight: rgba(255, 255, 255, 0.85);
-  --ext-pdf-glass-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.06);
+  --ext-pdf-glass-bg: rgba(255, 255, 255, 0.9);
+  --ext-pdf-glass-bg-strong: rgba(255, 255, 255, 0.96);
+  --ext-pdf-glass-border: rgba(0, 0, 0, 0.12);
+  --ext-pdf-glass-highlight: rgba(255, 255, 255, 0.95);
+  --ext-pdf-glass-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.2), 0 2px 6px rgba(0, 0, 0, 0.08);
 
-  --ext-pdf-border: rgba(0, 0, 0, 0.09);
-  --ext-pdf-border-focus: rgba(0, 0, 0, 0.48);
+  --ext-pdf-border: rgba(0, 0, 0, 0.12);
+  --ext-pdf-border-focus: rgba(0, 0, 0, 0.55);
 
-  --ext-pdf-text-primary: rgba(17, 17, 20, 0.94);
-  --ext-pdf-text-secondary: rgba(17, 17, 20, 0.66);
-  --ext-pdf-text-muted: rgba(17, 17, 20, 0.45);
+  --ext-pdf-text-primary: #111114;
+  --ext-pdf-text-secondary: rgba(17, 17, 20, 0.8);
+  --ext-pdf-text-muted: rgba(17, 17, 20, 0.58);
 
   --ext-pdf-accent: #111114;
   --ext-pdf-accent-contrast: #ffffff;
@@ -206,15 +206,15 @@
 
 .ext-pdf-title-pill {
   position: absolute;
-  top: max(14px, env(safe-area-inset-top, 0px));
-  left: max(14px, env(safe-area-inset-left, 0px));
+  top: max(10px, env(safe-area-inset-top, 0px));
+  left: max(10px, env(safe-area-inset-left, 0px));
   z-index: 25;
   display: inline-flex;
   align-items: center;
-  max-width: min(320px, calc(100% - 28px));
-  height: 32px;
-  padding: 0 13px;
-  border-radius: var(--ext-pdf-radius-full);
+  max-width: min(320px, calc(100% - 20px));
+  height: 36px;
+  padding: 0 14px 0 15px;
+  border-radius: 13px 11px 11px 11px;
   background: var(--ext-pdf-glass-bg);
   backdrop-filter: var(--ext-pdf-glass-filter);
   -webkit-backdrop-filter: var(--ext-pdf-glass-filter);
@@ -228,8 +228,8 @@
 
 .ext-pdf-doc-title {
   font-size: 12.5px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
+  font-weight: 600;
+  letter-spacing: -0.012em;
   color: var(--ext-pdf-text-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -453,7 +453,7 @@
 .ext-pdf-more-menu {
   left: auto;
   right: 0;
-  min-width: 176px;
+  min-width: 196px;
   transform: translateY(6px) scale(0.96);
   transform-origin: bottom right;
 }
@@ -478,20 +478,21 @@
 .ext-pdf-menu-action {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   width: 100%;
   text-align: left;
-  padding: 7px 10px;
+  padding: 8px 11px;
   border: none;
   border-radius: 9px;
   background: transparent;
-  color: var(--ext-pdf-text-secondary);
+  color: var(--ext-pdf-text-primary);
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   cursor: pointer;
-  transition: background-color 120ms ease, color 120ms ease;
+  transition: background-color 120ms ease;
   outline: none;
 }
 
