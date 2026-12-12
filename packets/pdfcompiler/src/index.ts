@@ -248,6 +248,10 @@ export class PdfCompiler {
     });
 
     this.compileBtnEl.addEventListener('click', () => this.compileAndDownload());
+
+    this.viewportEl.addEventListener('scroll', () => {
+      this.targetEl.classList.toggle('is-scrolled', this.viewportEl.scrollTop > 28);
+    }, { passive: true });
   }
 
   public async loadSampleContract(): Promise<void> {
