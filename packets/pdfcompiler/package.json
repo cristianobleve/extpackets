@@ -1,6 +1,6 @@
 {
   "name": "@cristianobleve/pdfcompiler",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Apple-glass online PDF compiler and legally verifiable contract signing library with SHA-256 integrity, IP capture, and hash-chained audit trails",
   "type": "module",
   "main": "./dist/pdf-compiler.cjs",
