@@ -1,0 +1,58 @@
+{
+  "name": "@cristianobleve/pdfcompiler",
+  "version": "1.0.0",
+  "description": "Apple-glass online PDF compiler and legally verifiable contract signing library with SHA-256 integrity, IP capture, and hash-chained audit trails",
+  "type": "module",
+  "main": "./dist/pdf-compiler.cjs",
+  "module": "./dist/pdf-compiler.js",
+  "unpkg": "./dist/pdf-compiler.min.js",
+  "jsdelivr": "./dist/pdf-compiler.min.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/pdf-compiler.js",
+      "require": "./dist/pdf-compiler.cjs"
+    },
+    "./css": "./dist/pdf-compiler.css"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": [
+    "*.css",
+    "./dist/pdf-compiler.css"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && tsc --noEmit false --emitDeclarationOnly --declaration --outDir dist",
+    "preview": "vite preview"
+  },
+  "keywords": [
+    "pdf",
+    "pdf-compiler",
+    "pdf-signer",
+    "e-signature",
+    "eidas",
+    "esign",
+    "contract",
+    "audit-trail",
+    "sha256",
+    "extpackets"
+  ],
+  "author": "Cristiano Bleve",
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^5.4.0",
+    "vite": "^5.4.0"
+  },
+  "dependencies": {
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^4.10.38"
+  }
+}

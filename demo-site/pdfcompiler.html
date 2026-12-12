@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>@cristianobleve/pdfcompiler - Online PDF Compiler &amp; Legal Contract Signing</title>
+  <meta name="description" content="Apple-glass online PDF compiler and contract signing with SHA-256 integrity, IP logging, hash-chained audit trails, and Certificate of Completion embedding." />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/src/site.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main>
+    <section class="hero-section">
+      <div class="site-shell">
+        <div class="hero-grid">
+          <h1 class="hero-title">Compile, sign, and seal contracts in the browser.</h1>
+          <p class="hero-lead">
+            @cristianobleve/pdfcompiler pairs an Apple-glass document stage with SHA-256 hashing, IP capture, explicit consent, ECDSA P-256 client sealing, and an embedded Certificate of Completion.
+          </p>
+        </div>
+
+        <div class="minisite-stage" style="padding: 0; overflow: hidden;">
+          <div id="ext-pdf-compiler-stage" style="width: 100%; height: 740px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block">
+      <div class="site-shell">
+        <div class="minisite-split">
+          <div>
+            <div class="section-header" style="margin-bottom: 1.5rem;">
+              <h2 class="section-title">Legally verifiable evidence architecture</h2>
+              <p class="section-desc">
+                Every compiled contract emits a tamper-evident EvidenceBundle JSON with an independently verifiable hash chain and hooks for backend X.509 / RFC 3161 sealing.
+              </p>
+            </div>
+
+            <div class="spec-grid">
+              <article class="spec-cell">
+                <h3>SHA-256 Digest Pair</h3>
+                <p>Records the exact SHA-256 hash of both the original contract bytes and the final signed PDF.</p>
+              </article>
+              <article class="spec-cell">
+                <h3>Hash-Chained Audit Trail</h3>
+                <p>Append-only events linking each previousEventHash to the next eventHash for tamper detection.</p>
+              </article>
+              <article class="spec-cell">
+                <h3>IP, Device &amp; Consent</h3>
+                <p>Logs signer IP address (client lookup or server-injected header), User-Agent, timezone, and explicit consent timestamp.</p>
+              </article>
+              <article class="spec-cell">
+                <h3>Advanced e-Signature Docs</h3>
+                <p>Read the <a href="/esign-guide" style="color: var(--accent, #0052cc); text-decoration: underline;">E-Signature &amp; Legal Validation Guide</a> for eIDAS, ESIGN, UETA, and PAdES integration.</p>
+              </article>
+            </div>
+          </div>
+
+          <aside class="minisite-aside">
+            <div class="minisite-stage">
+              <div class="code-well-head">
+                <span>Install &amp; Initialize</span>
+                <button type="button" class="btn btn-sm" id="copy-compiler-code">Copy</button>
+              </div>
+              <pre class="code-well" id="compiler-code-snippet">import { PdfCompiler } from '@cristianobleve/pdfcompiler';
+import '@cristianobleve/pdfcompiler/css';
+
+const compiler = new PdfCompiler('#pdf-compiler', {
+  loadSample: true,
+  theme: 'studio-light',
+  requireConsent: true,
+  embedCertificatePage: true,
+  onServerSeal: async (bundle, pdfBytes) => {
+    const res = await fetch('/api/contracts/seal', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(bundle)
+    });
+    return res.json();
+  }
+});</pre>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script type="module" src="/src/main-pdfcompiler.ts"></script>
+</body>
+</html>

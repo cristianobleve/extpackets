@@ -1,5 +1,5 @@
 export interface SuitePackageMeta {
-  id: 'player' | 'audio' | 'lightbox' | 'uploader' | 'pdfvisualizer' | 'transcoder';
+  id: 'player' | 'audio' | 'lightbox' | 'uploader' | 'pdfvisualizer' | 'pdfcompiler' | 'transcoder';
   href: string;
   title: string;
   shortLabel: string;
@@ -85,6 +85,20 @@ export const SUITE_PACKAGES_META: SuitePackageMeta[] = [
     highlights: ['Client-side entity extraction', 'JSON, CSV & vCard export', 'Studio Light & Dark themes'],
     snippet: `import { PdfVisualizer } from '@cristianobleve/pdfvisualizer';\n\nnew PdfVisualizer('#pdf', {\n  src: '/docs/contract.pdf',\n  theme: 'studio-light'\n});`,
     logoSvg: `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h7.5L19 8.5v12a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20.5v-15A1.5 1.5 0 0 1 6.5 3.5Z"/><path d="M14 3.5V8.5h5"/><path d="M8.5 13h7M8.5 16.5h4.5"/></svg>`,
+  },
+  {
+    id: 'pdfcompiler',
+    href: '/pdfcompiler',
+    title: 'PdfCompiler',
+    shortLabel: 'Sign',
+    pkg: '@cristianobleve/pdfcompiler',
+    accent: '#111114',
+    accentHover: '#27272a',
+    headline: 'Compile, sign, and seal contracts with tamper-evident audit trails.',
+    summary: 'Apple-glass contract compiler with live field overlays, draw/type/upload signatures, SHA-256 digest pair, IP capture, ECDSA P-256 sealing, and embedded Certificate of Completion.',
+    highlights: ['SHA-256 hash-chained audit', 'IP & consent recording', 'Embedded Certificate PDF'],
+    snippet: `import { PdfCompiler } from '@cristianobleve/pdfcompiler';\n\nnew PdfCompiler('#compiler', {\n  loadSample: true,\n  theme: 'studio-light'\n});`,
+    logoSvg: `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3.5H7.5A2.5 2.5 0 0 0 5 6v12a2.5 2.5 0 0 0 2.5 2.5h9A2.5 2.5 0 0 0 19 18V8.5L14 3.5Z"/><polyline points="14 3.5 14 8.5 19 8.5"/><polyline points="9 14 11 16 15 12"/></svg>`,
   },
   {
     id: 'transcoder',

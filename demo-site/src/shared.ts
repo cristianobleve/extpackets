@@ -54,6 +54,8 @@ export type SitePageId =
   | 'lightbox'
   | 'uploader'
   | 'pdfvisualizer'
+  | 'pdfcompiler'
+  | 'esign-guide'
   | 'transcoder'
   | 'docs'
   | 'drm-guide'
@@ -69,6 +71,8 @@ const ROUTES: { id: SitePageId; path: string }[] = [
   { id: 'lightbox', path: '/lightbox' },
   { id: 'uploader', path: '/uploader' },
   { id: 'pdfvisualizer', path: '/pdfvisualizer' },
+  { id: 'pdfcompiler', path: '/pdfcompiler' },
+  { id: 'esign-guide', path: '/esign-guide' },
   { id: 'transcoder', path: '/transcoder' },
   { id: 'docs', path: '/docs' },
   { id: 'drm-guide', path: '/drm-guide' },
@@ -87,6 +91,8 @@ function getPageIdFromPath(pathname: string): SitePageId {
   if (clean === '/lightbox') return 'lightbox';
   if (clean === '/uploader') return 'uploader';
   if (clean === '/pdfvisualizer') return 'pdfvisualizer';
+  if (clean === '/pdfcompiler') return 'pdfcompiler';
+  if (clean === '/esign-guide') return 'esign-guide';
   if (clean === '/transcoder') return 'transcoder';
   if (clean === '/docs') return 'docs';
   if (clean === '/drm-guide') return 'drm-guide';
@@ -129,6 +135,12 @@ async function initPageScript(pageId: SitePageId): Promise<void> {
     mod.mountPage?.();
   } else if (pageId === 'pdfvisualizer') {
     const mod = await import('./main-pdfvisualizer');
+    mod.mountPage?.();
+  } else if (pageId === 'pdfcompiler') {
+    const mod = await import('./main-pdfcompiler');
+    mod.mountPage?.();
+  } else if (pageId === 'esign-guide') {
+    const mod = await import('./main-esign-guide');
     mod.mountPage?.();
   } else if (pageId === 'transcoder') {
     const mod = await import('./main-transcoder');
