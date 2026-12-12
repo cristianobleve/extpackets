@@ -326,7 +326,7 @@ async function runWorkflowTest(): Promise<void> {
 
     const audit = new AuditTrail();
     if (state.enabled.identity) {
-      const ip = await audit.resolveClientIp();
+      const ip = await audit.resolveClientIp(null);
       await audit.record('document_loaded', state.signerName, state.originalHash, `Loaded ${state.pdfName}`);
       await audit.record('consent_accepted', state.signerName, state.originalHash, `Consent logged for ${state.signerEmail}`);
       logLine(`[2/5] Identity & IP Audit: actor="${state.signerName}" ip=${ip}`, 'ok');
