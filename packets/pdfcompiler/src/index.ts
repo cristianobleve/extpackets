@@ -148,12 +148,19 @@ export class PdfCompiler {
               ${ICONS.ellipsis}
             </button>
             <div class="ext-pc-menu" role="menu">
-              <button type="button" class="ext-pc-menu-item" id="ext-pc-theme-btn" role="menuitem">
-                <span id="ext-pc-theme-icon">${isLight ? ICONS.moon : ICONS.sun}</span>
-                <span id="ext-pc-theme-label">${isLight ? 'Dark appearance' : 'Light appearance'}</span>
+              <button type="button" class="ext-pc-menu-item" id="ext-pc-menu-print" role="menuitem">
+                ${ICONS.print} <span>Print PDF</span>
+              </button>
+              <button type="button" class="ext-pc-menu-item" id="ext-pc-menu-export-pdf" role="menuitem">
+                ${ICONS.download} <span>Export PDF</span>
               </button>
               <button type="button" class="ext-pc-menu-item" id="ext-pc-menu-evidence" role="menuitem">
                 ${ICONS.shieldCheck} <span>Export Evidence JSON</span>
+              </button>
+              <div class="ext-pc-menu-sep"></div>
+              <button type="button" class="ext-pc-menu-item" id="ext-pc-theme-btn" role="menuitem">
+                <span id="ext-pc-theme-icon">${isLight ? ICONS.moon : ICONS.sun}</span>
+                <span id="ext-pc-theme-label">${isLight ? 'Dark appearance' : 'Light appearance'}</span>
               </button>
             </div>
           </div>
@@ -226,6 +233,14 @@ export class PdfCompiler {
     });
 
     this.targetEl.querySelector('#ext-pc-export-evidence')?.addEventListener('click', () => this.exportEvidenceJson());
+    this.targetEl.querySelector('#ext-pc-menu-print')?.addEventListener('click', () => {
+      this.printDocument();
+      moreWrap.classList.remove('open');
+    });
+    this.targetEl.querySelector('#ext-pc-menu-export-pdf')?.addEventListener('click', () => {
+      this.exportPdf();
+      moreWrap.classList.remove('open');
+    });
     this.targetEl.querySelector('#ext-pc-menu-evidence')?.addEventListener('click', () => {
       this.exportEvidenceJson();
       moreWrap.classList.remove('open');
@@ -566,6 +581,67 @@ export class PdfCompiler {
     await this.audit.record('document_downloaded', this.getActorLabel(), result.finalHash, `Downloaded ${result.filename}`);
     this.triggerDownload(new Blob([result.pdfBytes.slice().buffer as ArrayBuffer], { type: 'application/pdf' }), result.filename);
     this.renderAuditDrawer();
+  }
+
+  public async exportPdf(): Promise<void> {
+    if (this.lastResult) {
+      await this.audit.record('document_downloaded', this.getActorLabel(), this.lastResult.finalHash, `Exported ${this.lastResult.filename}`);
+      this.triggerDownload(
+        new Blob([this.lastResult.pdfBytes.slice().buffer as ArrayBuffer], { type: 'application/pdf' }),
+        this.lastResult.filename
+      );
+      this.showToast(`Exported ${this.lastResult.filename}`);
+      this.renderAuditDrawer();
+      return;
+    }
+
+    if (!this.originalBytes) {
+      this.showToast('Load a PDF contract first.', true);
+      return;
+    }
+
+    // Export current draft PDF if not yet compiled/signed
+    const draftName = this.title.toLowerCase().endsWith('.pdf') ? this.title : `${this.title}.pdf`;
+    this.triggerDownload(
+      new Blob([this.originalBytes.slice().buffer as ArrayBuffer], { type: 'application/pdf' }),
+      draftName
+    );
+    this.showToast(`Exported draft ${draftName}`);
+  }
+
+  public printDocument(): void {
+    const bytes = this.lastResult?.pdfBytes || this.originalBytes;
+    if (!bytes) {
+      this.showToast('Load a PDF contract first.', true);
+      return;
+    }
+
+    const blob = new Blob([bytes.slice().buffer as ArrayBuffer], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    iframe.setAttribute('aria-hidden', 'true');
+    iframe.src = url;
+
+    iframe.onload = () => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } catch {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+      setTimeout(() => {
+        iframe.remove();
+        URL.revokeObjectURL(url);
+      }, 60_000);
+    };
+
+    document.body.appendChild(iframe);
   }
 
   public async exportEvidenceJson(): Promise<void> {

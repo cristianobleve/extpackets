@@ -871,30 +871,93 @@ export class PdfVisualizer {
     this.toast.show('CSV table downloaded', 'success');
   }
 
-  public printDocument(): void {
-    window.print();
+  public async printDocument(): Promise<void> {
+    if (!this.currentSource) {
+      this.toast.show('Load a PDF before printing', 'info');
+      return;
+    }
+
+    try {
+      let blob: Blob;
+      if (this.currentSource instanceof Blob) {
+        blob = this.currentSource.type === 'application/pdf'
+          ? this.currentSource
+          : new Blob([await this.currentSource.arrayBuffer()], { type: 'application/pdf' });
+      } else if (this.currentSource instanceof Uint8Array) {
+        blob = new Blob([this.currentSource.slice().buffer as ArrayBuffer], { type: 'application/pdf' });
+      } else if (this.currentSource instanceof ArrayBuffer) {
+        blob = new Blob([this.currentSource.slice(0)], { type: 'application/pdf' });
+      } else {
+        const res = await fetch(this.currentSource);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        blob = new Blob([await res.arrayBuffer()], { type: 'application/pdf' });
+      }
+
+      const url = URL.createObjectURL(blob);
+      const iframe = document.createElement('iframe');
+      iframe.style.position = 'fixed';
+      iframe.style.right = '0';
+      iframe.style.bottom = '0';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = '0';
+      iframe.setAttribute('aria-hidden', 'true');
+      iframe.src = url;
+
+      const cleanup = () => {
+        setTimeout(() => {
+          iframe.remove();
+          URL.revokeObjectURL(url);
+        }, 60_000);
+      };
+
+      iframe.onload = () => {
+        try {
+          iframe.contentWindow?.focus();
+          iframe.contentWindow?.print();
+        } catch {
+          window.open(url, '_blank', 'noopener,noreferrer');
+        }
+        cleanup();
+      };
+
+      document.body.appendChild(iframe);
+    } catch (err: any) {
+      this.toast.show(`Print failed: ${err?.message || err}`, 'error');
+    }
   }
 
   public downloadDocument(): void {
     if (!this.currentSource) return;
 
+    const filename = this.layout.docTitleEl?.textContent || 'document.pdf';
     if (typeof this.currentSource === 'string') {
       const a = document.createElement('a');
       a.href = this.currentSource;
-      a.download = this.layout.docTitleEl.textContent || 'document.pdf';
+      a.download = filename;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-    } else if (this.currentSource instanceof Blob) {
-      const url = URL.createObjectURL(this.currentSource);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = this.layout.docTitleEl.textContent || 'document.pdf';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return;
     }
+
+    let blob: Blob;
+    if (this.currentSource instanceof Blob) {
+      blob = this.currentSource;
+    } else if (this.currentSource instanceof Uint8Array) {
+      blob = new Blob([this.currentSource.slice().buffer as ArrayBuffer], { type: 'application/pdf' });
+    } else {
+      blob = new Blob([this.currentSource.slice(0)], { type: 'application/pdf' });
+    }
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   public getIntelligence(): DocumentIntelligence | null {
