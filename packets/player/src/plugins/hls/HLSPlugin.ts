@@ -71,15 +71,48 @@ export class HLSPlugin implements ExtPlayerPlugin {
           { id: 'auto', label: 'Auto (ABR)', bitrate: 0 }
         ];
 
-        data.levels.forEach((level, index) => {
-          const label = level.height ? `${level.height}p` : `Level ${index + 1}`;
-          qualities.push({
-            id: index,
-            label,
-            height: level.height,
-            bitrate: level.bitrate
+        const videoLevels = data.levels
+          .map((level, index) => ({ level, index }))
+          .filter(({ level }) => Boolean(level.height && level.height > 0));
+
+        if (videoLevels.length > 0) {
+          // Deduplicate by height, keeping the highest-bitrate variant for each resolution
+          const bestByHeight = new Map<number, { level: typeof data.levels[number]; index: number }>();
+          for (const entry of videoLevels) {
+            const h = entry.level.height;
+            const prev = bestByHeight.get(h);
+            if (!prev || (entry.level.bitrate || 0) > (prev.level.bitrate || 0)) {
+              bestByHeight.set(h, entry);
+            }
+          }
+
+          const sorted = Array.from(bestByHeight.values()).sort(
+            (a, b) => (b.level.height || 0) - (a.level.height || 0)
+          );
+
+          for (const { level, index } of sorted) {
+            const h = level.height;
+            const label = h >= 2160 ? `${h}p (4K)` : `${h}p`;
+            qualities.push({
+              id: index,
+              label,
+              height: h,
+              bitrate: level.bitrate
+            });
+          }
+        } else {
+          data.levels.forEach((level, index) => {
+            const label = level.bitrate
+              ? `${Math.round(level.bitrate / 1000)} kbps`
+              : `Level ${index + 1}`;
+            qualities.push({
+              id: index,
+              label,
+              height: level.height,
+              bitrate: level.bitrate
+            });
           });
-        });
+        }
 
         this.player.setQualities(qualities);
         this.player.emit('ready');
