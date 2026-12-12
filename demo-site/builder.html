@@ -4,27 +4,23 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Builder - @cristianobleve/player</title>
-  <meta name="description" content="Configure presets, accent colors, controls, and export ready-to-paste @cristianobleve/player code." />
-  <meta property="og:type" content="website" />
-  <meta property="og:title" content="Builder - @cristianobleve/player" />
-  <meta property="og:description" content="Configure presets, accent colors, controls, and export ready-to-paste @cristianobleve/player code." />
-  <meta property="og:image" content="/seo.png" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Builder - @cristianobleve/player" />
-  <meta name="twitter:description" content="Configure presets, accent colors, controls, and export ready-to-paste @cristianobleve/player code." />
-  <meta name="twitter:image" content="/seo.png" />
+  <meta name="description" content="Configure accent colors, atomic playback locks, clip ranges, controls, and export ready-to-paste @cristianobleve/player code." />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="stylesheet" href="/src/site.css" />
 </head>
 <body>
   <header id="site-header"></header>
 
-  <main class="site-shell">
-    <div class="builder-layout">
-      <section class="builder-stage" aria-label="Live preview">
-        <div>
-          <h1 class="section-title">Interactive Builder</h1>
-          <p class="section-desc">Configure source, format, theme, and controls. Both the live player and code snippet update in real time.</p>
+  <main class="site-shell" style="padding-top: 8.5rem; padding-bottom: 6rem;">
+    <div style="display: flex; flex-direction: column; gap: 3rem;">
+      <!-- Top Header + Live Player Preview -->
+      <section class="builder-stage" aria-label="Live preview" style="width: 100%;">
+        <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.5rem; margin-bottom: 0.5rem;">
+          <div style="display: flex; flex-direction: column; gap: 0.65rem; max-width: 60ch;">
+            <h1 class="section-title">Interactive Player Builder</h1>
+            <p class="section-desc">Test every atomic playback rule, range cut, accent color, and UI control live. Copy the generated snippet directly into your project.</p>
+          </div>
+          <a href="/docs?pkg=player" class="btn">Back to Docs</a>
         </div>
 
         <div class="seg-group" role="group" aria-label="Viewport width simulator">
@@ -39,8 +35,139 @@
             <div id="builder-player-host"></div>
           </div>
         </div>
+      </section>
 
-        <div class="code-panel">
+      <!-- Bottom Split: Configurator + Generated Code -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 2.25rem; align-items: start;">
+        <aside class="inspector-panel" aria-label="Options configurator" style="position: static; max-height: none;">
+          <div class="inspector-group">
+            <span class="inspector-label">Media Source</span>
+            <div class="seg-group" role="group" aria-label="Quick source">
+              <button type="button" class="seg-btn is-active" data-src-preset="trailer">MP4</button>
+              <button type="button" class="seg-btn" data-src-preset="hls">HLS</button>
+              <button type="button" class="seg-btn" data-src-preset="audio">Audio</button>
+              <button type="button" class="seg-btn" data-src-preset="youtube">YouTube</button>
+              <button type="button" class="seg-btn" data-src-preset="vimeo">Vimeo</button>
+            </div>
+            <div class="field-row">
+              <label for="opt-src">Source URL (src)</label>
+              <input id="opt-src" type="text" class="input-control" />
+            </div>
+            <div class="field-row">
+              <label for="opt-title">Overlay Title (title)</label>
+              <input id="opt-title" type="text" class="input-control" value="Live Preview" />
+            </div>
+          </div>
+
+          <div class="inspector-group">
+            <span class="inspector-label">Preset &amp; Aspect Ratio</span>
+            <div class="seg-group" role="group" aria-label="Player preset">
+              <button type="button" class="seg-btn is-active" data-preset="video">Video</button>
+              <button type="button" class="seg-btn" data-preset="audio">Audio</button>
+              <button type="button" class="seg-btn" data-preset="background">Background</button>
+              <button type="button" class="seg-btn" data-preset="live-video">Live</button>
+            </div>
+            <div class="seg-group" role="group" aria-label="Aspect ratio">
+              <button type="button" class="seg-btn is-active" data-aspect="">Auto</button>
+              <button type="button" class="seg-btn" data-aspect="16/9">16:9</button>
+              <button type="button" class="seg-btn" data-aspect="9/16">9:16</button>
+              <button type="button" class="seg-btn" data-aspect="4/3">4:3</button>
+              <button type="button" class="seg-btn" data-aspect="1/1">1:1</button>
+            </div>
+          </div>
+
+          <div class="inspector-group">
+            <span class="inspector-label">Accent Color (themeColor)</span>
+            <div class="swatch-row" role="group" aria-label="Accent color">
+              <button type="button" class="swatch-btn is-active" data-color="#ffffff" style="background:#ffffff" aria-label="White"></button>
+              <button type="button" class="swatch-btn" data-color="#0052cc" style="background:#0052cc" aria-label="Blue"></button>
+              <button type="button" class="swatch-btn" data-color="#e11d48" style="background:#e11d48" aria-label="Red"></button>
+              <button type="button" class="swatch-btn" data-color="#16a34a" style="background:#16a34a" aria-label="Green"></button>
+              <button type="button" class="swatch-btn" data-color="#f59e0b" style="background:#f59e0b" aria-label="Amber"></button>
+              <input id="opt-theme-color" type="color" class="swatch-btn" value="#ffffff" aria-label="Custom color" />
+            </div>
+          </div>
+
+          <div class="inspector-group">
+            <span class="inspector-label">Fullscreen Rule (fullscreenMode)</span>
+            <div class="seg-group" role="group" aria-label="Fullscreen mode">
+              <button type="button" class="seg-btn is-active" data-fs-mode="all">all</button>
+              <button type="button" class="seg-btn" data-fs-mode="button">button</button>
+              <button type="button" class="seg-btn" data-fs-mode="dblclick">dblclick</button>
+              <button type="button" class="seg-btn" data-fs-mode="none">none</button>
+            </div>
+          </div>
+
+          <div class="inspector-group">
+            <span class="inspector-label">Atomic Playback Locks</span>
+            <div class="switch-list">
+              <label class="ui-switch-row"><span>allowPause</span><input id="opt-allow-pause" type="checkbox" class="ui-switch-input" checked /></label>
+              <label class="ui-switch-row"><span>allowSeek</span><input id="opt-allow-seek" type="checkbox" class="ui-switch-input" checked /></label>
+              <label class="ui-switch-row"><span>allowForward</span><input id="opt-allow-forward" type="checkbox" class="ui-switch-input" checked /></label>
+              <label class="ui-switch-row"><span>allowRewind</span><input id="opt-allow-rewind" type="checkbox" class="ui-switch-input" checked /></label>
+              <label class="ui-switch-row"><span>allowPlaybackRateChange</span><input id="opt-allow-rate" type="checkbox" class="ui-switch-input" checked /></label>
+              <label class="ui-switch-row"><span>protectSource</span><input id="opt-protect-source" type="checkbox" class="ui-switch-input" checked /></label>
+            </div>
+          </div>
+
+          <div class="inspector-group">
+            <span class="inspector-label">Range Cut &amp; Speed</span>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+              <div class="field-row">
+                <label for="opt-start-time">startTime (s)</label>
+                <input id="opt-start-time" type="number" min="0" step="1" value="0" class="input-control" />
+              </div>
+              <div class="field-row">
+                <label for="opt-end-time">endTime (s, 0 = full)</label>
+                <input id="opt-end-time" type="number" min="0" step="1" value="0" class="input-control" />
+              </div>
+              <div class="field-row">
+                <label for="opt-max-duration">maxDuration (s)</label>
+                <input id="opt-max-duration" type="number" min="0" step="1" value="0" class="input-control" />
+              </div>
+              <div class="field-row">
+                <label for="opt-skip-seconds">skipSeconds (s)</label>
+                <input id="opt-skip-seconds" type="number" min="1" step="1" value="10" class="input-control" />
+              </div>
+              <div class="field-row" style="grid-column: 1 / -1;">
+                <label for="opt-playback-rate">playbackRate</label>
+                <input id="opt-playback-rate" type="number" min="0.25" max="4" step="0.25" value="1" class="input-control" />
+              </div>
+            </div>
+          </div>
+
+          <div class="inspector-group">
+            <span class="inspector-label">Behavior &amp; UI</span>
+            <div class="switch-list">
+              <label class="ui-switch-row"><span>autoplay</span><input id="opt-autoplay" type="checkbox" class="ui-switch-input" /></label>
+              <label class="ui-switch-row"><span>muted</span><input id="opt-muted" type="checkbox" class="ui-switch-input" /></label>
+              <label class="ui-switch-row"><span>loop</span><input id="opt-loop" type="checkbox" class="ui-switch-input" /></label>
+              <label class="ui-switch-row"><span>showControls</span><input id="opt-show-controls" type="checkbox" class="ui-switch-input" checked /></label>
+              <label class="ui-switch-row"><span>showTitle</span><input id="opt-show-title" type="checkbox" class="ui-switch-input" checked /></label>
+              <label class="ui-switch-row"><span>showTime</span><input id="opt-show-time" type="checkbox" class="ui-switch-input" checked /></label>
+              <label class="ui-switch-row"><span>showLoopBtn</span><input id="opt-show-loop-btn" type="checkbox" class="ui-switch-input" checked /></label>
+              <label class="ui-switch-row"><span>showUnmuteBanner</span><input id="opt-unmute-banner" type="checkbox" class="ui-switch-input" checked /></label>
+              <label class="ui-switch-row"><span>ambientGlow</span><input id="opt-ambient-glow" type="checkbox" class="ui-switch-input" /></label>
+              <label class="ui-switch-row"><span>autoPoster</span><input id="opt-auto-poster" type="checkbox" class="ui-switch-input" checked /></label>
+              <label class="ui-switch-row"><span>useShortcuts</span><input id="opt-shortcuts" type="checkbox" class="ui-switch-input" checked /></label>
+            </div>
+          </div>
+
+          <div class="inspector-group">
+            <span class="inspector-label">Control Bar Buttons</span>
+            <div class="chip-group" role="group" aria-label="Visible buttons">
+              <button type="button" class="chip-btn is-active" data-ctrl="play">play</button>
+              <button type="button" class="chip-btn is-active" data-ctrl="volume">volume</button>
+              <button type="button" class="chip-btn is-active" data-ctrl="time">time</button>
+              <button type="button" class="chip-btn is-active" data-ctrl="settings">settings</button>
+              <button type="button" class="chip-btn is-active" data-ctrl="cast">cast</button>
+              <button type="button" class="chip-btn is-active" data-ctrl="pip">pip</button>
+              <button type="button" class="chip-btn is-active" data-ctrl="fullscreen">fullscreen</button>
+            </div>
+          </div>
+        </aside>
+
+        <div class="code-panel" style="position: sticky; top: 5.5rem;">
           <div class="code-panel-header">
             <div class="seg-group" role="group" aria-label="Code format">
               <button type="button" class="seg-btn is-active" data-code-tab="ts">TypeScript / ESM</button>
@@ -50,95 +177,7 @@
           </div>
           <pre class="code-pre"><code id="generated-code"></code></pre>
         </div>
-      </section>
-
-      <aside class="inspector-panel" aria-label="Options configurator">
-        <div class="inspector-group">
-          <span class="inspector-label">Media Source</span>
-          <div class="seg-group" role="group" aria-label="Quick source">
-            <button type="button" class="seg-btn is-active" data-src-preset="trailer">MP4</button>
-            <button type="button" class="seg-btn" data-src-preset="hls">HLS</button>
-            <button type="button" class="seg-btn" data-src-preset="audio">Audio</button>
-            <button type="button" class="seg-btn" data-src-preset="youtube">YouTube</button>
-            <button type="button" class="seg-btn" data-src-preset="vimeo">Vimeo</button>
-          </div>
-          <div class="field-row">
-            <label for="opt-src">Source URL (src)</label>
-            <input id="opt-src" type="text" class="input-control" />
-          </div>
-          <div class="field-row">
-            <label for="opt-title">Overlay Title (title)</label>
-            <input id="opt-title" type="text" class="input-control" value="Live Preview" />
-          </div>
-        </div>
-
-        <div class="inspector-group">
-          <span class="inspector-label">Preset</span>
-          <div class="seg-group" role="group" aria-label="Player preset">
-            <button type="button" class="seg-btn is-active" data-preset="video">Video</button>
-            <button type="button" class="seg-btn" data-preset="audio">Audio</button>
-            <button type="button" class="seg-btn" data-preset="background">Background</button>
-            <button type="button" class="seg-btn" data-preset="live-video">Live</button>
-          </div>
-        </div>
-
-        <div class="inspector-group">
-          <span class="inspector-label">Aspect Ratio</span>
-          <div class="seg-group" role="group" aria-label="Aspect ratio">
-            <button type="button" class="seg-btn is-active" data-aspect="">Auto</button>
-            <button type="button" class="seg-btn" data-aspect="16/9">16:9</button>
-            <button type="button" class="seg-btn" data-aspect="9/16">9:16</button>
-            <button type="button" class="seg-btn" data-aspect="4/3">4:3</button>
-            <button type="button" class="seg-btn" data-aspect="1/1">1:1</button>
-          </div>
-        </div>
-
-        <div class="inspector-group">
-          <span class="inspector-label">Theme &amp; Accent Color</span>
-          <div class="seg-group" role="group" aria-label="Player theme">
-            <button type="button" class="seg-btn is-active" data-theme="monochrome">Monochrome</button>
-            <button type="button" class="seg-btn" data-theme="obsidian">Obsidian</button>
-            <button type="button" class="seg-btn" data-theme="cinema">Cinema</button>
-            <button type="button" class="seg-btn" data-theme="nordic">Nordic</button>
-          </div>
-          <div class="swatch-row" role="group" aria-label="Accent color">
-            <button type="button" class="swatch-btn is-active" data-color="#ffffff" style="background:#ffffff" aria-label="White"></button>
-            <button type="button" class="swatch-btn" data-color="#0052cc" style="background:#0052cc" aria-label="Blue"></button>
-            <button type="button" class="swatch-btn" data-color="#e11d48" style="background:#e11d48" aria-label="Red"></button>
-            <button type="button" class="swatch-btn" data-color="#16a34a" style="background:#16a34a" aria-label="Green"></button>
-            <button type="button" class="swatch-btn" data-color="#f59e0b" style="background:#f59e0b" aria-label="Amber"></button>
-            <input id="opt-theme-color" type="color" class="swatch-btn" value="#ffffff" aria-label="Custom color" />
-          </div>
-        </div>
-
-        <div class="inspector-group">
-          <span class="inspector-label">Behavior &amp; UI</span>
-          <div class="switch-list">
-            <label class="ui-switch-row"><span>autoplay</span><input id="opt-autoplay" type="checkbox" class="ui-switch-input" /></label>
-            <label class="ui-switch-row"><span>muted</span><input id="opt-muted" type="checkbox" class="ui-switch-input" /></label>
-            <label class="ui-switch-row"><span>loop</span><input id="opt-loop" type="checkbox" class="ui-switch-input" /></label>
-            <label class="ui-switch-row"><span>showControls</span><input id="opt-show-controls" type="checkbox" class="ui-switch-input" checked /></label>
-            <label class="ui-switch-row"><span>showTitle</span><input id="opt-show-title" type="checkbox" class="ui-switch-input" checked /></label>
-            <label class="ui-switch-row"><span>showTime</span><input id="opt-show-time" type="checkbox" class="ui-switch-input" checked /></label>
-            <label class="ui-switch-row"><span>unmuteBanner</span><input id="opt-unmute-banner" type="checkbox" class="ui-switch-input" checked /></label>
-            <label class="ui-switch-row"><span>autoPoster</span><input id="opt-auto-poster" type="checkbox" class="ui-switch-input" checked /></label>
-            <label class="ui-switch-row"><span>useShortcuts</span><input id="opt-shortcuts" type="checkbox" class="ui-switch-input" checked /></label>
-          </div>
-        </div>
-
-        <div class="inspector-group">
-          <span class="inspector-label">Control Bar Buttons</span>
-          <div class="chip-group" role="group" aria-label="Visible buttons">
-            <button type="button" class="chip-btn is-active" data-ctrl="play">play</button>
-            <button type="button" class="chip-btn is-active" data-ctrl="volume">volume</button>
-            <button type="button" class="chip-btn is-active" data-ctrl="time">time</button>
-            <button type="button" class="chip-btn is-active" data-ctrl="settings">settings</button>
-            <button type="button" class="chip-btn is-active" data-ctrl="cast">cast</button>
-            <button type="button" class="chip-btn is-active" data-ctrl="pip">pip</button>
-            <button type="button" class="chip-btn is-active" data-ctrl="fullscreen">fullscreen</button>
-          </div>
-        </div>
-      </aside>
+      </div>
     </div>
   </main>
 

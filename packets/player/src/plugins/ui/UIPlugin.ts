@@ -239,6 +239,16 @@ export class UIPlugin implements ExtPlayerPlugin {
     }
 
     // Control Array Filtering & Feature Availability Detection
+    const hasPlayControl =
+      opts.showControls &&
+      opts.controls !== false &&
+      opts.preset !== 'background' &&
+      (!Array.isArray(opts.controls) || opts.controls.includes('play'));
+
+    if (!hasPlayControl) {
+      this.bigPlayBtn.style.display = 'none';
+    }
+
     if (!opts.showControls || opts.controls === false || opts.preset === 'background') {
       this.controlsBar.classList.add('hidden');
     } else if (Array.isArray(opts.controls)) {
@@ -271,7 +281,7 @@ export class UIPlugin implements ExtPlayerPlugin {
       this.pipBtn.setAttribute('data-availability', 'available');
     }
 
-    if (isAudioOnly) {
+    if (isAudioOnly || opts.fullscreenMode === 'none' || opts.fullscreenMode === 'dblclick') {
       this.fullscreenBtn.style.display = 'none';
     }
   }
@@ -335,14 +345,22 @@ export class UIPlugin implements ExtPlayerPlugin {
             this.handleUserActivity();
             return;
           }
-          this.player.togglePlay();
+          if (this.canSurfaceTogglePlay()) {
+            this.player.togglePlay();
+          }
           return;
         }
 
-        this.player.togglePlay();
+        if (this.canSurfaceTogglePlay()) {
+          this.player.togglePlay();
+        }
       };
 
       const handleSurfaceDblClick = (e: MouseEvent) => {
+        const mode = this.player.options.fullscreenMode;
+        if (mode !== 'all' && mode !== 'dblclick') {
+          return;
+        }
         const target = e.target as HTMLElement;
         if (
           target.closest('.ext-player-controls') ||
@@ -490,7 +508,11 @@ export class UIPlugin implements ExtPlayerPlugin {
       }
     }, { signal });
     this.pipBtn.addEventListener('click', () => this.player.togglePictureInPicture(), { signal });
-    this.fullscreenBtn.addEventListener('click', () => this.player.toggleFullscreen(), { signal });
+    this.fullscreenBtn.addEventListener('click', () => {
+      const mode = this.player.options.fullscreenMode;
+      if (mode !== 'all' && mode !== 'button') return;
+      this.player.toggleFullscreen();
+    }, { signal });
 
     // Activity tracker for hiding controls
     if (this.player.options.showControls) {
@@ -673,6 +695,20 @@ export class UIPlugin implements ExtPlayerPlugin {
     this.root.addEventListener('click', () => hideTooltip(), { signal });
   }
 
+  private canSurfaceTogglePlay(): boolean {
+    const opts = this.player.options;
+    if (!opts.showControls || opts.controls === false || opts.preset === 'background') {
+      return false;
+    }
+    if (Array.isArray(opts.controls) && !opts.controls.includes('play')) {
+      return false;
+    }
+    if (!this.player.isPaused() && opts.allowPause === false) {
+      return false;
+    }
+    return true;
+  }
+
   private handleUserActivity(): void {
     if (!this.player.options.showControls) return;
     this.root.classList.add('user-active');
@@ -852,7 +888,7 @@ export class UIPlugin implements ExtPlayerPlugin {
           <span class="v10-menu-label">Speed</span>
         </div>
         <div class="v10-menu-right">
-          <span class="v10-menu-value">${this.activeSpeed === 1.0 ? 'Standard' : this.activeSpeed + '×'}</span>
+          <span class="v10-menu-value">${this.activeSpeed === 1.0 ? 'Standard' : `${this.activeSpeed} x`}</span>
           ${PLAYER_ICONS.chevronRight}
         </div>
       </div>
@@ -871,7 +907,6 @@ export class UIPlugin implements ExtPlayerPlugin {
         const target = (e.currentTarget as HTMLElement).dataset.navigate as 'speed' | 'quality';
         this.currentMenuView = target;
         this.settingsMenu.classList.remove('anim-back', 'anim-forward');
-        void this.settingsMenu.offsetWidth;
         this.settingsMenu.classList.add('anim-forward');
         this.renderSettingsContent();
       });
@@ -897,7 +932,7 @@ export class UIPlugin implements ExtPlayerPlugin {
       <div class="v10-submenu-list">
         ${speeds.map(speed => {
           const isActive = this.activeSpeed === speed;
-          const label = speed === 1.0 ? '1×' : `${speed}×`;
+          const label = `${speed} x`;
           return `
             <div class="v10-submenu-item ${isActive ? 'active' : ''}" data-speed="${speed}">
               <span>${label}</span>
@@ -911,7 +946,6 @@ export class UIPlugin implements ExtPlayerPlugin {
     this.settingsMenu.querySelector('#back-to-main')!.addEventListener('click', () => {
       this.currentMenuView = 'main';
       this.settingsMenu.classList.remove('anim-back', 'anim-forward');
-      void this.settingsMenu.offsetWidth;
       this.settingsMenu.classList.add('anim-back');
       this.renderSettingsContent();
     });
@@ -954,7 +988,6 @@ export class UIPlugin implements ExtPlayerPlugin {
     this.settingsMenu.querySelector('#back-to-main')!.addEventListener('click', () => {
       this.currentMenuView = 'main';
       this.settingsMenu.classList.remove('anim-back', 'anim-forward');
-      void this.settingsMenu.offsetWidth;
       this.settingsMenu.classList.add('anim-back');
       this.renderSettingsContent();
     });

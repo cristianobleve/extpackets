@@ -154,9 +154,6 @@ export class PdfCompiler {
               <button type="button" class="ext-pc-menu-item" id="ext-pc-menu-export-pdf" role="menuitem">
                 ${ICONS.download} <span>Export PDF</span>
               </button>
-              <button type="button" class="ext-pc-menu-item" id="ext-pc-menu-evidence" role="menuitem">
-                ${ICONS.shieldCheck} <span>Export Evidence JSON</span>
-              </button>
               <div class="ext-pc-menu-sep"></div>
               <button type="button" class="ext-pc-menu-item" id="ext-pc-theme-btn" role="menuitem">
                 <span id="ext-pc-theme-icon">${isLight ? ICONS.moon : ICONS.sun}</span>
@@ -239,10 +236,6 @@ export class PdfCompiler {
     });
     this.targetEl.querySelector('#ext-pc-menu-export-pdf')?.addEventListener('click', () => {
       this.exportPdf();
-      moreWrap.classList.remove('open');
-    });
-    this.targetEl.querySelector('#ext-pc-menu-evidence')?.addEventListener('click', () => {
-      this.exportEvidenceJson();
       moreWrap.classList.remove('open');
     });
 

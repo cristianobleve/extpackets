@@ -66,22 +66,22 @@ export class ShortcutsPlugin implements ExtPlayerPlugin {
 
       case 'arrowleft':
         e.preventDefault();
-        this.player.seek(this.player.getCurrentTime() - 5);
+        this.player.skip(-5);
         break;
 
       case 'j':
         e.preventDefault();
-        this.player.seek(this.player.getCurrentTime() - 10);
+        this.player.skipBackward();
         break;
 
       case 'arrowright':
         e.preventDefault();
-        this.player.seek(this.player.getCurrentTime() + 5);
+        this.player.skip(5);
         break;
 
       case 'l':
         e.preventDefault();
-        this.player.seek(this.player.getCurrentTime() + 10);
+        this.player.skipForward();
         break;
 
       case 'arrowup':
@@ -96,6 +96,7 @@ export class ShortcutsPlugin implements ExtPlayerPlugin {
 
       case 'f':
         if (this.player.options.preset === 'audio') return;
+        if (this.player.options.fullscreenMode !== 'all') return;
         e.preventDefault();
         this.player.toggleFullscreen();
         break;
@@ -131,12 +132,14 @@ export class ShortcutsPlugin implements ExtPlayerPlugin {
 
       case '>':
       case '.':
+        if (this.player.options.allowPlaybackRateChange === false) return;
         e.preventDefault();
         this.player.setPlaybackRate(Math.min(2.0, (this.player.videoElement.playbackRate || 1.0) + 0.25));
         break;
 
       case '<':
       case ',':
+        if (this.player.options.allowPlaybackRateChange === false) return;
         e.preventDefault();
         this.player.setPlaybackRate(Math.max(0.25, (this.player.videoElement.playbackRate || 1.0) - 0.25));
         break;

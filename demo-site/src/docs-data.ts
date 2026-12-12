@@ -18,6 +18,7 @@ export interface PackageDocsData {
   nestedDesc?: string;
   nestedRows?: DocRow[];
   nestedLink?: { href: string; label: string };
+  nestedLinks?: { href: string; label: string; primary?: boolean }[];
   methods: DocRow[];
 }
 
@@ -52,9 +53,19 @@ const player = new PlayerCore('#video-container', {
       { name: 'target', type: 'string | HTMLElement', def: 'required', desc: 'Target selector or DOM element.' },
       { name: 'src', type: 'string', def: 'undefined', desc: 'MP4, WebM, HLS (.m3u8), DASH (.mpd), YouTube, Vimeo, or audio URL.' },
       { name: 'preset', type: "'video' | 'audio' | 'background' | 'live-video' | 'live-audio'", def: "'video'", desc: 'Layout and behavior preset.' },
-      { name: 'theme', type: "'monochrome' | 'obsidian' | 'cinema' | 'nordic' | 'v10' | string", def: "'monochrome'", desc: 'Built-in skin or custom theme name.' },
-      { name: 'themeColor', type: 'string', def: "'#3b82f6'", desc: 'Primary accent color for player controls.' },
+      { name: 'themeColor', type: 'string', def: "'#ffffff'", desc: 'Primary accent color for player controls.' },
       { name: 'aspectRatio', type: 'string', def: "'16/9'", desc: 'Explicit CSS aspect-ratio (e.g. 16/9, 9/16, 21/9, auto).' },
+      { name: 'allowPause', type: 'boolean', def: 'true', desc: 'Lock playback so users cannot pause via click, button, or keyboard when false.' },
+      { name: 'allowSeek', type: 'boolean', def: 'true', desc: 'Allow or block seeking along the timeline, API, and shortcuts.' },
+      { name: 'allowForward', type: 'boolean', def: 'true', desc: 'Allow seeking forward past the current playback position.' },
+      { name: 'allowRewind', type: 'boolean', def: 'true', desc: 'Allow seeking backward before the current playback position.' },
+      { name: 'skipSeconds', type: 'number', def: '10', desc: 'Step in seconds used by skipForward(), skipBackward(), and J/L keys.' },
+      { name: 'startTime', type: 'number', def: '0', desc: 'Virtual clip start time in seconds.' },
+      { name: 'endTime', type: 'number', def: '0', desc: 'Virtual clip end time in seconds (0 = full duration).' },
+      { name: 'maxDuration', type: 'number', def: '0', desc: 'Optional cap on playable duration from startTime (0 = unlimited).' },
+      { name: 'playbackRate', type: 'number', def: '1', desc: 'Initial playback speed.' },
+      { name: 'allowPlaybackRateChange', type: 'boolean', def: 'true', desc: 'Allow changing playback speed via shortcuts.' },
+      { name: 'fullscreenMode', type: "'all' | 'button' | 'dblclick' | 'none'", def: "'all'", desc: 'Control how fullscreen can be triggered. Set none to block button, double-click, F shortcut, and API entry.' },
       { name: 'poster', type: 'string', def: 'undefined', desc: 'Custom poster image URL.' },
       { name: 'autoPoster', type: 'boolean', def: 'true', desc: 'Automatically extract a poster frame from the video.' },
       { name: 'posterTime', type: 'number', def: '1.5', desc: 'Timestamp in seconds for autoPoster capture.' },
@@ -75,13 +86,19 @@ const player = new PlayerCore('#video-container', {
       { name: 'protectSource', type: 'boolean', def: 'true', desc: 'Disable context menu, drag, download, and Ctrl+S.' },
       { name: 'drm', type: 'DRMOptions', def: 'undefined', desc: 'Widevine, FairPlay, PlayReady, and ClearKey EME configuration.' },
     ],
-    nestedTitle: 'Advanced DRM Options & Backend Integration',
-    nestedDesc: 'ExtPlayer handles EME and Shaka Player on the client. Review the full guide for CENC/CBCS packaging, licenseUrl POST requests, dynamic headers, and local ClearKey testing.',
-    nestedLink: { href: '/drm-guide', label: 'Open Advanced DRM Guide' },
+    nestedTitle: 'Interactive Builder & Advanced DRM Guide',
+    nestedDesc: 'Configure every atomic control, range cut, and accent color live in the Interactive Builder, or read the DRM backend guide.',
+    nestedLinks: [
+      { href: '/builder', label: 'Open Live Builder', primary: true },
+      { href: '/drm-guide', label: 'DRM Guide' },
+    ],
     methods: [
-      { name: 'play() / pause() / togglePlay()', type: 'void | Promise', def: '-', desc: 'Control playback state.' },
+      { name: 'play() / pause() / togglePlay()', type: 'void | Promise', def: '-', desc: 'Control playback state (respects allowPause).' },
+      { name: 'skip(seconds) / skipForward() / skipBackward()', type: 'void', def: '-', desc: 'Relative jump clamped to range and allowSeek/allowForward/allowRewind.' },
+      { name: 'setRange(startTime?, endTime?)', type: 'void', def: '-', desc: 'Update virtual clip start and end without reloading the source.' },
+      { name: 'setAllowPause(allowed) / setAllowSeek(allowed)', type: 'void', def: '-', desc: 'Lock or unlock pause and seek dynamically at runtime.' },
+      { name: 'setFullscreenMode(mode)', type: 'void', def: '-', desc: 'Switch fullscreen trigger policy at runtime (all, button, dblclick, none).' },
       { name: 'loadSource(src)', type: 'void', def: '-', desc: 'Switch active video/stream source at runtime.' },
-      { name: 'setTheme(theme)', type: 'void', def: '-', desc: 'Update skin theme dynamically.' },
       { name: 'destroy()', type: 'void', def: '-', desc: 'Tear down DOM, listeners, and active media engines.' },
     ],
   },

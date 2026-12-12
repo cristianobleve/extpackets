@@ -45,6 +45,8 @@ export interface QualityLevel {
   src?: string;     // Direct video source URL for multi-bitrate MP4s
 }
 
+export type FullscreenMode = 'all' | 'button' | 'dblclick' | 'none';
+
 export interface ExtPlayerOptions {
   /** Target element selector or HTMLElement */
   target: string | HTMLElement;
@@ -114,6 +116,28 @@ export interface ExtPlayerOptions {
   aspectRatio?: string;
   /** Disable right-click, drag, download controlsList and Ctrl+S on media surface (default: true) */
   protectSource?: boolean;
+  /** Allow pausing playback (default: true). Set false to lock continuous playback. */
+  allowPause?: boolean;
+  /** Allow seeking along the timeline and via API/shortcuts (default: true) */
+  allowSeek?: boolean;
+  /** Allow seeking forward past current playback position (default: true) */
+  allowForward?: boolean;
+  /** Allow seeking backward before current playback position (default: true) */
+  allowRewind?: boolean;
+  /** Step in seconds used by skipForward()/skipBackward() and J/L shortcuts (default: 10) */
+  skipSeconds?: number;
+  /** Clip start time in seconds for virtual trimming/cutting (default: 0) */
+  startTime?: number;
+  /** Clip end time in seconds for virtual trimming/cutting (0 = full duration) */
+  endTime?: number;
+  /** Optional max playable duration in seconds starting from startTime (0 = unlimited) */
+  maxDuration?: number;
+  /** Initial playback speed (default: 1.0) */
+  playbackRate?: number;
+  /** Allow changing playback rate via API/shortcuts (default: true) */
+  allowPlaybackRateChange?: boolean;
+  /** Fullscreen trigger policy: 'all' (button + double-click + F), 'button', 'dblclick', or 'none' (default: 'all') */
+  fullscreenMode?: FullscreenMode;
 }
 
 export interface ExtPlayerPlugin {
@@ -175,6 +199,13 @@ export interface ExtPlayerInstance {
   getDuration(): number;
   getVolume(): number;
   seek(timeInSeconds: number): void;
+  skip(seconds: number): void;
+  skipForward(): void;
+  skipBackward(): void;
+  setRange(startTime?: number, endTime?: number): void;
+  setAllowPause(allowed: boolean): void;
+  setAllowSeek(allowed: boolean): void;
+  setFullscreenMode(mode: FullscreenMode): void;
   setVolume(volume: number): void;
   setMuted(muted: boolean): void;
   toggleMute(): void;

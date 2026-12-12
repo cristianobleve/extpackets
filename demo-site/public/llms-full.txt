@@ -61,9 +61,19 @@ const player = new PlayerCore('#video-container', {
 | `target` | `string \| HTMLElement` | `required` | Target selector or DOM element. |
 | `src` | `string` | `undefined` | MP4, WebM, HLS (.m3u8), DASH (.mpd), YouTube, Vimeo, or audio URL. |
 | `preset` | `'video' \| 'audio' \| 'background' \| 'live-video' \| 'live-audio'` | `'video'` | Layout and behavior preset. |
-| `theme` | `'monochrome' \| 'obsidian' \| 'cinema' \| 'nordic' \| 'v10' \| string` | `'monochrome'` | Built-in skin or custom theme name. |
-| `themeColor` | `string` | `'#3b82f6'` | Primary accent color for player controls. |
+| `themeColor` | `string` | `'#ffffff'` | Primary accent color for player controls. |
 | `aspectRatio` | `string` | `'16/9'` | Explicit CSS aspect-ratio (e.g. 16/9, 9/16, 21/9, auto). |
+| `allowPause` | `boolean` | `true` | Lock playback so users cannot pause via click, button, or keyboard when false. |
+| `allowSeek` | `boolean` | `true` | Allow or block seeking along the timeline, API, and shortcuts. |
+| `allowForward` | `boolean` | `true` | Allow seeking forward past the current playback position. |
+| `allowRewind` | `boolean` | `true` | Allow seeking backward before the current playback position. |
+| `skipSeconds` | `number` | `10` | Step in seconds used by skipForward(), skipBackward(), and J/L keys. |
+| `startTime` | `number` | `0` | Virtual clip start time in seconds. |
+| `endTime` | `number` | `0` | Virtual clip end time in seconds (0 = full duration). |
+| `maxDuration` | `number` | `0` | Optional cap on playable duration from startTime (0 = unlimited). |
+| `playbackRate` | `number` | `1` | Initial playback speed. |
+| `allowPlaybackRateChange` | `boolean` | `true` | Allow changing playback speed via shortcuts. |
+| `fullscreenMode` | `'all' \| 'button' \| 'dblclick' \| 'none'` | `'all'` | Control how fullscreen can be triggered. Set none to block button, double-click, F shortcut, and API entry. |
 | `poster` | `string` | `undefined` | Custom poster image URL. |
 | `autoPoster` | `boolean` | `true` | Automatically extract a poster frame from the video. |
 | `posterTime` | `number` | `1.5` | Timestamp in seconds for autoPoster capture. |
@@ -84,19 +94,16 @@ const player = new PlayerCore('#video-container', {
 | `protectSource` | `boolean` | `true` | Disable context menu, drag, download, and Ctrl+S. |
 | `drm` | `DRMOptions` | `undefined` | Widevine, FairPlay, PlayReady, and ClearKey EME configuration. |
 
-## Advanced DRM Options & Backend Integration
-
-ExtPlayer handles EME and Shaka Player on the client. Review the full guide for CENC/CBCS packaging, licenseUrl POST requests, dynamic headers, and local ClearKey testing.
-
-Full guide: https://extpackets.cristianobleve.com/drm-guide
-
 ## Methods & API
 
 | Name | Type | Default | Description |
 |---|---|---|---|
-| `play() / pause() / togglePlay()` | `void \| Promise` | `-` | Control playback state. |
+| `play() / pause() / togglePlay()` | `void \| Promise` | `-` | Control playback state (respects allowPause). |
+| `skip(seconds) / skipForward() / skipBackward()` | `void` | `-` | Relative jump clamped to range and allowSeek/allowForward/allowRewind. |
+| `setRange(startTime?, endTime?)` | `void` | `-` | Update virtual clip start and end without reloading the source. |
+| `setAllowPause(allowed) / setAllowSeek(allowed)` | `void` | `-` | Lock or unlock pause and seek dynamically at runtime. |
+| `setFullscreenMode(mode)` | `void` | `-` | Switch fullscreen trigger policy at runtime (all, button, dblclick, none). |
 | `loadSource(src)` | `void` | `-` | Switch active video/stream source at runtime. |
-| `setTheme(theme)` | `void` | `-` | Update skin theme dynamically. |
 | `destroy()` | `void` | `-` | Tear down DOM, listeners, and active media engines. |
 
 

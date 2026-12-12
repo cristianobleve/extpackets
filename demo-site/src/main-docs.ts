@@ -255,15 +255,19 @@ export function mountPage(): void {
           <p class="docs-section-sub">${doc.nestedDesc}</p>
           ${renderTable(doc.nestedRows, filter)}
         </section>`
-          : doc.nestedLink
+          : doc.nestedLinks?.length || doc.nestedLink
             ? `
         <section class="docs-section-card">
-          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.25rem;">
             <div style="max-width: 58ch;">
               <h3 class="docs-section-title">${doc.nestedTitle}</h3>
               <p class="docs-section-sub" style="margin-bottom: 0;">${doc.nestedDesc}</p>
             </div>
-            <a href="${doc.nestedLink.href}" class="btn btn-primary">${doc.nestedLink.label}</a>
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;">
+              ${(doc.nestedLinks?.length ? doc.nestedLinks : doc.nestedLink ? [{ ...doc.nestedLink, primary: true }] : [])
+                .map((link) => `<a href="${link.href}" class="btn${link.primary ? ' btn-primary' : ''}">${link.label}</a>`)
+                .join('')}
+            </div>
           </div>
         </section>`
             : ''

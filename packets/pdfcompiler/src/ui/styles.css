@@ -14,12 +14,12 @@
   --ext-pc-bg-hover: rgba(255, 255, 255, 0.12);
   --ext-pc-bg-active: rgba(255, 255, 255, 0.2);
 
-  --ext-pc-glass-bg: rgba(22, 22, 26, 0.88);
-  --ext-pc-glass-bg-strong: rgba(20, 20, 24, 0.95);
+  --ext-pc-glass-bg: rgba(22, 22, 26, 0.94);
+  --ext-pc-glass-bg-strong: rgba(20, 20, 24, 0.98);
   --ext-pc-glass-border: rgba(255, 255, 255, 0.18);
   --ext-pc-glass-highlight: rgba(255, 255, 255, 0.12);
   --ext-pc-glass-shadow: 0 14px 34px -8px rgba(0, 0, 0, 0.56), 0 2px 6px rgba(0, 0, 0, 0.3);
-  --ext-pc-glass-filter: blur(22px) saturate(1.8);
+  --ext-pc-glass-filter: blur(32px) saturate(1.9);
 
   --ext-pc-border: rgba(255, 255, 255, 0.14);
   --ext-pc-border-focus: rgba(255, 255, 255, 0.55);
@@ -42,8 +42,8 @@
   --ext-pc-bg-hover: rgba(0, 0, 0, 0.08);
   --ext-pc-bg-active: rgba(0, 0, 0, 0.14);
 
-  --ext-pc-glass-bg: rgba(255, 255, 255, 0.9);
-  --ext-pc-glass-bg-strong: rgba(255, 255, 255, 0.96);
+  --ext-pc-glass-bg: rgba(255, 255, 255, 0.94);
+  --ext-pc-glass-bg-strong: rgba(255, 255, 255, 0.98);
   --ext-pc-glass-border: rgba(0, 0, 0, 0.12);
   --ext-pc-glass-highlight: rgba(255, 255, 255, 0.95);
   --ext-pc-glass-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.2), 0 2px 6px rgba(0, 0, 0, 0.08);

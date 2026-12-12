@@ -43,6 +43,33 @@ function safePdfText(value: string): string {
   return value.replace(/[^\x20-\x7E\xA0-\xFF]/g, '');
 }
 
+function clipToWidth(text: string, font: any, size: number, maxWidth: number): string {
+  const clean = safePdfText(text);
+  if (!clean || font.widthOfTextAtSize(clean, size) <= maxWidth) return clean;
+  const ellipsis = '...';
+  let out = clean;
+  while (out.length > 0 && font.widthOfTextAtSize(out + ellipsis, size) > maxWidth) {
+    out = out.slice(0, -1);
+  }
+  return out.length > 0 ? out + ellipsis : '';
+}
+
+function wrapPdfWords(text: string, maxChars: number): string[] {
+  const words = safePdfText(text).split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let current = '';
+  for (const w of words) {
+    if ((current + ' ' + w).trim().length > maxChars && current) {
+      lines.push(current.trim());
+      current = w;
+    } else {
+      current = (current + ' ' + w).trim();
+    }
+  }
+  if (current.trim()) lines.push(current.trim());
+  return lines;
+}
+
 /**
  * Compiles filled form fields, embeds signatures as crisp PNGs, appends an optional
  * tamper-evident Certificate of Completion page, hashes the final PDF, and returns
@@ -124,13 +151,14 @@ export async function compileSignedPdf(input: CompileInput): Promise<CompiledPdf
     const strVal = typeof field.value === 'string' ? safePdfText(field.value.trim()) : '';
     if (strVal) {
       const fontSize = Math.min(11.5, Math.max(8, h * 0.36));
-      page.drawText(strVal, {
+      const boxMaxWidth = Math.max(20, w - 16);
+      const clipped = clipToWidth(strVal, fontRegular, fontSize, boxMaxWidth);
+      page.drawText(clipped, {
         x: x + 8,
         y: yBottom + (h - fontSize) / 2 + 1,
         size: fontSize,
         font: fontRegular,
-        color: ink,
-        maxWidth: Math.max(20, w - 16)
+        color: ink
       });
     }
   }
@@ -193,14 +221,16 @@ export async function compileSignedPdf(input: CompileInput): Promise<CompiledPdf
     let y = cH - 142;
 
     const writeKV = (k: string, v: string, mono = false) => {
+      const activeFont = mono ? fontMono : fontRegular;
+      const activeSize = mono ? 8.2 : 9.2;
+      const maxValWidth = cW - 242;
       certPage.drawText(safePdfText(k), { x: 52, y, size: 8.5, font: fontBold, color: muted });
-      certPage.drawText(safePdfText(v), {
+      certPage.drawText(clipToWidth(v, activeFont, activeSize, maxValWidth), {
         x: 190,
         y,
-        size: mono ? 8.2 : 9.2,
-        font: mono ? fontMono : fontRegular,
-        color: ink,
-        maxWidth: cW - 242
+        size: activeSize,
+        font: activeFont,
+        color: ink
       });
       y -= 17;
     };
@@ -219,17 +249,22 @@ export async function compileSignedPdf(input: CompileInput): Promise<CompiledPdf
     writeKV('ROLE', signerRole);
     writeKV('IP ADDRESS', audit.getIpAddress(), true);
     writeKV('TIMEZONE', Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
-    writeKV('USER AGENT', audit.getUserAgent().slice(0, 72));
+    const uaLines = wrapPdfWords(audit.getUserAgent(), 68).slice(0, 2);
+    certPage.drawText('USER AGENT', { x: 52, y, size: 8.5, font: fontBold, color: muted });
+    for (const uaLine of uaLines) {
+      certPage.drawText(uaLine, { x: 190, y, size: 8.4, font: fontRegular, color: ink });
+      y -= 12;
+    }
+    y -= 6;
 
-    y -= 8;
+    y -= 6;
     certPage.drawText('ELECTRONIC CONSENT', { x: 52, y, size: 10, font: fontBold, color: ink });
     y -= 18;
-    certPage.drawText(safePdfText(consentStatement.slice(0, 108)), { x: 52, y, size: 8.5, font: fontRegular, color: muted });
-    if (consentStatement.length > 108) {
+    for (const cLine of wrapPdfWords(consentStatement, 96)) {
+      certPage.drawText(cLine, { x: 52, y, size: 8.5, font: fontRegular, color: muted });
       y -= 13;
-      certPage.drawText(safePdfText(consentStatement.slice(108, 220)), { x: 52, y, size: 8.5, font: fontRegular, color: muted });
     }
-    y -= 24;
+    y -= 12;
 
     certPage.drawLine({
       start: { x: 52, y: y + 6 },
