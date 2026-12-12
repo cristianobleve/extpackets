@@ -9,6 +9,7 @@ on:
       - 'packets/lightbox/**'
       - 'packets/uploader/**'
       - 'packets/pdfvisualizer/**'
+      - 'packets/pdfcompiler/**'
       - 'packets/transcoder/**'
       - '.github/workflows/publish-suite.yml'
   workflow_dispatch:
@@ -24,6 +25,7 @@ on:
           - lightbox
           - uploader
           - pdfvisualizer
+          - pdfcompiler
           - transcoder
 
 permissions:
@@ -36,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pkg: [audio, lightbox, uploader, pdfvisualizer, transcoder]
+        pkg: [audio, lightbox, uploader, pdfvisualizer, pdfcompiler, transcoder]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

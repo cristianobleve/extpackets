@@ -26,5 +26,11 @@
   "devDependencies": {
     "@types/node": "^20.11.20",
     "typescript": "^5.3.3"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cristianobleve/extpackets.git",
+    "directory": "packets/transcoder"
+  },
+  "homepage": "https://github.com/cristianobleve/extpackets/tree/main/packets/transcoder#readme"
 }

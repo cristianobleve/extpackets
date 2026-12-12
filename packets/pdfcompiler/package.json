@@ -54,5 +54,11 @@
   "dependencies": {
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^4.10.38"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cristianobleve/extpackets.git",
+    "directory": "packets/pdfcompiler"
+  },
+  "homepage": "https://github.com/cristianobleve/extpackets/tree/main/packets/pdfcompiler#readme"
 }

@@ -32,5 +32,11 @@
   },
   "dependencies": {
     "reicon": "^1.2.6"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cristianobleve/extpackets.git",
+    "directory": "packets/lightbox"
+  },
+  "homepage": "https://github.com/cristianobleve/extpackets/tree/main/packets/lightbox#readme"
 }

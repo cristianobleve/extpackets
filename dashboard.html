@@ -11,6 +11,7 @@
   <!-- Local compiled CSS bundles -->
   <link rel="stylesheet" href="./packets/player/dist/ext-player.css" />
   <link rel="stylesheet" href="./packets/pdfvisualizer/dist/pdf-visualizer.css" />
+  <link rel="stylesheet" href="./packets/pdfcompiler/dist/pdf-compiler.css" />
 
   <style>
     :root {
@@ -869,6 +870,13 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
             <span>PdfVisualizer</span>
           </span>
+          <span class="nav-tag">v1.0.1</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="pdfcompiler">
+          <span class="nav-btn-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3.5H7.5A2.5 2.5 0 0 0 5 6v12a2.5 2.5 0 0 0 2.5 2.5h9A2.5 2.5 0 0 0 19 18V8.5L14 3.5Z"/><polyline points="14 3.5 14 8.5 19 8.5"/><polyline points="9 14 11 16 15 12"/></svg>
+            <span>PdfCompiler</span>
+          </span>
           <span class="nav-tag">v1.0.0</span>
         </button>
 
@@ -1188,6 +1196,24 @@
           </div>
         </section>
 
+        <!-- PDF COMPILER -->
+        <section id="view-pdfcompiler" class="view-section hidden">
+          <div class="panel-header">
+            <div>
+              <h1 class="panel-title">PdfCompiler Sandbox</h1>
+              <p class="panel-desc">@cristianobleve/pdfcompiler - Online PDF contract compiler and legal e-signing with SHA-256, IP logging, and hash-chained audit trail.</p>
+            </div>
+            <div class="panel-actions">
+              <button type="button" class="btn btn-sm btn-primary" id="pcLoadSample">Load Sample Contract</button>
+              <button type="button" class="btn btn-sm" id="pcToggleTheme">Toggle Theme</button>
+              <button type="button" class="btn btn-sm" id="pcRemount">Remount</button>
+            </div>
+          </div>
+          <div class="sandbox-stage full-pdf" style="height: 760px;">
+            <div id="mount-pdfcompiler" style="width: 100%; height: 100%;"></div>
+          </div>
+        </section>
+
         <!-- TRANSCODER CLI -->
         <section id="view-transcoder" class="view-section hidden">
           <div class="panel-header">
@@ -1254,6 +1280,7 @@
   <script src="./packets/lightbox/dist/ext-lightbox.min.js"></script>
   <script src="./packets/uploader/dist/ext-uploader.min.js"></script>
   <script src="./packets/pdfvisualizer/dist/pdf-visualizer.min.js"></script>
+  <script src="./packets/pdfcompiler/dist/pdf-compiler.min.js"></script>
 
   <script>
     (function () {
@@ -1274,7 +1301,8 @@
         { id: '@cristianobleve/audio', view: 'audio', title: 'ExtAudio', version: '1.0.0', desc: 'Audio Player con waveform interattiva, Web Audio API, playlist e velocità.', check: () => Boolean(window.ExtAudio) },
         { id: '@cristianobleve/lightbox', view: 'lightbox', title: 'ExtLightbox', version: '1.0.0', desc: 'Galleria modale immagini/video con zoom, rotazione, miniature e DRM shield.', check: () => Boolean(window.ExtLightbox) },
         { id: '@cristianobleve/uploader', view: 'uploader', title: 'ExtUploader', version: '1.0.0', desc: 'Uploader multi-file drag-and-drop con anteprime, validazione, paste e chunking.', check: () => Boolean(window.ExtUploader) },
-        { id: '@cristianobleve/pdfvisualizer', view: 'pdfvisualizer', title: 'PdfVisualizer', version: '1.0.0', desc: 'Visualizzatore PDF con ricerca, miniature, fullscreen ed estrazione entità.', check: () => Boolean(resolvePdfNamespace().PdfVisualizer) },
+        { id: '@cristianobleve/pdfvisualizer', view: 'pdfvisualizer', title: 'PdfVisualizer', version: '1.0.1', desc: 'Apple-glass PDF viewer with search, thumbnails, fullscreen, and entity extraction.', check: () => Boolean(resolvePdfNamespace().PdfVisualizer) },
+        { id: '@cristianobleve/pdfcompiler', view: 'pdfcompiler', title: 'PdfCompiler', version: '1.0.0', desc: 'Online PDF contract compiler and legal e-signing with SHA-256, IP logging, and audit trail.', check: () => Boolean(resolvePdfCompilerNamespace().PdfCompiler) },
         { id: '@cristianobleve/transcoder', view: 'transcoder', title: 'Transcoder CLI', version: '1.0.0', desc: 'Utility Node/FFmpeg per convertire MP4 in stream HLS multi-bitrate.', check: () => true }
       ];
 
@@ -1296,6 +1324,13 @@
         return {
           PdfVisualizer: ns.PdfVisualizer || ns.default || (typeof ns === 'function' ? ns : null),
           generateSamplePdfBytes: ns.generateSamplePdfBytes || null
+        };
+      }
+
+      function resolvePdfCompilerNamespace() {
+        const ns = window.PdfCompiler || {};
+        return {
+          PdfCompiler: ns.PdfCompiler || ns.default || (typeof ns === 'function' ? ns : null)
         };
       }
 
@@ -1338,6 +1373,10 @@
           state.instances.pdf = null;
           document.getElementById('mount-pdf').innerHTML = '';
         }
+        if (view === 'pdfcompiler' && state.instances.pdfcompiler) {
+          state.instances.pdfcompiler = null;
+          document.getElementById('mount-pdfcompiler').innerHTML = '';
+        }
       }
 
       function switchView(nextView) {
@@ -1360,6 +1399,7 @@
         if (nextView === 'audio') mountAudio();
         if (nextView === 'uploader') mountUploader();
         if (nextView === 'pdfvisualizer') mountPdf();
+        if (nextView === 'pdfcompiler') mountPdfCompiler();
         if (nextView === 'transcoder') updateTranscoderCli();
       }
 
@@ -1607,6 +1647,29 @@
         log('pdfvisualizer', `Montato (${mode}, ${theme})`, 'success');
       }
 
+      /* 5b. PdfCompiler */
+      function mountPdfCompiler() {
+        unmountView('pdfcompiler');
+        const { PdfCompiler } = resolvePdfCompilerNamespace();
+        if (!PdfCompiler) {
+          log('pdfcompiler', 'Global PdfCompiler unavailable', 'error');
+          return;
+        }
+        state.instances.pdfcompiler = new PdfCompiler('#mount-pdfcompiler', {
+          loadSample: true,
+          theme: 'studio-dark',
+          requireConsent: true,
+          embedCertificatePage: true,
+          onCompiled: (res) => {
+            log('pdfcompiler', `Compiled & sealed (${res.evidence.envelopeId}, SHA-256: ${res.finalHash.slice(0, 12)}...)`, 'success');
+          },
+          onError: (err) => {
+            log('pdfcompiler', `Error: ${err.message}`, 'error');
+          }
+        });
+        log('pdfcompiler', 'Mounted with sample Service Agreement', 'success');
+      }
+
       /* 6. Transcoder CLI */
       function updateTranscoderCli() {
         const input = document.getElementById('trInput').value.trim() || './input.mp4';
@@ -1750,6 +1813,14 @@
       document.getElementById('pdfExportJson').addEventListener('click', () => state.instances.pdf?.exportJson());
       document.getElementById('pdfExportCsv').addEventListener('click', () => state.instances.pdf?.exportCsv());
       document.getElementById('pdfExportVcf').addEventListener('click', () => state.instances.pdf?.exportVCard());
+
+      // PdfCompiler controls
+      document.getElementById('pcLoadSample')?.addEventListener('click', () => {
+        if (!state.instances.pdfcompiler) mountPdfCompiler();
+        else state.instances.pdfcompiler.loadSampleContract();
+      });
+      document.getElementById('pcToggleTheme')?.addEventListener('click', () => state.instances.pdfcompiler?.toggleTheme());
+      document.getElementById('pcRemount')?.addEventListener('click', () => mountPdfCompiler());
 
       // Transcoder controls
       ['trInput', 'trOutput', 'trPreset', 'trSeg'].forEach((id) => {

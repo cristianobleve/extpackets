@@ -11,7 +11,7 @@ if hasattr(sys.stdout, 'reconfigure'):
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8081
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
-ALLOWED_BUILD_PKGS = {'player', 'audio', 'lightbox', 'uploader', 'pdfvisualizer', 'transcoder', 'all'}
+ALLOWED_BUILD_PKGS = {'player', 'audio', 'lightbox', 'uploader', 'pdfvisualizer', 'pdfcompiler', 'transcoder', 'all'}
 
 
 def snapshot_mtimes():
