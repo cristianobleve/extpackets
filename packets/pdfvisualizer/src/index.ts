@@ -78,7 +78,19 @@ export class PdfVisualizer {
    * Load and analyze a PDF document
    */
   public async load(src: string | File | Blob | ArrayBuffer | Uint8Array): Promise<DocumentIntelligence> {
-    this.currentSource = src;
+    // Clone binary sources immediately because PDF.js transfers and detaches the original ArrayBuffer.
+    if (src instanceof Uint8Array) {
+      this.currentSource = src.slice();
+    } else if (src instanceof ArrayBuffer) {
+      this.currentSource = src.slice(0);
+    } else {
+      this.currentSource = src;
+    }
+
+    const rendererInput =
+      src instanceof Uint8Array ? src.slice() :
+      src instanceof ArrayBuffer ? src.slice(0) :
+      src;
 
     // Show loading spinner if inspector is active
     const contentEl = this.layout.inspectorEl?.querySelector('#ext-pdf-inspector-content');
@@ -97,7 +109,7 @@ export class PdfVisualizer {
 
     try {
       // 1. Load document via PDF.js
-      const pdfDoc = await this.renderer.loadDocument(src);
+      const pdfDoc = await this.renderer.loadDocument(rendererInput);
       const numPages = pdfDoc.numPages;
 
       // Update UI title and page counter
