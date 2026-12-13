@@ -1,6 +1,6 @@
 # @cristianobleve/player
 
-![ExtPlayer Banner](https://img.cristianobleve.com/img/pictures/ext_v1.png)
+![ExtPlayer Banner](https://img.cristianobleve.com/img/pictures/seo.png)
 
 HTML5, HLS, DASH, and EME/DRM media player engine with adaptive streaming, multi-provider resolution, custom themes, and auto-poster frame extraction.
 
