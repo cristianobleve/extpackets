@@ -1,5 +1,0 @@
-{
-  "cleanUrls": true,
-  "trailingSlash": false,
-  "installCommand": "npm i && for p in player audio lightbox uploader pdfvisualizer pdfcompiler; do npm --prefix ../packets/$p i; done"
-}

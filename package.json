@@ -15,7 +15,6 @@
     "dev:pdfvisualizer": "npm --prefix packets/pdfvisualizer run dev",
     "dev:pdf": "npm --prefix packets/pdfvisualizer run dev",
     "dev:pdfcompiler": "npm --prefix packets/pdfcompiler run dev",
-    "dev:demo": "npm --prefix demo-site run dev",
     "build:player": "npm --prefix packets/player run build",
     "build:audio": "npm --prefix packets/audio run build",
     "build:lightbox": "npm --prefix packets/lightbox run build",
@@ -24,7 +23,6 @@
     "build:pdfvisualizer": "npm --prefix packets/pdfvisualizer run build",
     "build:pdf": "npm --prefix packets/pdfvisualizer run build",
     "build:pdfcompiler": "npm --prefix packets/pdfcompiler run build",
-    "build:demo": "npm --prefix demo-site run build",
     "build": "npm run build:player && npm run build:audio && npm run build:lightbox && npm run build:uploader && npm run build:transcoder && npm run build:pdfvisualizer && npm run build:pdfcompiler",
     "sync:cdn": "node scripts/sync-cdn.mjs",
     "test": "node -e \"import('fs').then(fs => { for (const p of ['player','audio','lightbox','uploader','pdfvisualizer','transcoder']) if (!fs.existsSync('packets/'+p+'/dist')) throw new Error('Missing dist for '+p); console.log('All 6 package dists verified.'); })\""
