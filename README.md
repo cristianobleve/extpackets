@@ -1,10 +1,6 @@
 <p align="center">
   <a href="https://extpackets.cristianobleve.com" target="_blank">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://img.cristianobleve.com/img/pictures/banner_extpackets_dark.png">
-      <source media="(prefers-color-scheme: light)" srcset="https://img.cristianobleve.com/img/pictures/banner_extpackets_.png">
-      <img alt="ExtPackets Banner" src="https://img.cristianobleve.com/img/pictures/banner_extpackets_.png">
-    </picture>
+    <img alt="ExtPackets: Every media tool, one suite. Modular from day one." src="https://cdn.cristianobleve.com/images/projects/extpackets/seo.png" width="100%">
   </a>
 </p>
 
@@ -18,12 +14,13 @@ Modular TypeScript media and document libraries by Cristiano Bleve.
 
 | Package | Description | Version | NPM |
 |---|---|---|---|
-| [`@cristianobleve/player`](./packets/player) | HTML5, HLS, DASH, YouTube, Vimeo, and Widevine/FairPlay DRM video player | `1.0.16` | [![npm](https://img.shields.io/npm/v/@cristianobleve/player.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/player) |
-| [`@cristianobleve/audio`](./packets/audio) | Web Audio waveform player with playlists, repeat/shuffle, and theme presets | `1.0.0` | [![npm](https://img.shields.io/npm/v/@cristianobleve/audio.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/audio) |
-| [`@cristianobleve/lightbox`](./packets/lightbox) | Image and video gallery viewer with pinch-zoom, pan, rotation, and DRM guard | `1.0.0` | [![npm](https://img.shields.io/npm/v/@cristianobleve/lightbox.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/lightbox) |
-| [`@cristianobleve/uploader`](./packets/uploader) | Drag-and-drop file uploader with chunking, instant preview, and progress bar | `1.0.0` | [![npm](https://img.shields.io/npm/v/@cristianobleve/uploader.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/uploader) |
-| [`@cristianobleve/pdfvisualizer`](./packets/pdfvisualizer) | PDF viewer and document intelligence analyzer with thumbnails and export | `1.0.0` | [![npm](https://img.shields.io/npm/v/@cristianobleve/pdfvisualizer.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/pdfvisualizer) |
-| [`@cristianobleve/transcoder`](./packets/transcoder) | MP4 to multi-bitrate HLS transcoder CLI and Node.js wrapper | `1.0.0` | [![npm](https://img.shields.io/npm/v/@cristianobleve/transcoder.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/transcoder) |
+| [`@cristianobleve/player`](./packets/player) | HTML5, HLS, DASH, YouTube, Vimeo, and Widevine/FairPlay DRM video player | `1.0.20` | [![npm](https://img.shields.io/npm/v/@cristianobleve/player.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/player) |
+| [`@cristianobleve/audio`](./packets/audio) | Web Audio waveform player with playlists, repeat/shuffle, and theme presets | `1.0.2` | [![npm](https://img.shields.io/npm/v/@cristianobleve/audio.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/audio) |
+| [`@cristianobleve/lightbox`](./packets/lightbox) | Image and video gallery viewer with pinch-zoom, pan, rotation, and DRM guard | `1.0.2` | [![npm](https://img.shields.io/npm/v/@cristianobleve/lightbox.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/lightbox) |
+| [`@cristianobleve/uploader`](./packets/uploader) | Drag-and-drop file uploader with chunking, instant preview, and progress bar | `1.0.2` | [![npm](https://img.shields.io/npm/v/@cristianobleve/uploader.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/uploader) |
+| [`@cristianobleve/pdfvisualizer`](./packets/pdfvisualizer) | PDF viewer and document intelligence analyzer with thumbnails and export | `1.0.3` | [![npm](https://img.shields.io/npm/v/@cristianobleve/pdfvisualizer.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/pdfvisualizer) |
+| [`@cristianobleve/pdfcompiler`](./packets/pdfcompiler) | PDF form compiler and contract signing library with SHA-256 hashing and audit trails | `1.0.3` | [![npm](https://img.shields.io/npm/v/@cristianobleve/pdfcompiler.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/pdfcompiler) |
+| [`@cristianobleve/transcoder`](./packets/transcoder) | MP4 to multi-bitrate HLS transcoder CLI and Node.js wrapper | `1.0.2` | [![npm](https://img.shields.io/npm/v/@cristianobleve/transcoder.svg?style=flat-square)](https://www.npmjs.com/package/@cristianobleve/transcoder) |
 
 ## AI Agent Integration
 

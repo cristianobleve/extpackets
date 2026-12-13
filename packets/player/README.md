@@ -1,6 +1,9 @@
 # @cristianobleve/player
 
-![ExtPlayer Banner](https://img.cristianobleve.com/img/pictures/seo.png)
+<p align="center">
+  <img src="https://cdn.cristianobleve.com/images/projects/extpackets/extpackets-player.png" alt="ExtPackets Player (@cristianobleve/player): Play anything. Scale everywhere." width="100%" /><br />
+  <a href="https://extpackets.cristianobleve.com"><img src="https://cdn.cristianobleve.com/images/projects/extpackets/extpackets-credits-footer.png" alt="Part of ExtPackets by Cristiano Bleve" width="100%" /></a>
+</p>
 
 HTML5, HLS, DASH, and EME/DRM media player engine with adaptive streaming, multi-provider resolution, custom themes, and auto-poster frame extraction.
 

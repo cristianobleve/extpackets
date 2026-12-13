@@ -1,5 +1,10 @@
 # @cristianobleve/uploader
 
+<p align="center">
+  <img src="https://cdn.cristianobleve.com/images/projects/extpackets/extpackets-uploader.png" alt="ExtPackets Uploader (@cristianobleve/uploader): Drop big files. Track every byte." width="100%" /><br />
+  <a href="https://extpackets.cristianobleve.com"><img src="https://cdn.cristianobleve.com/images/projects/extpackets/extpackets-credits-footer.png" alt="Part of ExtPackets by Cristiano Bleve" width="100%" /></a>
+</p>
+
 Modular drag-and-drop file uploader with sequential chunked transfers, MIME and size validation, clipboard paste, instant image previews, and light/dark/custom themes.
 
 Part of the [extpackets](https://github.com/cristianobleve/extpackets) suite.

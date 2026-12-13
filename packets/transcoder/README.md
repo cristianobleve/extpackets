@@ -1,5 +1,10 @@
 # @cristianobleve/transcoder
 
+<p align="center">
+  <img src="https://cdn.cristianobleve.com/images/projects/extpackets/extpackets-transcoder.png" alt="ExtPackets Transcoder (@cristianobleve/transcoder): Feed one MP4. Deliver every bitrate." width="100%" /><br />
+  <a href="https://extpackets.cristianobleve.com"><img src="https://cdn.cristianobleve.com/images/projects/extpackets/extpackets-credits-footer.png" alt="Part of ExtPackets by Cristiano Bleve" width="100%" /></a>
+</p>
+
 Lightweight MP4 to HLS multi-bitrate transcoder CLI and Node.js wrapper built for adaptive streaming with `@cristianobleve/player`.
 
 Part of the [extpackets](https://github.com/cristianobleve/extpackets) suite.

@@ -1,5 +1,10 @@
 # @cristianobleve/pdfcompiler
 
+<p align="center">
+  <img src="https://cdn.cristianobleve.com/images/projects/extpackets/extpackets-pdfcompiler.png" alt="ExtPackets PDF Compiler (@cristianobleve/pdfcompiler): Fill every field. Seal with proof." width="100%" /><br />
+  <a href="https://extpackets.cristianobleve.com"><img src="https://cdn.cristianobleve.com/images/projects/extpackets/extpackets-credits-footer.png" alt="Part of ExtPackets by Cristiano Bleve" width="100%" /></a>
+</p>
+
 Apple-glass online PDF compiler and contract signing library with SHA-256 integrity hashing, IP address logging, hash-chained audit trails, ECDSA P-256 client sealing, and an embedded Certificate of Completion page.
 
 ## Install

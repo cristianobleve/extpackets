@@ -1,5 +1,10 @@
 # @cristianobleve/lightbox
 
+<p align="center">
+  <img src="https://cdn.cristianobleve.com/images/projects/extpackets/extpackets-lightbox.png" alt="ExtPackets Lightbox (@cristianobleve/lightbox): Frame the shot. Zoom without limits." width="100%" /><br />
+  <a href="https://extpackets.cristianobleve.com"><img src="https://cdn.cristianobleve.com/images/projects/extpackets/extpackets-credits-footer.png" alt="Part of ExtPackets by Cristiano Bleve" width="100%" /></a>
+</p>
+
 High-performance image and video gallery viewer with pinch-zoom, drag panning, 90-degree rotation, mixed video slides, and optional focus-loss DRM shield.
 
 Part of the [extpackets](https://github.com/cristianobleve/extpackets) suite.

@@ -1,5 +1,10 @@
 # @cristianobleve/audio
 
+<p align="center">
+  <img src="https://cdn.cristianobleve.com/images/projects/extpackets/extpackets-audio.png" alt="ExtPackets Audio (@cristianobleve/audio): Hear clearly. Shape the sound." width="100%" /><br />
+  <a href="https://extpackets.cristianobleve.com"><img src="https://cdn.cristianobleve.com/images/projects/extpackets/extpackets-credits-footer.png" alt="Part of ExtPackets by Cristiano Bleve" width="100%" /></a>
+</p>
+
 Modular HTML5 audio player with real-time Web Audio waveform visualization, playlist queue, RSS/podcast XML parsing, playback speed control, and adaptive ambient color extraction.
 
 Part of the [extpackets](https://github.com/cristianobleve/extpackets) suite.

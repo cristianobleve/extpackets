@@ -1,3 +1,8 @@
+<p align="center">
+  <img src="https://cdn.cristianobleve.com/images/projects/extpackets/extpackets-pdfvisualizer.png" alt="ExtPackets PDF Visualizer (@cristianobleve/pdfvisualizer): Read deeper. Index every detail." width="100%" /><br />
+  <a href="https://extpackets.cristianobleve.com"><img src="https://cdn.cristianobleve.com/images/projects/extpackets/extpackets-credits-footer.png" alt="Part of ExtPackets by Cristiano Bleve" width="100%" /></a>
+</p>
+
 # @cristianobleve/pdfvisualizer (PdfVisualizer) 📑⚡
 
 > Modular, high-performance PDF Visualizer & Automated Document Intelligence Analyzer with a studio aesthetic.
