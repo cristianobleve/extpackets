@@ -28,8 +28,9 @@ video-player {
   box-sizing: border-box;
   font-family: var(--video-font-family);
   font-size: clamp(0.625rem, 0.92cqi + 0.32rem, 0.9rem);
-  background-color: var(--video-bg);
+  background-color: transparent;
   overflow: hidden;
+  overflow: clip;
   border-radius: var(--video-border-radius);
   corner-shape: squircle;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(255, 255, 255, 0.08);
@@ -56,8 +57,9 @@ media-container {
   position: relative;
   width: 100%;
   height: 100%;
-  background-color: #000000;
+  background-color: transparent;
   overflow: hidden;
+  overflow: clip;
   outline: none;
   container-type: inline-size;
 }
@@ -72,10 +74,10 @@ media-container native-hls-video {
   height: 100%;
   max-width: 100%;
   max-height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   display: block;
-  background-color: #000000;
-  border-radius: inherit;
+  background-color: transparent;
+  border-radius: 0;
 }
 
 /* ══════════════════════════════════════════════════════════════════════════

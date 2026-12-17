@@ -3,7 +3,6 @@
  */
 
 import { PlayerCore } from './core/PlayerCore';
-import '@fontsource-variable/instrument-sans';
 import './plugins/ui/styles.css';
 import { createPlayer } from './core/createPlayer';
 import { ProviderMixin, ContainerMixin, MediaAttachMixin } from './core/Mixins';
@@ -93,6 +92,7 @@ if (typeof window !== 'undefined') {
 }
 
 export * from './core/types';
+export * from './core/featureFlags';
 export * from './core/Context';
 export * from './core/Store';
 export * from './core/PlayerController';

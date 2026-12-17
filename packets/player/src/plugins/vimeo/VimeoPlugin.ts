@@ -1,3 +1,4 @@
+import { MEDIA_PROVIDER_FLAGS, DisabledProviderError } from '../../core/featureFlags';
 import { ExtPlayerInstance, ExtPlayerPlugin } from '../../core/types';
 
 declare global {
@@ -40,6 +41,14 @@ export class VimeoPlugin implements ExtPlayerPlugin {
 
   public init(player: ExtPlayerInstance): void {
     this.player = player;
+
+    if (!MEDIA_PROVIDER_FLAGS.vimeo) {
+      const error = new DisabledProviderError('vimeo');
+      player.containerElement.classList.remove('is-buffering');
+      player.containerElement.classList.add('is-error');
+      player.emit('error', { error });
+      throw error;
+    }
 
     this.original = {
       loadSource: player.loadSource.bind(player),
@@ -90,6 +99,15 @@ export class VimeoPlugin implements ExtPlayerPlugin {
   }
 
   private loadVimeoVideo(videoId: string, hash?: string): void {
+    if (!MEDIA_PROVIDER_FLAGS.vimeo) {
+      const error = new DisabledProviderError('vimeo');
+      this.cleanupVimeo();
+      this.player.containerElement.classList.remove('is-buffering');
+      this.player.containerElement.classList.add('is-error');
+      this.player.emit('error', { error });
+      throw error;
+    }
+
     this.isVimeoActive = true;
     const key = hash ? `${videoId}:${hash}` : videoId;
     this.pendingKey = key;

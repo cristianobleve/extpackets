@@ -1,27 +1,33 @@
-import Hls from 'hls.js';
+import type Hls from 'hls.js';
+import { detectDisabledProvider } from '../../core/featureFlags';
 import { ExtPlayerInstance, ExtPlayerPlugin } from '../../core/types';
+import { createHlsConfig, loadHls } from '../../utils/loadHls';
 
 export class ThumbnailsPlugin implements ExtPlayerPlugin {
   public name = 'ExtPlayerThumbnails';
-  public version = '1.0.0';
+  public version = '1.1.0';
 
   private player!: ExtPlayerInstance;
   private previewCard!: HTMLElement;
   private previewCanvas!: HTMLCanvasElement;
   private previewTimeText!: HTMLElement;
-  private seekVideo!: HTMLVideoElement;
+  private seekVideo?: HTMLVideoElement;
   private seekHls?: Hls;
   private isSeekingFrame: boolean = false;
   private currentSeekSrc?: string;
   private frameCache = new Map<number, ImageData>();
   private pendingSeekTimeout?: number;
   private abortController: AbortController = new AbortController();
+  private onSourceChangeBound!: () => void;
 
   public init(player: ExtPlayerInstance): void {
     this.player = player;
 
     this.createPreviewCard();
-    this.createOffscreenSeekVideo();
+    this.onSourceChangeBound = () => {
+      this.resetSeekMedia();
+    };
+    this.player.on('sourcechange', this.onSourceChangeBound);
     this.bindHoverEvents();
   }
 
@@ -41,46 +47,72 @@ export class ThumbnailsPlugin implements ExtPlayerPlugin {
     this.player.containerElement.appendChild(this.previewCard);
   }
 
-  private createOffscreenSeekVideo(): void {
-    this.seekVideo = document.createElement('video');
-    this.seekVideo.crossOrigin = 'anonymous';
-    this.seekVideo.muted = true;
-    this.seekVideo.preload = 'auto';
-    this.seekVideo.style.display = 'none';
-
-    if (this.player.options.src) {
-      this.attachSeekSource(this.player.options.src);
+  private ensureSeekVideo(): HTMLVideoElement {
+    if (!this.seekVideo) {
+      const video = document.createElement('video');
+      video.crossOrigin = 'anonymous';
+      video.muted = true;
+      video.playsInline = true;
+      video.preload = 'metadata';
+      video.style.display = 'none';
+      video.addEventListener(
+        'error',
+        () => {
+          this.isSeekingFrame = false;
+        },
+        { signal: this.abortController.signal }
+      );
+      this.seekVideo = video;
     }
+    return this.seekVideo;
   }
 
-  private isYouTubeUrl(url: string): boolean {
-    if (!url) return false;
-    return /(?:youtube\.com|youtu\.be)/.test(url);
-  }
-
-  private attachSeekSource(src: string): void {
-    if (this.currentSeekSrc === src) return;
-    this.currentSeekSrc = src;
+  private resetSeekMedia(): void {
+    if (this.pendingSeekTimeout) {
+      window.clearTimeout(this.pendingSeekTimeout);
+      this.pendingSeekTimeout = undefined;
+    }
+    this.isSeekingFrame = false;
+    this.currentSeekSrc = undefined;
     this.frameCache.clear();
-
-    const hasDrm = Boolean(this.player.options.drm && Object.keys(this.player.options.drm).length > 0);
-    if (hasDrm || this.isYouTubeUrl(src) || src.toLowerCase().includes('.mpd')) {
-      this.seekVideo.removeAttribute('src');
-      return;
-    }
-
     if (this.seekHls) {
       this.seekHls.destroy();
       this.seekHls = undefined;
     }
-
-    if (src.includes('.m3u8') && Hls.isSupported()) {
-      this.seekHls = new Hls({ enableWorker: true, lowLatencyMode: true });
-      this.seekHls.loadSource(src);
-      this.seekHls.attachMedia(this.seekVideo);
-    } else {
-      this.seekVideo.src = src;
+    if (this.seekVideo) {
+      this.seekVideo.removeAttribute('src');
       this.seekVideo.load();
+    }
+  }
+
+  private attachSeekSource(src: string): void {
+    if (!src || this.currentSeekSrc === src) return;
+    this.resetSeekMedia();
+    this.currentSeekSrc = src;
+
+    const hasDrm = Boolean(this.player.options.drm && Object.keys(this.player.options.drm).length > 0);
+    if (hasDrm || detectDisabledProvider(src) !== null || src.toLowerCase().includes('.mpd')) {
+      return;
+    }
+
+    const seekVideo = this.ensureSeekVideo();
+
+    if (src.toLowerCase().includes('.m3u8')) {
+      void loadHls().then((HlsLib) => {
+        if (this.currentSeekSrc !== src) return;
+        if (HlsLib && HlsLib.isSupported()) {
+          const previewHls = new HlsLib(createHlsConfig('thumbnail'));
+          this.seekHls = previewHls;
+          previewHls.loadSource(src);
+          previewHls.attachMedia(seekVideo);
+        } else if (seekVideo.canPlayType('application/vnd.apple.mpegurl')) {
+          seekVideo.src = src;
+          seekVideo.load();
+        }
+      });
+    } else {
+      seekVideo.src = src;
+      seekVideo.load();
     }
   }
 
@@ -104,19 +136,18 @@ export class ThumbnailsPlugin implements ExtPlayerPlugin {
         return;
       }
 
-      const isOverTimeline = (
+      const isOverTimeline =
         e.clientX >= rect.left &&
         e.clientX <= rect.right &&
         e.clientY >= rect.top - 25 &&
-        e.clientY <= rect.bottom + 25
-      );
+        e.clientY <= rect.bottom + 25;
 
       if (isOverTimeline) {
         if (this.player.options.src) {
           this.attachSeekSource(this.player.options.src);
         }
 
-        const pos = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const pos = rect.width > 0 ? Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)) : 0;
         const duration = this.player.videoElement?.duration || 0;
         if (!duration) return;
 
@@ -136,11 +167,15 @@ export class ThumbnailsPlugin implements ExtPlayerPlugin {
 
     const signal = this.abortController.signal;
     container.addEventListener('mousemove', handleHover, { signal });
-    container.addEventListener('mouseleave', () => {
-      this.previewCard.style.display = 'none';
-      const defaultTooltip = container.querySelector('.ext-player-timeline-tooltip') as HTMLElement | null;
-      if (defaultTooltip) defaultTooltip.style.opacity = '';
-    }, { signal });
+    container.addEventListener(
+      'mouseleave',
+      () => {
+        this.previewCard.style.display = 'none';
+        const defaultTooltip = container.querySelector('.ext-player-timeline-tooltip') as HTMLElement | null;
+        if (defaultTooltip) defaultTooltip.style.opacity = '';
+      },
+      { signal }
+    );
   }
 
   private updatePreviewPosition(clientX: number): void {
@@ -149,7 +184,10 @@ export class ThumbnailsPlugin implements ExtPlayerPlugin {
 
     const cardHalfWidth = (this.previewCard.offsetWidth || 140) / 2;
     const margin = Math.max(8, containerRect.width * 0.02);
-    relativeX = Math.max(cardHalfWidth + margin, Math.min(containerRect.width - cardHalfWidth - margin, relativeX));
+    relativeX = Math.max(
+      cardHalfWidth + margin,
+      Math.min(containerRect.width - cardHalfWidth - margin, relativeX)
+    );
 
     this.previewCard.style.left = `${relativeX}px`;
   }
@@ -160,10 +198,8 @@ export class ThumbnailsPlugin implements ExtPlayerPlugin {
     const ctx = this.previewCanvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return;
 
-    // Quantize timestamp to 2-second keyframe blocks
     const keyTime = Math.round(hoverTime / 2) * 2;
 
-    // 1. Check RAM Cache (Instant 0ms lookup!)
     if (this.frameCache.has(keyTime)) {
       ctx.putImageData(this.frameCache.get(keyTime)!, 0, 0);
       return;
@@ -171,36 +207,39 @@ export class ThumbnailsPlugin implements ExtPlayerPlugin {
 
     const mainVideo = this.player.videoElement;
 
-    // 2. Draw main video if close to currentTime
     if (mainVideo && mainVideo.readyState >= 2 && Math.abs(mainVideo.currentTime - hoverTime) < 2) {
       try {
         ctx.drawImage(mainVideo, 0, 0, this.previewCanvas.width, this.previewCanvas.height);
         const imgData = ctx.getImageData(0, 0, this.previewCanvas.width, this.previewCanvas.height);
         this.frameCache.set(keyTime, imgData);
         return;
-      } catch (err) {}
+      } catch {
+        // Ignore cross-origin draw failures on main video
+      }
     }
 
-    // 3. Debounced offscreen seek for network video frames (80ms throttle)
     if (this.pendingSeekTimeout) {
       window.clearTimeout(this.pendingSeekTimeout);
     }
 
     this.pendingSeekTimeout = window.setTimeout(() => {
-      if (!this.isSeekingFrame && this.seekVideo && (this.seekVideo.readyState >= 1 || this.seekHls)) {
+      const seekVideo = this.seekVideo;
+      if (!this.isSeekingFrame && seekVideo && (seekVideo.readyState >= 1 || this.seekHls)) {
         this.isSeekingFrame = true;
-        this.seekVideo.currentTime = keyTime;
+        seekVideo.currentTime = keyTime;
 
         const onSeeked = () => {
           try {
-            ctx.drawImage(this.seekVideo, 0, 0, this.previewCanvas.width, this.previewCanvas.height);
+            ctx.drawImage(seekVideo, 0, 0, this.previewCanvas.width, this.previewCanvas.height);
             const imgData = ctx.getImageData(0, 0, this.previewCanvas.width, this.previewCanvas.height);
             this.frameCache.set(keyTime, imgData);
-          } catch (err) {}
+          } catch {
+            // Ignore cross-origin canvas errors
+          }
           this.isSeekingFrame = false;
         };
 
-        this.seekVideo.addEventListener('seeked', onSeeked, { once: true });
+        seekVideo.addEventListener('seeked', onSeeked, { once: true, signal: this.abortController.signal });
       }
     }, 80);
   }
@@ -212,19 +251,17 @@ export class ThumbnailsPlugin implements ExtPlayerPlugin {
   }
 
   public destroy(): void {
-    this.abortController.abort();
-    if (this.pendingSeekTimeout) {
-      window.clearTimeout(this.pendingSeekTimeout);
+    if (this.onSourceChangeBound) {
+      this.player.off('sourcechange', this.onSourceChangeBound);
     }
-    this.frameCache.clear();
+    this.abortController.abort();
+    this.resetSeekMedia();
     if (this.previewCard && this.previewCard.parentNode) {
       this.previewCard.parentNode.removeChild(this.previewCard);
     }
-    if (this.seekHls) {
-      this.seekHls.destroy();
-    }
     if (this.seekVideo) {
       this.seekVideo.remove();
+      this.seekVideo = undefined;
     }
   }
 }

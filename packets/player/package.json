@@ -1,6 +1,6 @@
 {
   "name": "@cristianobleve/player",
-  "version": "1.0.20",
+  "version": "1.0.21",
   "description": "Ultra-modular HTML5, HLS & DASH Video Player with EME/DRM, Glassmorphism UI, Themes, and Plugin support",
   "type": "module",
   "main": "./dist/ext-player.cjs",
@@ -14,7 +14,13 @@
       "import": "./dist/ext-player.js",
       "require": "./dist/ext-player.cjs"
     },
-    "./css": "./dist/ext-player.css"
+    "./css": "./dist/ext-player.css",
+    "./background": {
+      "types": "./dist/background.d.ts",
+      "import": "./dist/ext-player-background.js",
+      "require": "./dist/ext-player-background.cjs"
+    },
+    "./background/css": "./dist/ext-player-background.css"
   },
   "files": [
     "dist",
@@ -30,7 +36,7 @@
   ],
   "scripts": {
     "dev": "vite",
-    "build": "npx vite build && npx tsc --noEmit false --emitDeclarationOnly --declaration --outDir dist",
+    "build": "npx vite build && npx vite build --config vite.background.config.ts && npx tsc --noEmit false --emitDeclarationOnly --declaration --outDir dist",
     "release": "node scripts/release.js",
     "release:patch": "node scripts/release.js",
     "release:publish": "node scripts/release.js --publish",

@@ -4,8 +4,10 @@
  * when posterTime > 0) or resolves official thumbnails for supported providers like YouTube.
  */
 
+import { MEDIA_PROVIDER_FLAGS } from '../core/featureFlags';
+
 export function getProviderAutoPoster(url: string): string | null {
-  if (!url) return null;
+  if (!url || !MEDIA_PROVIDER_FLAGS.youtube) return null;
   const ytMatch = url.match(
     /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
   );

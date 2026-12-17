@@ -1,8 +1,18 @@
 import { generateAutoPoster, getProviderAutoPoster } from '../utils/poster';
 import { EventEmitter } from './EventEmitter';
 import { PluginManager } from './PluginManager';
-import { ExtPlayerInstance, ExtPlayerOptions, ExtPlayerPlugin, FullscreenMode, PlaybackEngineHandler, PlaybackEngineKind, PlayerEventMap, QualityLevel } from './types';
+import {
+  ExtPlayerInstance,
+  ExtPlayerOptions,
+  ExtPlayerPlugin,
+  FullscreenMode,
+  PlaybackEngineHandler,
+  PlaybackEngineKind,
+  PlayerEventMap,
+  QualityLevel,
+} from './types';
 import { getElement } from '../utils/dom';
+import { preloadHls } from '../utils/loadHls';
 import { UIPlugin } from '../plugins/ui/UIPlugin';
 import { HLSPlugin } from '../plugins/hls/HLSPlugin';
 import { ShakaPlugin } from '../plugins/shaka/ShakaPlugin';
@@ -13,12 +23,58 @@ import { VideoProviderPlugin } from '../plugins/provider/VideoProviderPlugin';
 import { ShortcutsPlugin } from '../plugins/shortcuts/ShortcutsPlugin';
 import { ThumbnailsPlugin } from '../plugins/thumbnails/ThumbnailsPlugin';
 import { SmartMediaEngine } from './SmartMediaEngine';
+import { detectDisabledProvider, DisabledProviderError, MEDIA_PROVIDER_FLAGS } from './featureFlags';
+
+interface ExtendedVideoElement extends HTMLVideoElement {
+  webkitDisplayingFullscreen?: boolean;
+  webkitEnterFullscreen?: () => void;
+  webkitExitFullscreen?: () => void;
+  webkitPresentationMode?: string;
+  webkitSetPresentationMode?: (mode: string) => void;
+  webkitShowPlaybackTargetPicker?: () => void;
+  webkitCurrentPlaybackTargetIsWireless?: boolean;
+}
+
+interface WebkitDocument extends Document {
+  webkitFullscreenElement?: Element | null;
+  webkitExitFullscreen?: () => Promise<void>;
+}
+
+interface WebkitContainerElement extends HTMLElement {
+  webkitRequestFullscreen?: () => Promise<void>;
+}
+
+interface PresentationConnectionLike {
+  addEventListener: (type: 'terminate' | 'close', listener: () => void) => void;
+}
+
+interface PresentationRequestLike {
+  start: () => Promise<PresentationConnectionLike>;
+}
+
+type PresentationRequestCtor = new (urls: string[]) => PresentationRequestLike;
+
+interface EmbedBridgePlugin extends ExtPlayerPlugin {
+  isYouTube?: () => boolean;
+  isVimeo?: () => boolean;
+  isPaused?: () => boolean;
+  isMuted?: () => boolean;
+  getCurrentTime?: () => number;
+  getDuration?: () => number;
+  getVolume?: () => number;
+  play?: () => Promise<void>;
+  pause?: () => void;
+  togglePlay?: () => void;
+  seek?: (time: number) => void;
+  setVolume?: (volume: number) => void;
+  setMuted?: (muted: boolean) => void;
+}
 
 export class PlayerCore implements ExtPlayerInstance {
   public readonly videoElement: HTMLVideoElement;
   public readonly containerElement: HTMLElement;
   public readonly options: Required<ExtPlayerOptions>;
-  
+
   private eventEmitter: EventEmitter = new EventEmitter();
   private pluginManager: PluginManager;
   private currentQuality?: QualityLevel;
@@ -26,8 +82,16 @@ export class PlayerCore implements ExtPlayerInstance {
   private activeEngine: PlaybackEngineKind = 'native';
   private destroyed: boolean = false;
   private abortController: AbortController = new AbortController();
+  private isBufferingState: boolean = false;
+  private autoplayInFlight: boolean = false;
+  private autoplayHandledForLoad: boolean = false;
+  private sourceLoadEpoch: number = 0;
+  private readonly preserveHostAspectRatio: boolean = false;
 
-  constructor(targetOrOptions: string | HTMLElement | ExtPlayerOptions, userOptions?: Omit<ExtPlayerOptions, 'target'> | Partial<ExtPlayerOptions>) {
+  constructor(
+    targetOrOptions: string | HTMLElement | ExtPlayerOptions,
+    userOptions?: Omit<ExtPlayerOptions, 'target'> | Partial<ExtPlayerOptions>
+  ) {
     let opts: ExtPlayerOptions;
     if (typeof targetOrOptions === 'string' || targetOrOptions instanceof HTMLElement) {
       opts = { target: targetOrOptions, ...(userOptions || {}) };
@@ -37,6 +101,19 @@ export class PlayerCore implements ExtPlayerInstance {
 
     // 1. Resolve Target Container
     this.containerElement = getElement(opts.target);
+    const preComputedStyle =
+      typeof window !== 'undefined' && typeof window.getComputedStyle === 'function'
+        ? window.getComputedStyle(this.containerElement)
+        : null;
+    const hostHasExplicitHeight = Boolean(
+      this.containerElement.style.height ||
+      (preComputedStyle && preComputedStyle.height !== 'auto' && preComputedStyle.height !== '0px')
+    );
+    const hostHasCssAspectRatio = Boolean(
+      this.containerElement.style.aspectRatio ||
+      (preComputedStyle && preComputedStyle.aspectRatio && preComputedStyle.aspectRatio !== 'auto')
+    );
+    this.preserveHostAspectRatio = hostHasExplicitHeight || hostHasCssAspectRatio;
     this.containerElement.classList.add('ext-player-root');
 
     // 2. Set Default Options
@@ -55,8 +132,10 @@ export class PlayerCore implements ExtPlayerInstance {
       volume: opts.volume ?? 1.0,
       theme: opts.theme || 'monochrome',
       themeColor: opts.themeColor || '',
-      fontFamily: opts.fontFamily || "'Manrope', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-      fontUrl: opts.fontUrl || "",
+      fontFamily:
+        opts.fontFamily ||
+        "'Manrope', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      fontUrl: opts.fontUrl || '',
       showControls: opts.showControls ?? true,
       showTime: opts.showTime ?? true,
       ambientGlow: opts.ambientGlow ?? false,
@@ -64,7 +143,7 @@ export class PlayerCore implements ExtPlayerInstance {
       showUnmuteBanner: opts.showUnmuteBanner ?? true,
       drm: opts.drm || {},
       preload: opts.preload || 'metadata',
-      crossOrigin: (opts.crossOrigin as any) || '',
+      crossOrigin: opts.crossOrigin || '',
       qualities: opts.qualities || [],
       defaultQuality: opts.defaultQuality || 'auto',
       useDefaultUI: opts.useDefaultUI ?? true,
@@ -73,7 +152,11 @@ export class PlayerCore implements ExtPlayerInstance {
       features: opts.features || [],
       controls: opts.controls ?? true,
       components: opts.components || [],
-      aspectRatio: opts.aspectRatio || '',
+      aspectRatio: opts.aspectRatio || (hostHasExplicitHeight ? 'auto' : ''),
+      borderRadius: opts.borderRadius || '',
+      cornerShape: opts.cornerShape || '',
+      objectFit: opts.objectFit || 'cover',
+      objectPosition: opts.objectPosition || '',
       protectSource: opts.protectSource ?? true,
       allowPause: opts.allowPause ?? true,
       allowSeek: opts.allowSeek ?? true,
@@ -96,6 +179,9 @@ export class PlayerCore implements ExtPlayerInstance {
       this.options.loop = true;
       this.options.showUnmuteBanner = false;
       this.options.showTitle = false;
+      if (!opts.preload) {
+        this.options.preload = 'auto';
+      }
     } else if (this.options.preset === 'audio' || this.isAudioOnlySource(this.options.src)) {
       this.options.preset = 'audio';
       this.containerElement.classList.add('preset-audio');
@@ -105,8 +191,27 @@ export class PlayerCore implements ExtPlayerInstance {
     if (this.options.aspectRatio) {
       this.containerElement.style.aspectRatio = this.options.aspectRatio;
     }
+    if (this.options.borderRadius) {
+      this.containerElement.style.borderRadius = this.options.borderRadius;
+      this.containerElement.style.setProperty('--media-border-radius', this.options.borderRadius);
+      if ((this.options.borderRadius === '0' || this.options.borderRadius === '0px') && !this.options.cornerShape) {
+        (this.containerElement.style as CSSStyleDeclaration & { cornerShape?: string }).cornerShape = 'round';
+        this.containerElement.style.setProperty('--media-corner-shape', 'round');
+      }
+    }
+    if (this.options.cornerShape) {
+      this.containerElement.style.setProperty('--media-corner-shape', this.options.cornerShape);
+      (this.containerElement.style as CSSStyleDeclaration & { cornerShape?: string }).cornerShape =
+        this.options.cornerShape;
+    }
+    if (this.options.objectFit) {
+      this.containerElement.style.setProperty('--media-object-fit', this.options.objectFit);
+    }
+    if (this.options.objectPosition) {
+      this.containerElement.style.setProperty('--media-object-position', this.options.objectPosition);
+    }
 
-    if (!this.options.poster && this.options.autoPoster && !this.options.autoplay) {
+    if (!this.options.poster && this.options.autoPoster) {
       const providerPoster = getProviderAutoPoster(this.options.src);
       if (providerPoster) {
         this.options.poster = providerPoster;
@@ -132,7 +237,7 @@ export class PlayerCore implements ExtPlayerInstance {
     }
 
     // 3. Create or reuse HTMLVideoElement
-    let existingVideo = this.containerElement.querySelector('video');
+    const existingVideo = this.containerElement.querySelector('video');
     if (existingVideo) {
       this.videoElement = existingVideo;
     } else {
@@ -151,8 +256,12 @@ export class PlayerCore implements ExtPlayerInstance {
     this.registerPlugin(new ShakaPlugin());
     this.registerPlugin(new DRMPlugin());
     this.registerPlugin(new VideoProviderPlugin());
-    this.registerPlugin(new YouTubePlugin());
-    this.registerPlugin(new VimeoPlugin());
+    if (MEDIA_PROVIDER_FLAGS.youtube) {
+      this.registerPlugin(new YouTubePlugin());
+    }
+    if (MEDIA_PROVIDER_FLAGS.vimeo) {
+      this.registerPlugin(new VimeoPlugin());
+    }
     this.registerPlugin(new ThumbnailsPlugin());
     if (this.options.useDefaultUI) {
       this.registerPlugin(new UIPlugin());
@@ -170,6 +279,25 @@ export class PlayerCore implements ExtPlayerInstance {
     }
   }
 
+  private getActiveEmbedPlugin(): EmbedBridgePlugin | undefined {
+    const ytPlugin = this.getPlugin<EmbedBridgePlugin>('ExtPlayerYouTube');
+    if (ytPlugin?.isYouTube?.()) return ytPlugin;
+    const vimeoPlugin = this.getPlugin<EmbedBridgePlugin>('ExtPlayerVimeo');
+    if (vimeoPlugin?.isVimeo?.()) return vimeoPlugin;
+    return undefined;
+  }
+
+  private setBufferingState(isBuffering: boolean): void {
+    if (this.isBufferingState === isBuffering) return;
+    this.isBufferingState = isBuffering;
+    this.containerElement.classList.toggle('is-buffering', isBuffering);
+    if (isBuffering) {
+      this.eventEmitter.emit('waiting');
+    } else {
+      this.containerElement.classList.remove('is-error');
+    }
+    this.eventEmitter.emit('buffering', { isBuffering });
+  }
 
   private loadExternalFont(url: string): void {
     if (!url) return;
@@ -179,7 +307,6 @@ export class PlayerCore implements ExtPlayerInstance {
       link.rel = 'stylesheet';
       link.href = url;
       document.head.appendChild(link);
-      console.log(`[ExtPlayer] Loaded custom font stylesheet: ${url}`);
     }
   }
 
@@ -190,20 +317,20 @@ export class PlayerCore implements ExtPlayerInstance {
   }
 
   private setupVideoAttributes(): void {
-    const v = this.videoElement;
+    const v = this.videoElement as ExtendedVideoElement;
     v.classList.add('ext-player-video');
     v.playsInline = true;
     v.preload = this.options.preload;
     if (this.options.protectSource) {
       v.setAttribute('controlsList', 'nodownload');
-      (v as any).disablePictureInPicture = false;
-      (v as any).disableRemotePlayback = false;
+      v.disablePictureInPicture = false;
+      v.disableRemotePlayback = false;
       this.containerElement.classList.add('is-source-protected');
     }
     if (this.options.preset === 'audio') {
       v.style.display = 'none';
       v.setAttribute('aria-hidden', 'true');
-      (v as any).disablePictureInPicture = true;
+      v.disablePictureInPicture = true;
     }
     if (this.options.crossOrigin) {
       v.crossOrigin = this.options.crossOrigin;
@@ -227,128 +354,212 @@ export class PlayerCore implements ExtPlayerInstance {
   }
 
   private bindNativeEvents(): void {
-    const v = this.videoElement;
+    const v = this.videoElement as ExtendedVideoElement;
     const signal = this.abortController.signal;
 
-    v.addEventListener('loadedmetadata', () => {
-      if (!this.options.aspectRatio && this.options.preset !== 'background' && this.options.preset !== 'audio') {
-        if (v.videoHeight > v.videoWidth) {
-          this.containerElement.classList.add('is-portrait');
-        } else {
-          this.containerElement.classList.remove('is-portrait');
+    v.addEventListener(
+      'loadedmetadata',
+      () => {
+        if (!this.options.aspectRatio && !this.preserveHostAspectRatio && this.options.preset !== 'background' && this.options.preset !== 'audio') {
+          if (v.videoHeight > v.videoWidth) {
+            this.containerElement.classList.add('is-portrait');
+          } else {
+            this.containerElement.classList.remove('is-portrait');
+          }
         }
-      }
-      this.eventEmitter.emit('ready');
-      if (this.options.autoplay) {
-        this.handleAutoplay();
-      }
-    }, { signal });
-
-    v.addEventListener('loadeddata', async () => {
-      if (!this.options.poster && this.options.autoPoster && !v.poster) {
-        const providerPoster = getProviderAutoPoster(this.options.src);
-        const autoPosterUrl = providerPoster || await generateAutoPoster(v, 0.85, this.options.posterTime);
-        if (autoPosterUrl && !this.destroyed) {
-          v.poster = autoPosterUrl;
-          (this.options as any).poster = autoPosterUrl;
-          this.eventEmitter.emit('postergenerated', { posterUrl: autoPosterUrl });
+        const start = this.getRangeStart();
+        if (start > 0 && v.currentTime < start) {
+          v.currentTime = start;
         }
-      }
-    }, { signal });
+        this.eventEmitter.emit('ready');
+        if (this.options.autoplay && !this.autoplayHandledForLoad) {
+          this.autoplayHandledForLoad = true;
+          void this.handleAutoplay();
+        }
+      },
+      { signal }
+    );
 
-    v.addEventListener('waiting', () => {
-      this.containerElement.classList.add('is-buffering');
-      this.eventEmitter.emit('waiting');
-      this.eventEmitter.emit('buffering', { isBuffering: true });
-    }, { signal });
+    v.addEventListener(
+      'loadeddata',
+      async () => {
+        if (!v.seeking && v.readyState >= 2) {
+          this.setBufferingState(false);
+        }
+        if (
+          !this.options.poster &&
+          this.options.autoPoster &&
+          !v.poster &&
+          this.options.preset !== 'background' &&
+          !this.options.autoplay
+        ) {
+          const loadEpoch = this.sourceLoadEpoch;
+          const providerPoster = getProviderAutoPoster(this.options.src);
+          const autoPosterUrl = providerPoster || (await generateAutoPoster(v, 0.85, this.options.posterTime));
+          if (autoPosterUrl && !this.destroyed && loadEpoch === this.sourceLoadEpoch) {
+            v.poster = autoPosterUrl;
+            this.options.poster = autoPosterUrl;
+            this.eventEmitter.emit('postergenerated', { posterUrl: autoPosterUrl });
+          }
+        }
+      },
+      { signal }
+    );
 
-    const clearBuffering = () => {
-      this.containerElement.classList.remove('is-buffering');
-      this.containerElement.classList.remove('is-error');
-      this.eventEmitter.emit('buffering', { isBuffering: false });
+    v.addEventListener(
+      'waiting',
+      () => {
+        this.setBufferingState(true);
+      },
+      { signal }
+    );
+
+    v.addEventListener(
+      'stalled',
+      () => {
+        if (!v.paused && !v.ended && v.readyState < 3) {
+          this.setBufferingState(true);
+        }
+      },
+      { signal }
+    );
+
+    v.addEventListener(
+      'seeking',
+      () => {
+        if (v.readyState < 3) {
+          this.setBufferingState(true);
+        }
+      },
+      { signal }
+    );
+
+    const handleClearBuffering = () => {
+      this.setBufferingState(false);
     };
 
-    v.addEventListener('playing', clearBuffering, { signal });
-    v.addEventListener('canplay', clearBuffering, { signal });
-    v.addEventListener('seeked', clearBuffering, { signal });
-
-    v.addEventListener('play', () => {
-      this.eventEmitter.emit('play');
-    }, { signal });
-
-    v.addEventListener('pause', () => {
-      if (!this.options.allowPause && !v.ended && !this.destroyed && !this.isAtRangeEnd(v.currentTime)) {
-        v.play().catch(() => {});
-        return;
-      }
-      this.containerElement.classList.remove('is-buffering');
-      this.eventEmitter.emit('pause');
-    }, { signal });
-
-    v.addEventListener('ended', () => {
-      this.containerElement.classList.remove('is-buffering');
-      this.eventEmitter.emit('ended');
-    }, { signal });
-
-    v.addEventListener('loadedmetadata', () => {
-      const start = this.getRangeStart();
-      if (start > 0 && v.currentTime < start) {
-        v.currentTime = start;
-      }
-    }, { signal });
-
-    v.addEventListener('timeupdate', () => {
-      const start = this.getRangeStart();
-      const end = this.getEffectiveEnd();
-      const rawTime = v.currentTime;
-
-      if (end > start && rawTime >= end) {
-        if (this.options.loop) {
-          v.currentTime = start;
-          if (v.paused) v.play().catch(() => {});
-        } else if (!v.paused) {
-          v.currentTime = end;
-          v.pause();
-          this.eventEmitter.emit('ended');
+    v.addEventListener('playing', handleClearBuffering, { signal });
+    v.addEventListener('canplay', handleClearBuffering, { signal });
+    v.addEventListener('canplaythrough', handleClearBuffering, { signal });
+    v.addEventListener(
+      'seeked',
+      () => {
+        if (!v.seeking && v.readyState >= 2) {
+          this.setBufferingState(false);
         }
-      } else if (start > 0 && rawTime < start) {
-        v.currentTime = start;
-      }
+      },
+      { signal }
+    );
+    v.addEventListener(
+      'emptied',
+      () => {
+        this.setBufferingState(false);
+      },
+      { signal }
+    );
 
-      const rangeDuration = end > start ? end - start : (v.duration || 0);
-      const currentTime = Math.max(0, Math.min(rawTime - start, rangeDuration || rawTime));
-      const progressPercentage = rangeDuration > 0 ? (currentTime / rangeDuration) * 100 : 0;
-      this.eventEmitter.emit('timeupdate', { currentTime, duration: rangeDuration, progressPercentage });
-    }, { signal });
+    v.addEventListener(
+      'play',
+      () => {
+        this.eventEmitter.emit('play');
+      },
+      { signal }
+    );
 
-    v.addEventListener('progress', () => {
-      let bufferedPercentage = 0;
-      if (v.buffered.length > 0 && v.duration > 0) {
-        bufferedPercentage = (v.buffered.end(v.buffered.length - 1) / v.duration) * 100;
-      }
-      this.eventEmitter.emit('progress', { bufferedPercentage });
-    }, { signal });
+    v.addEventListener(
+      'pause',
+      () => {
+        if (!this.options.allowPause && !v.ended && !this.destroyed && !this.isAtRangeEnd(v.currentTime)) {
+          v.play().catch(() => {});
+          return;
+        }
+        this.setBufferingState(false);
+        this.eventEmitter.emit('pause');
+      },
+      { signal }
+    );
 
-    v.addEventListener('volumechange', () => {
-      this.eventEmitter.emit('volumechange', { volume: v.volume, muted: v.muted });
-    }, { signal });
+    v.addEventListener(
+      'ended',
+      () => {
+        this.setBufferingState(false);
+        this.eventEmitter.emit('ended');
+      },
+      { signal }
+    );
 
-    v.addEventListener('ratechange', () => {
-      this.eventEmitter.emit('ratechange', { rate: v.playbackRate });
-    }, { signal });
+    v.addEventListener(
+      'timeupdate',
+      () => {
+        const start = this.getRangeStart();
+        const end = this.getEffectiveEnd();
+        const rawTime = v.currentTime;
 
-    v.addEventListener('error', () => {
-      this.containerElement.classList.remove('is-buffering');
-      this.containerElement.classList.add('is-error');
-      if (v.error) {
-        this.eventEmitter.emit('error', { error: v.error });
-      }
-    }, { signal });
+        if (end > start && rawTime >= end) {
+          if (this.options.loop) {
+            v.currentTime = start;
+            if (v.paused) v.play().catch(() => {});
+          } else if (!v.paused) {
+            v.currentTime = end;
+            v.pause();
+            this.eventEmitter.emit('ended');
+          }
+        } else if (start > 0 && rawTime < start) {
+          v.currentTime = start;
+        }
+
+        const rangeDuration = end > start ? end - start : v.duration || 0;
+        const currentTime = Math.max(0, Math.min(rawTime - start, rangeDuration || rawTime));
+        const progressPercentage = rangeDuration > 0 ? (currentTime / rangeDuration) * 100 : 0;
+        this.eventEmitter.emit('timeupdate', { currentTime, duration: rangeDuration, progressPercentage });
+      },
+      { signal }
+    );
+
+    v.addEventListener(
+      'progress',
+      () => {
+        let bufferedPercentage = 0;
+        if (v.buffered.length > 0 && v.duration > 0) {
+          bufferedPercentage = (v.buffered.end(v.buffered.length - 1) / v.duration) * 100;
+        }
+        this.eventEmitter.emit('progress', { bufferedPercentage });
+      },
+      { signal }
+    );
+
+    v.addEventListener(
+      'volumechange',
+      () => {
+        this.eventEmitter.emit('volumechange', { volume: v.volume, muted: v.muted });
+      },
+      { signal }
+    );
+
+    v.addEventListener(
+      'ratechange',
+      () => {
+        this.eventEmitter.emit('ratechange', { rate: v.playbackRate });
+      },
+      { signal }
+    );
+
+    v.addEventListener(
+      'error',
+      () => {
+        this.setBufferingState(false);
+        this.containerElement.classList.add('is-error');
+        if (v.error) {
+          this.eventEmitter.emit('error', { error: v.error });
+        }
+      },
+      { signal }
+    );
 
     const syncFullscreen = () => {
-      const doc = document as any;
+      const doc = document as WebkitDocument;
       const fsEl = document.fullscreenElement || doc.webkitFullscreenElement;
-      const isFullscreen = fsEl === this.containerElement || Boolean((v as any).webkitDisplayingFullscreen);
+      const isFullscreen = fsEl === this.containerElement || Boolean(v.webkitDisplayingFullscreen);
       this.containerElement.classList.toggle('is-fullscreen', isFullscreen);
       this.eventEmitter.emit('fullscreenchange', { isFullscreen });
     };
@@ -358,39 +569,67 @@ export class PlayerCore implements ExtPlayerInstance {
     v.addEventListener('webkitbeginfullscreen', syncFullscreen, { signal });
     v.addEventListener('webkitendfullscreen', syncFullscreen, { signal });
 
-    v.addEventListener('enterpictureinpicture', () => {
-      this.eventEmitter.emit('pipchange', { isPip: true });
-    }, { signal });
+    v.addEventListener(
+      'enterpictureinpicture',
+      () => {
+        this.eventEmitter.emit('pipchange', { isPip: true });
+      },
+      { signal }
+    );
 
-    v.addEventListener('leavepictureinpicture', () => {
-      this.eventEmitter.emit('pipchange', { isPip: false });
-    }, { signal });
+    v.addEventListener(
+      'leavepictureinpicture',
+      () => {
+        this.eventEmitter.emit('pipchange', { isPip: false });
+      },
+      { signal }
+    );
 
-    v.addEventListener('webkitpresentationmodechanged', () => {
-      const mode = (v as any).webkitPresentationMode;
-      this.eventEmitter.emit('pipchange', { isPip: mode === 'picture-in-picture' });
-    }, { signal });
+    v.addEventListener(
+      'webkitpresentationmodechanged',
+      () => {
+        const mode = v.webkitPresentationMode;
+        this.eventEmitter.emit('pipchange', { isPip: mode === 'picture-in-picture' });
+      },
+      { signal }
+    );
 
-    const remote = (v as any).remote;
+    const remote = v.remote;
     if (remote && typeof remote.addEventListener === 'function') {
-      remote.addEventListener('connecting', () => {
-        this.containerElement.classList.add('is-casting');
-      }, { signal });
-      remote.addEventListener('connect', () => {
-        this.containerElement.classList.add('is-casting');
-        this.eventEmitter.emit('castchange', { isCasting: true });
-      }, { signal });
-      remote.addEventListener('disconnect', () => {
-        this.containerElement.classList.remove('is-casting');
-        this.eventEmitter.emit('castchange', { isCasting: false });
-      }, { signal });
+      remote.addEventListener(
+        'connecting',
+        () => {
+          this.containerElement.classList.add('is-casting');
+        },
+        { signal }
+      );
+      remote.addEventListener(
+        'connect',
+        () => {
+          this.containerElement.classList.add('is-casting');
+          this.eventEmitter.emit('castchange', { isCasting: true });
+        },
+        { signal }
+      );
+      remote.addEventListener(
+        'disconnect',
+        () => {
+          this.containerElement.classList.remove('is-casting');
+          this.eventEmitter.emit('castchange', { isCasting: false });
+        },
+        { signal }
+      );
     }
 
-    v.addEventListener('webkitcurrentplaybacktargetiswirelesschanged', () => {
-      const isCasting = Boolean((v as any).webkitCurrentPlaybackTargetIsWireless);
-      this.containerElement.classList.toggle('is-casting', isCasting);
-      this.eventEmitter.emit('castchange', { isCasting });
-    }, { signal });
+    v.addEventListener(
+      'webkitcurrentplaybacktargetiswirelesschanged',
+      () => {
+        const isCasting = Boolean(v.webkitCurrentPlaybackTargetIsWireless);
+        this.containerElement.classList.toggle('is-casting', isCasting);
+        this.eventEmitter.emit('castchange', { isCasting });
+      },
+      { signal }
+    );
 
     if (this.options.protectSource) {
       const blockEvent = (e: Event) => {
@@ -415,104 +654,103 @@ export class PlayerCore implements ExtPlayerInstance {
 
   // --- Public API Methods ---
 
-  
   /**
    * Smart Autoplay Policy Handler
    * Attempts unmuted playback first; if blocked by browser policy,
    * automatically falls back to muted autoplay and notifies listeners.
    */
   public async handleAutoplay(): Promise<void> {
-    if (!this.options.autoplay) return;
-
-    if (this.options.autoplay === 'muted') {
-      this.setMuted(true);
-      try {
-        await this.videoElement.play();
-        this.eventEmitter.emit('autoplaypolicy', { status: 'fallback_muted', muted: true });
-      } catch (err) {
-        console.warn('[ExtPlayer] Muted autoplay failed:', err);
-        this.eventEmitter.emit('autoplaypolicy', { status: 'blocked', muted: true });
-      }
-      return;
-    }
+    if (!this.options.autoplay || this.autoplayInFlight || this.destroyed) return;
+    this.autoplayInFlight = true;
 
     try {
-      await this.videoElement.play();
-      this.eventEmitter.emit('autoplaypolicy', { status: 'success', muted: this.videoElement.muted });
-    } catch (err) {
-      console.warn('[ExtPlayer] Unmuted autoplay blocked by browser policy. Falling back to muted autoplay.', err);
-      this.setMuted(true);
+      if (this.options.autoplay === 'muted') {
+        this.setMuted(true);
+        try {
+          await this.videoElement.play();
+          this.eventEmitter.emit('autoplaypolicy', { status: 'fallback_muted', muted: true });
+        } catch (err) {
+          console.warn('[ExtPlayer] Muted autoplay failed:', err);
+          this.eventEmitter.emit('autoplaypolicy', { status: 'blocked', muted: true });
+        }
+        return;
+      }
+
       try {
         await this.videoElement.play();
-        this.eventEmitter.emit('autoplaypolicy', { status: 'fallback_muted', muted: true });
-      } catch (fallbackErr) {
-        console.warn('[ExtPlayer] Muted autoplay fallback failed:', fallbackErr);
-        this.eventEmitter.emit('autoplaypolicy', { status: 'blocked', muted: true });
+        this.eventEmitter.emit('autoplaypolicy', { status: 'success', muted: this.videoElement.muted });
+      } catch (err) {
+        console.warn('[ExtPlayer] Unmuted autoplay blocked by browser policy. Falling back to muted autoplay.', err);
+        this.setMuted(true);
+        try {
+          await this.videoElement.play();
+          this.eventEmitter.emit('autoplaypolicy', { status: 'fallback_muted', muted: true });
+        } catch (fallbackErr) {
+          console.warn('[ExtPlayer] Muted autoplay fallback failed:', fallbackErr);
+          this.eventEmitter.emit('autoplaypolicy', { status: 'blocked', muted: true });
+        }
       }
+    } finally {
+      this.autoplayInFlight = false;
     }
   }
 
   public isPaused(): boolean {
-    const ytPlugin = this.getPlugin<any>('ExtPlayerYouTube');
-    if (ytPlugin?.isYouTube?.()) return ytPlugin.isPaused();
-    const vimeoPlugin = this.getPlugin<any>('ExtPlayerVimeo');
-    if (vimeoPlugin?.isVimeo?.()) return vimeoPlugin.isPaused();
+    const embed = this.getActiveEmbedPlugin();
+    if (embed?.isPaused) return embed.isPaused();
     return this.videoElement.paused;
   }
 
   public isMuted(): boolean {
-    const ytPlugin = this.getPlugin<any>('ExtPlayerYouTube');
-    if (ytPlugin?.isYouTube?.()) return ytPlugin.isMuted();
-    const vimeoPlugin = this.getPlugin<any>('ExtPlayerVimeo');
-    if (vimeoPlugin?.isVimeo?.()) return vimeoPlugin.isMuted();
+    const embed = this.getActiveEmbedPlugin();
+    if (embed?.isMuted) return embed.isMuted();
     return this.videoElement.muted;
   }
 
   public getCurrentTime(): number {
-    const ytPlugin = this.getPlugin<any>('ExtPlayerYouTube');
-    if (ytPlugin?.isYouTube?.()) return ytPlugin.getCurrentTime();
-    const vimeoPlugin = this.getPlugin<any>('ExtPlayerVimeo');
-    if (vimeoPlugin?.isVimeo?.()) return vimeoPlugin.getCurrentTime();
+    const embed = this.getActiveEmbedPlugin();
+    if (embed?.getCurrentTime) return embed.getCurrentTime();
     const raw = this.videoElement.currentTime || 0;
     const start = this.getRangeStart();
     return Math.max(0, raw - start);
   }
 
   public getDuration(): number {
-    const ytPlugin = this.getPlugin<any>('ExtPlayerYouTube');
-    if (ytPlugin?.isYouTube?.()) return ytPlugin.getDuration();
-    const vimeoPlugin = this.getPlugin<any>('ExtPlayerVimeo');
-    if (vimeoPlugin?.isVimeo?.()) return vimeoPlugin.getDuration();
+    const embed = this.getActiveEmbedPlugin();
+    if (embed?.getDuration) return embed.getDuration();
     const start = this.getRangeStart();
     const end = this.getEffectiveEnd();
-    return end > start ? end - start : (this.videoElement.duration || 0);
+    return end > start ? end - start : this.videoElement.duration || 0;
   }
 
   public getVolume(): number {
-    const ytPlugin = this.getPlugin<any>('ExtPlayerYouTube');
-    if (ytPlugin?.isYouTube?.()) return ytPlugin.getVolume();
-    const vimeoPlugin = this.getPlugin<any>('ExtPlayerVimeo');
-    if (vimeoPlugin?.isVimeo?.()) return vimeoPlugin.getVolume();
+    const embed = this.getActiveEmbedPlugin();
+    if (embed?.getVolume) return embed.getVolume();
     return this.videoElement.volume;
   }
 
   public async play(): Promise<void> {
-    const ytPlugin = this.getPlugin<any>('ExtPlayerYouTube');
-    if (ytPlugin && typeof ytPlugin.isYouTube === 'function' && ytPlugin.isYouTube()) {
-      ytPlugin.play();
+    const ytPlugin = this.getPlugin<EmbedBridgePlugin>('ExtPlayerYouTube');
+    if (ytPlugin?.isYouTube?.() && ytPlugin.play) {
+      await ytPlugin.play();
       return;
+    }
+    const isAudio = this.options.preset === 'audio' || this.containerElement.classList.contains('preset-audio');
+    if (isAudio && this.videoElement.readyState < 3) {
+      this.setBufferingState(true);
     }
     try {
       await this.videoElement.play();
     } catch (err) {
+      this.setBufferingState(false);
       console.warn('[ExtPlayer] Play prevented or failed:', err);
     }
   }
 
   public pause(): void {
     if (!this.options.allowPause) return;
-    const ytPlugin = this.getPlugin<any>('ExtPlayerYouTube');
-    if (ytPlugin && typeof ytPlugin.isYouTube === 'function' && ytPlugin.isYouTube()) {
+    const ytPlugin = this.getPlugin<EmbedBridgePlugin>('ExtPlayerYouTube');
+    if (ytPlugin?.isYouTube?.() && ytPlugin.pause) {
       ytPlugin.pause();
       return;
     }
@@ -520,14 +758,14 @@ export class PlayerCore implements ExtPlayerInstance {
   }
 
   public togglePlay(): void {
-    const ytPlugin = this.getPlugin<any>('ExtPlayerYouTube');
-    if (ytPlugin && typeof ytPlugin.isYouTube === 'function' && ytPlugin.isYouTube()) {
+    const ytPlugin = this.getPlugin<EmbedBridgePlugin>('ExtPlayerYouTube');
+    if (ytPlugin?.isYouTube?.() && ytPlugin.togglePlay) {
       if (!this.options.allowPause && !this.isPaused()) return;
       ytPlugin.togglePlay();
       return;
     }
     if (this.videoElement.paused) {
-      this.play();
+      void this.play();
     } else if (this.options.allowPause) {
       this.pause();
     }
@@ -553,8 +791,8 @@ export class PlayerCore implements ExtPlayerInstance {
 
   public seek(timeInSeconds: number): void {
     if (isNaN(timeInSeconds) || !this.options.allowSeek) return;
-    const ytPlugin = this.getPlugin<any>('ExtPlayerYouTube');
-    if (ytPlugin && typeof ytPlugin.isYouTube === 'function' && ytPlugin.isYouTube()) {
+    const ytPlugin = this.getPlugin<EmbedBridgePlugin>('ExtPlayerYouTube');
+    if (ytPlugin?.isYouTube?.() && ytPlugin.seek) {
       ytPlugin.seek(timeInSeconds);
       return;
     }
@@ -566,7 +804,7 @@ export class PlayerCore implements ExtPlayerInstance {
     if (!this.options.allowForward && targetRaw > currentRaw) return;
     if (!this.options.allowRewind && targetRaw < currentRaw) return;
 
-    const upperBound = end > start ? end : (this.videoElement.duration || 0);
+    const upperBound = end > start ? end : this.videoElement.duration || 0;
     const clampedTime = Math.max(start, Math.min(targetRaw, upperBound));
     this.videoElement.currentTime = clampedTime;
   }
@@ -623,8 +861,8 @@ export class PlayerCore implements ExtPlayerInstance {
 
   public setVolume(volume: number): void {
     const clampedVolume = Math.max(0, Math.min(1, volume));
-    const ytPlugin = this.getPlugin<any>('ExtPlayerYouTube');
-    if (ytPlugin && typeof ytPlugin.isYouTube === 'function' && ytPlugin.isYouTube()) {
+    const ytPlugin = this.getPlugin<EmbedBridgePlugin>('ExtPlayerYouTube');
+    if (ytPlugin?.isYouTube?.() && ytPlugin.setVolume) {
       ytPlugin.setVolume(clampedVolume);
       return;
     }
@@ -640,8 +878,8 @@ export class PlayerCore implements ExtPlayerInstance {
   }
 
   public setMuted(muted: boolean): void {
-    const ytPlugin = this.getPlugin<any>('ExtPlayerYouTube');
-    if (ytPlugin && typeof ytPlugin.isYouTube === 'function' && ytPlugin.isYouTube()) {
+    const ytPlugin = this.getPlugin<EmbedBridgePlugin>('ExtPlayerYouTube');
+    if (ytPlugin?.isYouTube?.() && ytPlugin.setMuted) {
       ytPlugin.setMuted(muted);
       return;
     }
@@ -665,7 +903,6 @@ export class PlayerCore implements ExtPlayerInstance {
     this.options.loop = loop;
     this.videoElement.loop = loop;
     this.eventEmitter.emit('loopchange', { loop });
-    console.log(`[ExtPlayer] Loop mode ${loop ? 'enabled' : 'disabled'}`);
   }
 
   public toggleLoop(): void {
@@ -675,8 +912,7 @@ export class PlayerCore implements ExtPlayerInstance {
   public setTheme(themeName: string): void {
     this.containerElement.classList.remove('theme-obsidian', 'theme-cinema', 'theme-nordic', 'theme-monochrome');
     this.containerElement.classList.add(`theme-${themeName}`);
-    (this.options as any).theme = themeName;
-    console.log(`[ExtPlayer] Theme changed to: ${themeName}`);
+    this.options.theme = themeName;
   }
 
   public setPlaybackRate(rate: number): void {
@@ -686,7 +922,6 @@ export class PlayerCore implements ExtPlayerInstance {
   public setQualities(qualities: QualityLevel[]): void {
     this.options.qualities = qualities;
     if (qualities.length > 0) {
-      // Respect defaultQuality option if it matches one of the provided levels
       const defaultQ = this.options.defaultQuality;
       const match = qualities.find(
         (q) => String(q.id) === String(defaultQ) || q.label === String(defaultQ)
@@ -721,14 +956,15 @@ export class PlayerCore implements ExtPlayerInstance {
     }
 
     this.currentQuality = targetQuality;
-
-    // Always emit qualitychange so plugins (e.g. HLS) can react
     this.eventEmitter.emit('qualitychange', { quality: targetQuality, bitrate: targetQuality.bitrate });
-    console.log(`[ExtPlayer] setQuality -> "${targetQuality.label}" (id: ${targetQuality.id})`);
 
-    // Static multi-src MP4: each quality level has its own distinct URL
-    const isHLS = this.videoElement.src.includes('.m3u8') || (this.options.src || '').includes('.m3u8');
-    if (!isHLS && targetQuality.src) {
+    const isManagedAdaptive =
+      this.activeEngine === 'hls' ||
+      this.activeEngine === 'shaka' ||
+      this.videoElement.src.includes('.m3u8') ||
+      (this.options.src || '').includes('.m3u8');
+
+    if (!isManagedAdaptive && targetQuality.src) {
       const savedTime = this.videoElement.currentTime;
       const isPlaying = !this.videoElement.paused;
 
@@ -759,9 +995,9 @@ export class PlayerCore implements ExtPlayerInstance {
   }
 
   public async toggleFullscreen(): Promise<void> {
-    const doc = document as any;
-    const container = this.containerElement as any;
-    const video = this.videoElement as any;
+    const doc = document as WebkitDocument;
+    const container = this.containerElement as WebkitContainerElement;
+    const video = this.videoElement as ExtendedVideoElement;
     const fsElement = document.fullscreenElement || doc.webkitFullscreenElement;
 
     if (!fsElement && !video.webkitDisplayingFullscreen) {
@@ -787,7 +1023,7 @@ export class PlayerCore implements ExtPlayerInstance {
   }
 
   public async togglePictureInPicture(): Promise<void> {
-    const v = this.videoElement as any;
+    const v = this.videoElement as ExtendedVideoElement;
     if ('pictureInPictureEnabled' in document && document.pictureInPictureEnabled) {
       if (document.pictureInPictureElement) {
         await document.exitPictureInPicture();
@@ -806,17 +1042,18 @@ export class PlayerCore implements ExtPlayerInstance {
     if (this.options.preset === 'audio' || this.options.preset === 'background') {
       return false;
     }
-    const v = this.videoElement as any;
-    const hasPresentation = typeof window !== 'undefined' && typeof (window as any).PresentationRequest === 'function';
+    const v = this.videoElement as ExtendedVideoElement;
+    const win = window as unknown as { PresentationRequest?: PresentationRequestCtor };
+    const hasPresentation = typeof window !== 'undefined' && typeof win.PresentationRequest === 'function';
     return Boolean(
       (v.remote && typeof v.remote.prompt === 'function') ||
-      typeof v.webkitShowPlaybackTargetPicker === 'function' ||
-      hasPresentation
+        typeof v.webkitShowPlaybackTargetPicker === 'function' ||
+        hasPresentation
     );
   }
 
   public async toggleCast(): Promise<{ ok: boolean; reason?: string }> {
-    const v = this.videoElement as any;
+    const v = this.videoElement as ExtendedVideoElement;
     if (v.disableRemotePlayback) {
       v.disableRemotePlayback = false;
     }
@@ -825,8 +1062,9 @@ export class PlayerCore implements ExtPlayerInstance {
       try {
         v.webkitShowPlaybackTargetPicker();
         return { ok: true };
-      } catch (err: any) {
-        return { ok: false, reason: err?.message || 'AirPlay unavailable' };
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'AirPlay unavailable';
+        return { ok: false, reason: message };
       }
     }
 
@@ -835,22 +1073,23 @@ export class PlayerCore implements ExtPlayerInstance {
       try {
         await v.remote.prompt();
         return { ok: true };
-      } catch (err: any) {
-        const name = err?.name || '';
-        if (name === 'AbortError') {
+      } catch (err) {
+        const errObj = err as { name?: string };
+        if (errObj?.name === 'AbortError') {
           return { ok: false, reason: 'cancelled' };
         }
-        // Fall through to PresentationRequest when Remote Playback fails or finds no direct receivers
       }
     }
 
-    const PresentationRequestCtor = typeof window !== 'undefined' ? (window as any).PresentationRequest : undefined;
-    if (typeof PresentationRequestCtor === 'function') {
+    const win = typeof window !== 'undefined' ? (window as unknown as { PresentationRequest?: PresentationRequestCtor }) : undefined;
+    const PresentationRequestClass = win?.PresentationRequest;
+    if (typeof PresentationRequestClass === 'function') {
       try {
-        const targetUrl = (this.options.src && !this.options.src.startsWith('blob:'))
-          ? this.options.src
-          : window.location.href;
-        const request = new PresentationRequestCtor([targetUrl]);
+        const targetUrl =
+          this.options.src && !this.options.src.startsWith('blob:')
+            ? this.options.src
+            : window.location.href;
+        const request = new PresentationRequestClass([targetUrl]);
         const connection = await request.start();
         this.containerElement.classList.add('is-casting');
         this.eventEmitter.emit('castchange', { isCasting: true });
@@ -863,15 +1102,16 @@ export class PlayerCore implements ExtPlayerInstance {
           this.eventEmitter.emit('castchange', { isCasting: false });
         });
         return { ok: true };
-      } catch (err: any) {
-        const name = err?.name || '';
+      } catch (err) {
+        const errObj = err as { name?: string; message?: string };
+        const name = errObj?.name || '';
         if (name === 'AbortError' || name === 'NotAllowedError') {
           return { ok: false, reason: 'cancelled' };
         }
         if (name === 'NotFoundError') {
           return { ok: false, reason: 'No Cast devices found' };
         }
-        return { ok: false, reason: err?.message || 'Cast unavailable' };
+        return { ok: false, reason: errObj?.message || 'Cast unavailable' };
       }
     }
 
@@ -885,6 +1125,30 @@ export class PlayerCore implements ExtPlayerInstance {
         this.videoElement.poster = options.poster;
       }
     }
+
+    this.sourceLoadEpoch += 1;
+    this.autoplayHandledForLoad = false;
+    this.setBufferingState(false);
+
+    const disabledProvider = detectDisabledProvider(src);
+    if (disabledProvider) {
+      if (this.activeEngine !== 'native') {
+        this.engines.get(this.activeEngine)?.destroy();
+        this.activeEngine = 'native';
+      }
+      this.videoElement.pause();
+      this.videoElement.removeAttribute('src');
+      this.videoElement.load();
+      this.options.src = src;
+      this.eventEmitter.emit('sourcechange', { src });
+
+      const error = new DisabledProviderError(disabledProvider);
+      console.warn('[ExtPlayer]', error.message);
+      this.containerElement.classList.add('is-error');
+      this.eventEmitter.emit('error', { error });
+      return;
+    }
+
     const hasDrm = Boolean(this.options.drm && Object.keys(this.options.drm).length > 0);
     this.containerElement.classList.remove('is-error', 'is-buffering', 'is-portrait');
     const analyzed = SmartMediaEngine.analyzeSourceSync(src, hasDrm);
@@ -893,46 +1157,53 @@ export class PlayerCore implements ExtPlayerInstance {
 
     if (this.activeEngine !== 'native') {
       this.engines.get(this.activeEngine)?.destroy();
+      this.activeEngine = 'native';
     }
 
+    const v = this.videoElement as ExtendedVideoElement;
     const isAudio = this.options.preset === 'audio' || analyzed.isAudio || this.isAudioOnlySource(resolvedSrc);
     this.containerElement.classList.toggle('preset-audio', isAudio);
-    const hasEmbedOverlay =
-      Boolean(this.getPlugin<any>('ExtPlayerYouTube')?.isYouTube?.()) ||
-      Boolean(this.getPlugin<any>('ExtPlayerVimeo')?.isVimeo?.());
+    const hasEmbedOverlay = Boolean(this.getActiveEmbedPlugin());
     if (isAudio) {
-      this.videoElement.style.display = 'none';
-      this.videoElement.setAttribute('aria-hidden', 'true');
-      (this.videoElement as any).disablePictureInPicture = true;
+      v.style.display = 'none';
+      v.setAttribute('aria-hidden', 'true');
+      v.disablePictureInPicture = true;
     } else if (!hasEmbedOverlay) {
-      this.videoElement.style.display = '';
-      this.videoElement.removeAttribute('aria-hidden');
-      (this.videoElement as any).disablePictureInPicture = false;
+      v.style.display = '';
+      v.removeAttribute('aria-hidden');
+      v.disablePictureInPicture = false;
     }
 
     const targetEngine = analyzed.engine;
     const engineHandler = targetEngine !== 'native' ? this.engines.get(targetEngine) : undefined;
     if (engineHandler) {
+      if (targetEngine === 'hls') {
+        preloadHls();
+      }
+      v.pause();
+      v.removeAttribute('src');
       this.activeEngine = targetEngine;
       engineHandler.load(resolvedSrc, options);
     } else {
       this.activeEngine = 'native';
-      this.videoElement.src = resolvedSrc;
-      this.videoElement.load();
+      v.src = resolvedSrc;
+      v.load();
     }
+
     if (!this.options.poster && this.options.autoPoster) {
       const providerPoster = getProviderAutoPoster(resolvedSrc);
       if (providerPoster) {
         this.options.poster = providerPoster;
-        this.videoElement.poster = providerPoster;
+        v.poster = providerPoster;
         this.eventEmitter.emit('postergenerated', { posterUrl: providerPoster });
       }
     }
+
     this.eventEmitter.emit('sourcechange', { src: resolvedSrc });
     if (this.options.preset === 'background') {
-      this.videoElement.muted = true;
-      this.videoElement.setAttribute('muted', '');
-      this.videoElement.play().catch(() => {});
+      v.muted = true;
+      v.setAttribute('muted', '');
+      v.play().catch(() => {});
     }
   }
 
@@ -976,6 +1247,10 @@ export class PlayerCore implements ExtPlayerInstance {
       this.videoElement.removeAttribute('src');
       this.videoElement.load();
     }
+
+    this.containerElement.style.removeProperty('--media-corner-shape');
+    this.containerElement.style.removeProperty('--media-object-fit');
+    this.containerElement.style.removeProperty('--media-object-position');
 
     this.containerElement.classList.remove(
       'ext-player-root',

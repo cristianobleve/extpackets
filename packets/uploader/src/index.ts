@@ -61,6 +61,9 @@ const UPLOADER_STYLES = `
   --ext-up-border-dashed: rgba(255, 255, 255, 0.16);
   --ext-up-text: #ffffff;
   --ext-up-text-muted: rgba(255, 255, 255, 0.7);
+  --ext-up-track: rgba(255, 255, 255, 0.1);
+  --ext-up-fill: #ffffff;
+  --ext-up-scrollbar: rgba(255, 255, 255, 0.24);
   --ext-up-success: #34d399;
   --ext-up-error: #f87171;
   --ext-up-ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -80,12 +83,15 @@ const UPLOADER_STYLES = `
 
 .ext-uploader-root[data-theme="light"] {
   --ext-up-bg: #ffffff;
-  --ext-up-surface: #f8f8f7;
-  --ext-up-elevated: rgba(17, 18, 21, 0.05);
+  --ext-up-surface: #ffffff;
+  --ext-up-elevated: #f1f2f5;
   --ext-up-border: rgba(17, 18, 21, 0.12);
   --ext-up-border-dashed: rgba(17, 18, 21, 0.24);
   --ext-up-text: #111215;
   --ext-up-text-muted: #555861;
+  --ext-up-track: rgba(17, 18, 21, 0.1);
+  --ext-up-fill: #111215;
+  --ext-up-scrollbar: rgba(17, 18, 21, 0.22);
   --ext-up-success: #047857;
   --ext-up-error: #dc2626;
 }
@@ -179,7 +185,7 @@ const UPLOADER_STYLES = `
   max-height: 260px;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+  scrollbar-color: var(--ext-up-scrollbar) transparent;
 }
 
 .ext-uploader-queue::-webkit-scrollbar {
@@ -191,7 +197,7 @@ const UPLOADER_STYLES = `
 }
 
 .ext-uploader-queue::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.24);
+  background: var(--ext-up-scrollbar);
   border-radius: 9999px;
 }
 
@@ -284,7 +290,7 @@ const UPLOADER_STYLES = `
 .ext-uploader-bar-bg {
   width: 100%;
   height: 4px;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--ext-up-track);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -292,7 +298,7 @@ const UPLOADER_STYLES = `
 .ext-uploader-bar-fill {
   height: 100%;
   width: 0%;
-  background: #ffffff;
+  background: var(--ext-up-fill);
   border-radius: 999px;
   transition: width 0.14s linear, background-color 0.2s ease;
 }
@@ -333,7 +339,7 @@ const UPLOADER_STYLES = `
 }
 
 .ext-uploader-action-btn:focus-visible {
-  outline: 2px solid #ffffff;
+  outline: 2px solid var(--ext-up-text);
   outline-offset: 2px;
 }
 

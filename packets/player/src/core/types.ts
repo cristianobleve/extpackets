@@ -95,7 +95,7 @@ export interface ExtPlayerOptions {
   /** Preload mode */
   preload?: 'auto' | 'metadata' | 'none';
   /** Cross-origin attribute (optional, leave undefined for maximum cross-domain video compatibility) */
-  crossOrigin?: 'anonymous' | 'use-credentials' | undefined;
+  crossOrigin?: 'anonymous' | 'use-credentials' | '';
   /** Available video quality / bitrate levels */
   qualities?: QualityLevel[];
   /** Default quality ID */
@@ -114,6 +114,14 @@ export interface ExtPlayerOptions {
   components?: string[];
   /** Explicit CSS aspect-ratio override (e.g. '16/9', '9/16', '4/3', '1/1', 'auto') */
   aspectRatio?: string;
+  /** Optional explicit CSS border-radius override (e.g. '0', '12px', '1.5rem') */
+  borderRadius?: string;
+  /** Optional CSS corner-shape override ('squircle', 'round', 'bevel', 'scoop', 'notch') */
+  cornerShape?: 'squircle' | 'round' | 'bevel' | 'scoop' | 'notch' | string;
+  /** Video and poster fit mode inside host container ('cover', 'contain', 'fill', 'scale-down', 'none') */
+  objectFit?: 'cover' | 'contain' | 'fill' | 'scale-down' | 'none';
+  /** Video and poster focal alignment inside host container (e.g. 'center', 'top', '50% 20%') */
+  objectPosition?: string;
   /** Disable right-click, drag, download controlsList and Ctrl+S on media surface (default: true) */
   protectSource?: boolean;
   /** Allow pausing playback (default: true). Set false to lock continuous playback. */

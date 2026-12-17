@@ -1,29 +1,34 @@
-import Hls from 'hls.js';
+import type Hls from 'hls.js';
 import { ExtPlayerInstance, ExtPlayerPlugin, QualityLevel } from '../../core/types';
+import {
+  attachHlsErrorRecovery,
+  createHlsConfig,
+  loadHls,
+  mapHlsLevelsToQualityLevels,
+  preloadHls,
+  resolveHlsProfile,
+} from '../../utils/loadHls';
 
 export class HLSPlugin implements ExtPlayerPlugin {
   public name = 'ExtPlayerHLS';
-  public version = '1.0.0';
+  public version = '1.1.0';
 
   private player!: ExtPlayerInstance;
   private hlsInstance?: Hls;
+  private cleanupRecovery?: () => void;
+  private loadRequestId: number = 0;
+  private pendingQualitySelection?: string | number;
   private onQualityChangeBound!: (payload: { quality: QualityLevel }) => void;
 
   public init(player: ExtPlayerInstance): void {
     this.player = player;
 
+    if (player.options.src && player.options.src.toLowerCase().includes('.m3u8')) {
+      preloadHls();
+    }
+
     this.onQualityChangeBound = ({ quality }) => {
-      if (this.hlsInstance) {
-        const idStr = String(quality.id);
-        if (idStr === 'auto') {
-          this.hlsInstance.currentLevel = -1;
-        } else {
-          const levelIndex = parseInt(idStr, 10);
-          if (!isNaN(levelIndex) && levelIndex >= 0) {
-            this.hlsInstance.currentLevel = levelIndex;
-          }
-        }
-      }
+      this.applyQualitySelection(quality.id);
     };
     this.player.on('qualitychange', this.onQualityChangeBound);
 
@@ -32,142 +37,107 @@ export class HLSPlugin implements ExtPlayerPlugin {
         this.loadHLSStream(src);
       },
       destroy: () => {
-        if (this.hlsInstance) {
-          this.hlsInstance.destroy();
-          this.hlsInstance = undefined;
-        }
+        this.teardownHls();
       },
     });
   }
 
-  public loadHLSStream(src: string): void {
-    const video = this.player.videoElement;
+  private applyQualitySelection(qualityId: string | number): void {
+    const idStr = String(qualityId);
+    const targetLevel = idStr === 'auto' || idStr === '-1' ? -1 : parseInt(idStr, 10);
+    if (Number.isNaN(targetLevel) || targetLevel < -1) return;
 
+    if (!this.hlsInstance || this.hlsInstance.levels.length === 0) {
+      this.pendingQualitySelection = qualityId;
+      return;
+    }
+
+    // Use nextLevel instead of currentLevel so hls.js switches cleanly without flushing active buffer
+    this.pendingQualitySelection = undefined;
+    this.hlsInstance.nextLevel = targetLevel;
+  }
+
+  private teardownHls(): void {
+    this.loadRequestId += 1;
+    this.pendingQualitySelection = undefined;
+    if (this.cleanupRecovery) {
+      this.cleanupRecovery();
+      this.cleanupRecovery = undefined;
+    }
     if (this.hlsInstance) {
       this.hlsInstance.destroy();
       this.hlsInstance = undefined;
     }
+  }
 
-    // 1. HLS.js Engine Support (Preferred for Chrome, Edge, Firefox, Mac Safari)
-    if (Hls.isSupported()) {
-      console.log('[ExtPlayerHLS] Initializing Hls.js engine for:', src);
-      const hls = new Hls({
-        enableWorker: true,
-        lowLatencyMode: true
-      });
+  public loadHLSStream(src: string): void {
+    const video = this.player.videoElement;
+    this.teardownHls();
 
-      this.hlsInstance = hls;
-      hls.loadSource(src);
-      hls.attachMedia(video);
+    const requestId = this.loadRequestId;
+    const defaultQ = this.player.options.defaultQuality;
+    const parsedDefault =
+      defaultQ !== undefined && defaultQ !== 'auto' && !Number.isNaN(Number(defaultQ))
+        ? Number(defaultQ)
+        : undefined;
 
-      let networkRetries = 0;
-      let mediaRetries = 0;
+    void loadHls().then((HlsLib) => {
+      if (requestId !== this.loadRequestId) return;
 
-      hls.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
-        networkRetries = 0;
-        mediaRetries = 0;
+      if (HlsLib && HlsLib.isSupported()) {
+        const profile = resolveHlsProfile(this.player.options.preset);
+        const hls = new HlsLib(createHlsConfig(profile, parsedDefault));
 
-        const qualities: QualityLevel[] = [
-          { id: 'auto', label: 'Auto (ABR)', bitrate: 0 }
-        ];
+        this.hlsInstance = hls;
+        this.cleanupRecovery = attachHlsErrorRecovery(HlsLib, hls, {
+          onFatalError: (error) => {
+            if (requestId !== this.loadRequestId) return;
+            this.player.containerElement.classList.remove('is-buffering');
+            this.player.containerElement.classList.add('is-error');
+            this.player.emit('error', { error });
+            this.teardownHls();
+          },
+        });
 
-        const videoLevels = data.levels
-          .map((level, index) => ({ level, index }))
-          .filter(({ level }) => Boolean(level.height && level.height > 0));
+        hls.on(HlsLib.Events.MANIFEST_PARSED, (_, data) => {
+          if (requestId !== this.loadRequestId) return;
 
-        if (videoLevels.length > 0) {
-          // Deduplicate by height, keeping the highest-bitrate variant for each resolution
-          const bestByHeight = new Map<number, { level: typeof data.levels[number]; index: number }>();
-          for (const entry of videoLevels) {
-            const h = entry.level.height;
-            const prev = bestByHeight.get(h);
-            if (!prev || (entry.level.bitrate || 0) > (prev.level.bitrate || 0)) {
-              bestByHeight.set(h, entry);
+          const qualities = mapHlsLevelsToQualityLevels(data.levels, true);
+          this.player.setQualities(qualities);
+
+          const desired = this.pendingQualitySelection ?? this.player.options.defaultQuality;
+          this.pendingQualitySelection = undefined;
+          if (desired !== undefined && String(desired).toLowerCase() !== 'auto') {
+            const matched = qualities.find(
+              (q) => String(q.id) === String(desired) || q.label === String(desired)
+            );
+            if (matched && matched.id !== 'auto') {
+              const levelIdx = Number(matched.id);
+              if (!Number.isNaN(levelIdx) && levelIdx >= 0) {
+                hls.nextLevel = levelIdx;
+              }
             }
           }
+        });
 
-          const sorted = Array.from(bestByHeight.values()).sort(
-            (a, b) => (b.level.height || 0) - (a.level.height || 0)
-          );
-
-          for (const { level, index } of sorted) {
-            const h = level.height;
-            const label = h >= 2160 ? `${h}p (4K)` : `${h}p`;
-            qualities.push({
-              id: index,
-              label,
-              height: h,
-              bitrate: level.bitrate
-            });
-          }
-        } else {
-          data.levels.forEach((level, index) => {
-            const label = level.bitrate
-              ? `${Math.round(level.bitrate / 1000)} kbps`
-              : `Level ${index + 1}`;
-            qualities.push({
-              id: index,
-              label,
-              height: level.height,
-              bitrate: level.bitrate
-            });
-          });
-        }
-
-        this.player.setQualities(qualities);
-        this.player.emit('ready');
-        if (this.player.options.autoplay) {
-          this.player.handleAutoplay();
-        }
-      });
-
-      hls.on(Hls.Events.ERROR, (_, data) => {
-        if (data.fatal) {
-          switch (data.type) {
-            case Hls.ErrorTypes.NETWORK_ERROR:
-              if (networkRetries < 3) {
-                networkRetries += 1;
-                hls.startLoad();
-              } else {
-                this.player.containerElement.classList.add('is-error');
-                this.player.emit('error', { error: new Error(`HLS network error: ${data.details}`) });
-                hls.destroy();
-              }
-              break;
-            case Hls.ErrorTypes.MEDIA_ERROR:
-              if (mediaRetries < 2) {
-                mediaRetries += 1;
-                hls.recoverMediaError();
-              } else {
-                this.player.containerElement.classList.add('is-error');
-                this.player.emit('error', { error: new Error(`HLS media error: ${data.details}`) });
-                hls.destroy();
-              }
-              break;
-            default:
-              this.player.containerElement.classList.add('is-error');
-              this.player.emit('error', { error: new Error(`HLS fatal error: ${data.details}`) });
-              hls.destroy();
-              break;
-          }
-        }
-      });
-    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-      console.log('[ExtPlayerHLS] Using native Safari HLS fallback for:', src);
-      video.src = src;
-      video.load();
-    } else {
-      console.warn('[ExtPlayerHLS] HLS is not supported in this browser environment.');
-    }
+        hls.loadSource(src);
+        hls.attachMedia(video);
+      } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        video.src = src;
+        video.load();
+      } else {
+        const error = new Error('HLS playback is not supported in this browser environment.');
+        console.warn('[ExtPlayerHLS]', error.message);
+        this.player.containerElement.classList.add('is-error');
+        this.player.emit('error', { error });
+      }
+    });
   }
 
   public destroy(): void {
     if (this.onQualityChangeBound) {
       this.player.off('qualitychange', this.onQualityChangeBound);
     }
-    if (this.hlsInstance) {
-      this.hlsInstance.destroy();
-      this.hlsInstance = undefined;
-    }
+    this.teardownHls();
   }
 }

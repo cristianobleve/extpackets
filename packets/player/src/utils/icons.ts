@@ -37,4 +37,5 @@ export const PLAYER_ICONS = {
   subtitles: Subtitles.toSvg({ weight: 'Filled', size: '1em', color: 'currentColor' }),
   cast: Screencast.toSvg({ weight: 'Filled', size: '1em', color: 'currentColor' }),
   castActive: Screencast.toSvg({ weight: 'Filled', size: '1em', color: 'currentColor' }),
+  loader: '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke-opacity="0.25"/><path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5"/></svg>',
 };

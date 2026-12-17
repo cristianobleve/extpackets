@@ -1,3 +1,4 @@
+import { MEDIA_PROVIDER_FLAGS, DisabledProviderError } from '../../core/featureFlags';
 import { ExtPlayerInstance, ExtPlayerPlugin } from '../../core/types';
 
 declare global {
@@ -35,6 +36,14 @@ export class YouTubePlugin implements ExtPlayerPlugin {
 
   public init(player: ExtPlayerInstance): void {
     this.player = player;
+
+    if (!MEDIA_PROVIDER_FLAGS.youtube) {
+      const error = new DisabledProviderError('youtube');
+      player.containerElement.classList.remove('is-buffering');
+      player.containerElement.classList.add('is-error');
+      player.emit('error', { error });
+      throw error;
+    }
 
     this.original = {
       loadSource: player.loadSource.bind(player),
@@ -95,6 +104,15 @@ export class YouTubePlugin implements ExtPlayerPlugin {
   }
 
   private loadYouTubeVideo(videoId: string): void {
+    if (!MEDIA_PROVIDER_FLAGS.youtube) {
+      const error = new DisabledProviderError('youtube');
+      this.cleanupYouTube();
+      this.player.containerElement.classList.remove('is-buffering');
+      this.player.containerElement.classList.add('is-error');
+      this.player.emit('error', { error });
+      throw error;
+    }
+
     this.isYouTubeActive = true;
     this.pendingVideoId = videoId;
 
