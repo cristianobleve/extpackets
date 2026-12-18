@@ -9,6 +9,7 @@ import { MediaAttachMixin } from '../core/Mixins';
 import type { QualityLevel } from '../core/types';
 import {
   attachHlsErrorRecovery,
+  computeMaxAutoLevelForBox,
   createHlsConfig,
   loadHls,
   mapHlsLevelsToQualityLevels,
@@ -25,7 +26,9 @@ export class HlsjsVideoElement extends MediaAttachMixin(HTMLElement) {
   public videoElement: HTMLVideoElement;
   private hls: Hls | null = null;
   private cleanupRecovery?: () => void;
+  private resizeObserver?: ResizeObserver;
   private loadRequestId: number = 0;
+  private isAutoLevel: boolean = true;
   private activeSrc: string = '';
   private pendingLevel: number | null = null;
   private onQualityChangeBound: (event: Event) => void;
@@ -41,8 +44,13 @@ export class HlsjsVideoElement extends MediaAttachMixin(HTMLElement) {
       if (rawId === undefined) return;
       const level = rawId === 'auto' || rawId === -1 ? -1 : parseInt(String(rawId), 10);
       if (Number.isNaN(level) || level < -1) return;
+      this.isAutoLevel = level === -1;
       if (this.hls && this.hls.levels.length > 0) {
+        this.hls.autoLevelCapping = -1;
         this.hls.nextLevel = level;
+        if (this.isAutoLevel) {
+          this.updateAutoLevelCap();
+        }
       } else {
         this.pendingLevel = level;
       }
@@ -68,8 +76,24 @@ export class HlsjsVideoElement extends MediaAttachMixin(HTMLElement) {
     this.activeSrc = '';
   }
 
+  private updateAutoLevelCap(): void {
+    if (!this.hls || this.hls.levels.length === 0) return;
+    if (!this.isAutoLevel) {
+      this.hls.autoLevelCapping = -1;
+      return;
+    }
+    const width = this.clientWidth || this.videoElement.clientWidth || 0;
+    const height = this.clientHeight || this.videoElement.clientHeight || 0;
+    const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+    this.hls.autoLevelCapping = computeMaxAutoLevelForBox(this.hls.levels, width, height, dpr, 720);
+  }
+
   private teardownHls(): void {
     this.loadRequestId += 1;
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect();
+      this.resizeObserver = undefined;
+    }
     if (this.cleanupRecovery) {
       this.cleanupRecovery();
       this.cleanupRecovery = undefined;
@@ -106,12 +130,22 @@ export class HlsjsVideoElement extends MediaAttachMixin(HTMLElement) {
         hls.on(HlsLib.Events.MANIFEST_PARSED, (_, data) => {
           if (requestId !== this.loadRequestId) return;
           if (this.pendingLevel !== null) {
+            this.isAutoLevel = this.pendingLevel === -1;
+            hls.autoLevelCapping = -1;
             hls.nextLevel = this.pendingLevel;
             this.pendingLevel = null;
+          }
+          if (this.isAutoLevel) {
+            this.updateAutoLevelCap();
           }
           const levels = mapHlsLevelsToQualityLevels(data.levels, false);
           this.dispatchEvent(new CustomEvent('levelsloaded', { bubbles: true, detail: { levels } }));
         });
+
+        if (typeof ResizeObserver !== 'undefined') {
+          this.resizeObserver = new ResizeObserver(() => this.updateAutoLevelCap());
+          this.resizeObserver.observe(this);
+        }
 
         hls.loadSource(src);
         hls.attachMedia(this.videoElement);

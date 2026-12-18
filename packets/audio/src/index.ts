@@ -4,9 +4,9 @@ import SkipPrev from 'reicon/icons/SkipPrev';
 import SkipNext from 'reicon/icons/SkipNext';
 import Rewind15s from 'reicon/icons/Rewind15s';
 import Forward15s from 'reicon/icons/Forward15s';
-import VolumeUp from 'reicon/icons/VolumeUp';
+import VolumeHigh from 'reicon/icons/VolumeHigh';
 import VolumeLow2 from 'reicon/icons/VolumeLow2';
-import VolumeCross from 'reicon/icons/VolumeCross';
+import VolumeSlash from 'reicon/icons/VolumeSlash';
 import Shuffle from 'reicon/icons/Shuffle';
 import Repeat from 'reicon/icons/Repeat';
 import RepeatOne from 'reicon/icons/RepeatOne';
@@ -67,9 +67,9 @@ const AUDIO_ICONS = {
   next: SkipNext.toSvg({ weight: 'Filled', size: '1em', color: 'currentColor' }),
   skipBack15: Rewind15s.toSvg({ weight: 'Filled', size: '1em', color: 'currentColor' }),
   skipFwd15: Forward15s.toSvg({ weight: 'Filled', size: '1em', color: 'currentColor' }),
-  volumeHigh: VolumeUp.toSvg({ weight: 'Filled', size: '1em', color: 'currentColor' }),
+  volumeHigh: VolumeHigh.toSvg({ weight: 'Filled', size: '1em', color: 'currentColor' }),
   volumeLow: VolumeLow2.toSvg({ weight: 'Filled', size: '1em', color: 'currentColor' }),
-  volumeMute: VolumeCross.toSvg({ weight: 'Filled', size: '1em', color: 'currentColor' }),
+  volumeMute: VolumeSlash.toSvg({ weight: 'Filled', size: '1em', color: 'currentColor' }),
   shuffle: Shuffle.toSvg({ weight: 'Filled', size: '1em', color: 'currentColor' }),
   repeat: Repeat.toSvg({ weight: 'Filled', size: '1em', color: 'currentColor' }),
   repeatOne: RepeatOne.toSvg({ weight: 'Filled', size: '1em', color: 'currentColor' }),

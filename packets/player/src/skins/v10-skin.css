@@ -1,3 +1,5 @@
+@import url('https://fonts.cristianobleve.com/manrope/stylesheet.css');
+
 /**
  * Video.js v10 Skin CSS Design System & Custom Properties
  * Fluid responsive containment for declarative custom elements (<video-player>)
@@ -9,7 +11,7 @@
   --video-color-primary: #ffffff;
   --video-color-text: #ffffff;
   --video-controls-bg: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.85) 100%);
-  --video-font-family: 'Instrument Sans Variable', 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --video-font-family: 'Manrope', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --video-border-radius: clamp(0.375rem, 1cqi, 0.75rem);
   --video-transition-speed: 0.25s;
 }
@@ -91,24 +93,31 @@ media-controls {
   right: 0;
   z-index: 10;
   background: var(--video-controls-bg);
-  padding: clamp(0.5rem, 2cqi, 0.9rem) clamp(0.65rem, 2.5cqi, 1.15rem);
+  padding: clamp(0.65rem, 2.2cqi, 1.05rem) clamp(0.75rem, 2.5cqi, 1.2rem);
   display: flex;
   flex-direction: column;
   gap: 0.5em;
-  transition: opacity var(--video-transition-speed) ease, transform var(--video-transition-speed) ease;
+  transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1), filter 150ms ease-out;
 }
 
 video-player:fullscreen media-controls,
 video-player:-webkit-full-screen media-controls {
-  padding-bottom: max(0.9rem, env(safe-area-inset-bottom, 0px));
+  padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
   padding-left: max(1rem, env(safe-area-inset-left, 0px));
   padding-right: max(1rem, env(safe-area-inset-right, 0px));
+}
+
+media-container[data-user-idle],
+media-container[data-user-idle] * {
+  cursor: none !important;
 }
 
 media-container[data-user-idle] media-controls {
   opacity: 0;
   pointer-events: none;
-  transform: translateY(0.625em);
+  filter: blur(4px);
+  transform: translateY(0.5em);
+  transition-duration: 140ms;
 }
 
 media-container[data-user-active] media-controls {
@@ -137,6 +146,7 @@ media-container[data-user-active] media-controls {
   display: flex;
   align-items: center;
   gap: 0.25em;
+  font-family: var(--video-font-family);
   font-size: 0.875em;
   font-weight: 500;
   color: rgba(255, 255, 255, 0.85);
@@ -162,8 +172,8 @@ media-captions-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: clamp(1.5rem, 3.05cqi, 1.9rem);
-  height: clamp(1.5rem, 3.05cqi, 1.9rem);
+  width: clamp(1.75rem, 3.4cqi, 2.15rem);
+  height: clamp(1.75rem, 3.4cqi, 2.15rem);
   cursor: pointer;
   color: #ffffff;
   border-radius: 50%;
@@ -215,12 +225,26 @@ media-volume-slider input[type='range'],
 media-time-slider input[type='range'] {
   -webkit-appearance: none;
   appearance: none;
-  background: rgba(255, 255, 255, 0.25);
-  height: 0.25em;
+  background: rgba(255, 255, 255, 0.22);
+  height: 0.28em;
   border-radius: 9999px;
   outline: none;
   cursor: pointer;
   width: 100%;
+  transition: height 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+media-volume-slider input[type='range'] {
+  background: linear-gradient(
+    to right,
+    var(--video-color-primary) var(--volume-percentage, 100%),
+    rgba(255, 255, 255, 0.22) 0%
+  );
+}
+
+media-volume-slider:hover input[type='range'],
+media-time-slider:hover input[type='range'] {
+  height: 0.36em;
 }
 
 media-volume-slider input[type='range']::-webkit-slider-thumb,

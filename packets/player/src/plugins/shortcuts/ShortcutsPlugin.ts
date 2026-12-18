@@ -19,6 +19,15 @@ export class ShortcutsPlugin implements ExtPlayerPlugin {
     this.player.containerElement.addEventListener('pointerdown', markActive, { signal });
     this.player.containerElement.addEventListener('focusin', markActive, { signal });
 
+    document.addEventListener('pointerdown', (e) => {
+      if (
+        ShortcutsPlugin.activePlayer === this.player &&
+        !this.player.containerElement.contains(e.target as Node)
+      ) {
+        ShortcutsPlugin.activePlayer = null;
+      }
+    }, { signal });
+
     window.addEventListener('keydown', (e) => this.handleKeyDown(e), { signal });
   }
 

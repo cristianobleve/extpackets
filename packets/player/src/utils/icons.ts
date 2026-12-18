@@ -1,9 +1,9 @@
 import Play from 'reicon/icons/Play';
 import Pause from 'reicon/icons/Pause';
-import VolumeUp from 'reicon/icons/VolumeUp';
+import VolumeHigh from 'reicon/icons/VolumeHigh';
 import VolumeLow2 from 'reicon/icons/VolumeLow2';
-import Volume from 'reicon/icons/Volume';
-import VolumeCross from 'reicon/icons/VolumeCross';
+import VolumeMute from 'reicon/icons/VolumeMute';
+import VolumeSlash from 'reicon/icons/VolumeSlash';
 import Settings2 from 'reicon/icons/Settings2';
 import Pip from 'reicon/icons/Pip';
 import ExitPip from 'reicon/icons/ExitPip';
@@ -20,10 +20,10 @@ import Screencast from 'reicon/icons/Screencast';
 export const PLAYER_ICONS = {
   play: Play.toSvg({ weight: 'Filled', size: '1em', color: 'currentColor' }),
   pause: Pause.toSvg({ weight: 'Filled', size: '1em', color: 'currentColor' }),
-  volumeHigh: VolumeUp.toSvg({ weight: 'Filled', size: '1em', color: 'currentColor' }),
+  volumeHigh: VolumeHigh.toSvg({ weight: 'Filled', size: '1em', color: 'currentColor' }),
   volumeLow: VolumeLow2.toSvg({ weight: 'Filled', size: '1em', color: 'currentColor' }),
-  volumeZero: Volume.toSvg({ weight: 'Filled', size: '1em', color: 'currentColor' }),
-  volumeMute: VolumeCross.toSvg({ weight: 'Filled', size: '1em', color: 'currentColor' }),
+  volumeZero: VolumeMute.toSvg({ weight: 'Filled', size: '1em', color: 'currentColor' }),
+  volumeMute: VolumeSlash.toSvg({ weight: 'Filled', size: '1em', color: 'currentColor' }),
   settings: Settings2.toSvg({ weight: 'Filled', size: '1em', color: 'currentColor' }),
   pip: Pip.toSvg({ weight: 'Filled', size: '1em', color: 'currentColor' }),
   exitPip: ExitPip.toSvg({ weight: 'Filled', size: '1em', color: 'currentColor' }),

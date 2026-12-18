@@ -55,7 +55,7 @@ export function ProviderMixin<T extends Constructor>(Base: T, defaultFeatures: F
 export function ContainerMixin<T extends Constructor>(Base: T) {
   return class extends Base {
     idleTimer: number | null = null;
-    idleTimeoutMs = 3000;
+    idleTimeoutMs = 1600;
 
     connectedCallback(): void {
       const parentCb = (Base.prototype as any).connectedCallback;
@@ -64,8 +64,22 @@ export function ContainerMixin<T extends Constructor>(Base: T) {
       }
 
       const host = this as unknown as HTMLElement;
+      let lastPointerX = -1;
+      let lastPointerY = -1;
+      let lastIdleAt = 0;
 
-      const handlePointerMove = () => {
+      const handleActivity = (e?: Event) => {
+        if (e && 'clientX' in e && 'clientY' in e) {
+          const pe = e as PointerEvent;
+          const now = Date.now();
+          const samePoint = pe.clientX === lastPointerX && pe.clientY === lastPointerY;
+          if (samePoint && (host.hasAttribute('data-user-idle') || now - lastIdleAt < 300)) {
+            return;
+          }
+          lastPointerX = pe.clientX;
+          lastPointerY = pe.clientY;
+        }
+
         host.setAttribute('data-user-active', '');
         host.removeAttribute('data-user-idle');
 
@@ -74,19 +88,23 @@ export function ContainerMixin<T extends Constructor>(Base: T) {
         }
 
         this.idleTimer = window.setTimeout(() => {
+          lastIdleAt = Date.now();
           host.setAttribute('data-user-idle', '');
           host.removeAttribute('data-user-active');
         }, this.idleTimeoutMs);
       };
 
-      host.addEventListener('pointermove', handlePointerMove);
-      host.addEventListener('pointerdown', handlePointerMove);
+      host.addEventListener('pointermove', handleActivity);
+      host.addEventListener('pointerdown', handleActivity);
       host.addEventListener('mouseleave', () => {
+        lastPointerX = -1;
+        lastPointerY = -1;
+        lastIdleAt = Date.now();
         host.setAttribute('data-user-idle', '');
         host.removeAttribute('data-user-active');
       });
 
-      handlePointerMove();
+      handleActivity();
     }
   };
 }

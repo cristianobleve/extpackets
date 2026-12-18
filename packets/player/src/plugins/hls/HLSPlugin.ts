@@ -2,6 +2,7 @@ import type Hls from 'hls.js';
 import { ExtPlayerInstance, ExtPlayerPlugin, QualityLevel } from '../../core/types';
 import {
   attachHlsErrorRecovery,
+  computeMaxAutoLevelForBox,
   createHlsConfig,
   loadHls,
   mapHlsLevelsToQualityLevels,
@@ -11,12 +12,14 @@ import {
 
 export class HLSPlugin implements ExtPlayerPlugin {
   public name = 'ExtPlayerHLS';
-  public version = '1.1.0';
+  public version = '1.2.0';
 
   private player!: ExtPlayerInstance;
   private hlsInstance?: Hls;
   private cleanupRecovery?: () => void;
+  private resizeObserver?: ResizeObserver;
   private loadRequestId: number = 0;
+  private isAutoQuality: boolean = true;
   private pendingQualitySelection?: string | number;
   private onQualityChangeBound!: (payload: { quality: QualityLevel }) => void;
 
@@ -42,24 +45,51 @@ export class HLSPlugin implements ExtPlayerPlugin {
     });
   }
 
+  private updateAutoLevelCap(): void {
+    const hls = this.hlsInstance;
+    if (!hls || hls.levels.length === 0) return;
+
+    if (!this.isAutoQuality || this.player.options.capLevelToPlayerSize === false) {
+      hls.autoLevelCapping = -1;
+      return;
+    }
+
+    const box = this.player.containerElement;
+    const width = box.clientWidth || this.player.videoElement.clientWidth || 0;
+    const height = box.clientHeight || this.player.videoElement.clientHeight || 0;
+    const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+    const capIdx = computeMaxAutoLevelForBox(hls.levels, width, height, dpr, 720);
+    hls.autoLevelCapping = capIdx;
+  }
+
   private applyQualitySelection(qualityId: string | number): void {
     const idStr = String(qualityId);
     const targetLevel = idStr === 'auto' || idStr === '-1' ? -1 : parseInt(idStr, 10);
     if (Number.isNaN(targetLevel) || targetLevel < -1) return;
+
+    this.isAutoQuality = targetLevel === -1;
 
     if (!this.hlsInstance || this.hlsInstance.levels.length === 0) {
       this.pendingQualitySelection = qualityId;
       return;
     }
 
-    // Use nextLevel instead of currentLevel so hls.js switches cleanly without flushing active buffer
+    // Use nextLevel instead of currentLevel so hls.js switches cleanly without flushing active buffer.
     this.pendingQualitySelection = undefined;
+    this.hlsInstance.autoLevelCapping = -1;
     this.hlsInstance.nextLevel = targetLevel;
+    if (this.isAutoQuality) {
+      this.updateAutoLevelCap();
+    }
   }
 
   private teardownHls(): void {
     this.loadRequestId += 1;
     this.pendingQualitySelection = undefined;
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect();
+      this.resizeObserver = undefined;
+    }
     if (this.cleanupRecovery) {
       this.cleanupRecovery();
       this.cleanupRecovery = undefined;
@@ -107,6 +137,7 @@ export class HLSPlugin implements ExtPlayerPlugin {
 
           const desired = this.pendingQualitySelection ?? this.player.options.defaultQuality;
           this.pendingQualitySelection = undefined;
+          this.isAutoQuality = !desired || String(desired).toLowerCase() === 'auto';
           if (desired !== undefined && String(desired).toLowerCase() !== 'auto') {
             const matched = qualities.find(
               (q) => String(q.id) === String(desired) || q.label === String(desired)
@@ -114,11 +145,21 @@ export class HLSPlugin implements ExtPlayerPlugin {
             if (matched && matched.id !== 'auto') {
               const levelIdx = Number(matched.id);
               if (!Number.isNaN(levelIdx) && levelIdx >= 0) {
+                this.isAutoQuality = false;
+                hls.autoLevelCapping = -1;
                 hls.nextLevel = levelIdx;
               }
             }
           }
+          if (this.isAutoQuality) {
+            this.updateAutoLevelCap();
+          }
         });
+
+        if (typeof ResizeObserver !== 'undefined' && this.player.options.capLevelToPlayerSize !== false) {
+          this.resizeObserver = new ResizeObserver(() => this.updateAutoLevelCap());
+          this.resizeObserver.observe(this.player.containerElement);
+        }
 
         hls.loadSource(src);
         hls.attachMedia(video);

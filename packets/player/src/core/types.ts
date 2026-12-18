@@ -47,6 +47,139 @@ export interface QualityLevel {
 
 export type FullscreenMode = 'all' | 'button' | 'dblclick' | 'none';
 
+export type TitleVariant = 'island' | 'plain' | 'scrim' | 'minimal' | 'editorial' | 'tag';
+export type TitleAnimation = 'blur-slide' | 'slide' | 'fade' | 'scale' | 'none';
+export type TitlePosition =
+  | 'top-left'
+  | 'top-center'
+  | 'top-right'
+  | 'bottom-left'
+  | 'bottom-center'
+  | 'bottom-right';
+export type TitleVisibility = 'auto' | 'always' | 'paused' | 'hover';
+
+export type BuiltInPlayerSkin =
+  | 'v10-pill'
+  | 'edge-dock'
+  | 'split-hud'
+  | 'cinema-editorial'
+  | 'social-reel'
+  | 'swiss-frame'
+  | 'broadcast-hud'
+  | 'dynamic-island'
+  | 'ghost-minimal'
+  | 'spotlight-corner'
+  | 'liquid-glass'
+  | 'compact-deck';
+
+export type PlayerControlsLayout =
+  | 'pill'
+  | 'edge-dock'
+  | 'split'
+  | 'editorial'
+  | 'reel'
+  | 'frame'
+  | 'broadcast'
+  | 'island'
+  | 'ghost'
+  | 'spotlight'
+  | 'deck';
+
+export type PlayerTitleAnchor = TitlePosition;
+export type PlayerVolumeLayout = 'popover' | 'inline';
+
+export interface PlayerSkinDefinition {
+  /** Unique skin identifier */
+  id: string;
+  /** Human readable skin name */
+  label: string;
+  /** Short description for tooling and docs */
+  description?: string;
+  /** Grouping category */
+  category?: 'modern' | 'editorial' | 'minimal' | 'broadcast' | 'social' | 'custom';
+  /** Controls bar geometry layout mode */
+  controlsLayout?: PlayerControlsLayout;
+  /** Default title anchor position */
+  titleAnchor?: PlayerTitleAnchor;
+  /** Volume control presentation ('popover' capsule or 'inline' horizontal slider) */
+  volumeLayout?: PlayerVolumeLayout;
+  /** Default title configuration overrides for this skin */
+  titleConfig?: Partial<TitleOptions>;
+  /** CSS custom property token overrides (--ext-* in relative units) */
+  tokens?: Record<string, string>;
+  /** Optional scoped custom CSS snippet injected once for this skin ID */
+  css?: string;
+}
+
+export interface TitleOptions {
+  /** Main title text (overrides top-level title if provided) */
+  text?: string;
+  /** Secondary subtitle line inside the title block */
+  subtitle?: string;
+  /** Short pill badge inside the title block */
+  badge?: string;
+  /** Toggle visibility of the title block */
+  visible?: boolean;
+  /** When the title shows: 'auto' (synced with controls), 'always', 'paused', or 'hover' */
+  visibility?: TitleVisibility;
+  /** Visual variant: 'island' (pill card), 'plain' (v10 scrim text), 'scrim' (top strip), 'minimal' */
+  variant?: TitleVariant;
+  /** Anchor position at the top of the player frame */
+  position?: TitlePosition;
+  /** Entrance and exit motion preset */
+  animation?: TitleAnimation;
+  /** Entrance transition duration in milliseconds (default: 260) */
+  enterDurationMs?: number;
+  /** Exit transition duration in milliseconds (default: 150) */
+  exitDurationMs?: number;
+  /** Optional entrance delay in milliseconds (default: 0) */
+  enterDelayMs?: number;
+  /** Custom font family CSS value for title text */
+  fontFamily?: string;
+  /** Font size CSS length or clamp value */
+  fontSize?: string;
+  /** Font weight */
+  fontWeight?: number | string;
+  /** Letter spacing CSS value */
+  letterSpacing?: string;
+  /** Text transform */
+  textTransform?: 'none' | 'uppercase' | 'capitalize';
+  /** Main title color */
+  color?: string;
+  /** Subtitle text color */
+  subtitleColor?: string;
+  /** Badge foreground color */
+  badgeColor?: string;
+  /** Badge background color */
+  badgeBackground?: string;
+  /** Island or container background color */
+  background?: string;
+  /** Full CSS border declaration */
+  border?: string;
+  /** Border color override */
+  borderColor?: string;
+  /** Backdrop filter CSS value */
+  backdropFilter?: string;
+  /** Border radius CSS length */
+  borderRadius?: string;
+  /** Corner shape CSS keyword ('squircle' | 'round' | 'bevel') */
+  cornerShape?: string;
+  /** Inner padding CSS shorthand */
+  padding?: string;
+  /** Box shadow CSS value */
+  boxShadow?: string;
+  /** Text shadow CSS value */
+  textShadow?: string;
+  /** Maximum width CSS value */
+  maxWidth?: string;
+  /** Edge inset distance CSS value */
+  inset?: string;
+  /** Extra CSS class name added to the title wrapper */
+  className?: string;
+  /** Explicit inline CSS properties applied to the title island/container */
+  style?: Record<string, string>;
+}
+
 export interface ExtPlayerOptions {
   /** Target element selector or HTMLElement */
   target: string | HTMLElement;
@@ -64,6 +197,22 @@ export interface ExtPlayerOptions {
   title?: string;
   /** Show or hide top header title bar */
   showTitle?: boolean;
+  /** Granular configuration for title island, typography, colors, position, and entrance animation */
+  titleConfig?: TitleOptions;
+  /** Custom height for controls bar (e.g. '44px', '2.75rem') */
+  controlsHeight?: string;
+  /** Inactivity delay in milliseconds before auto-hiding controls and title (default: 1600) */
+  idleDelay?: number;
+  /** Alias for idleDelay in milliseconds before auto-hiding controls */
+  controlsHideDelay?: number;
+  /** Controls bar behavior before playback starts: 'visible' (default) or 'hidden' (center play only) */
+  controlsBeforeStart?: 'visible' | 'hidden';
+  /** Delay in milliseconds before showing video center buffering indicator (default: 350) */
+  bufferingDelay?: number;
+  /** Automatically cap adaptive HLS levels to container pixel dimensions with 720p floor (default: true) */
+  capLevelToPlayerSize?: boolean;
+  /** Show seek/volume/status indicator pills on keyboard or touch gesture interactions (default: true) */
+  showIndicators?: boolean;
   /** Autoplay setting */
   autoplay?: boolean | 'muted' | 'play' | 'auto';
   /** Loop setting (repeat video) */
@@ -74,6 +223,12 @@ export interface ExtPlayerOptions {
   volume?: number;
   /** Preset theme name ('obsidian', 'cinema', 'nordic', 'monochrome', 'v10') or custom theme string */
   theme?: 'obsidian' | 'cinema' | 'nordic' | 'monochrome' | 'v10' | string;
+  /** Open programmable skin ID or custom PlayerSkinDefinition object */
+  skin?: BuiltInPlayerSkin | string | PlayerSkinDefinition;
+  /** CSS custom property overrides applied over the active skin */
+  skinTokens?: Record<string, string>;
+  /** Volume control presentation override: 'popover' (vertical) or 'inline' (horizontal) */
+  volumeLayout?: PlayerVolumeLayout;
   /** Primary accent color for controls (CSS color string, default: #3b82f6) */
   themeColor?: string;
   /** Custom font family string for UI elements */
@@ -173,6 +328,10 @@ export type PlayerEventMap = {
   'castchange': { isCasting: boolean };
   'qualitychange': { quality: QualityLevel; bitrate?: number };
   'qualitieschange': { qualities: QualityLevel[] };
+  'titlechange': { title: string; config: TitleOptions };
+  'skinchange': { skin: string; definition: PlayerSkinDefinition };
+  'livechange': { isLive: boolean; atLiveEdge: boolean };
+  'uiconfigchange': { idleDelay: number; controlsHeight: string; controlsBeforeStart: 'visible' | 'hidden' };
   'autoplaypolicy': { status: 'success' | 'fallback_muted' | 'blocked'; muted: boolean };
   'postergenerated': { posterUrl: string };
   'drmstatus': {
@@ -214,6 +373,15 @@ export interface ExtPlayerInstance {
   setAllowPause(allowed: boolean): void;
   setAllowSeek(allowed: boolean): void;
   setFullscreenMode(mode: FullscreenMode): void;
+  setTitle(title: string, config?: Partial<TitleOptions>): void;
+  setTitleConfig(config: Partial<TitleOptions>): void;
+  setSkin(skin: string | PlayerSkinDefinition, tokenOverrides?: Record<string, string>): void;
+  setSkinTokens(tokens: Record<string, string>): void;
+  getSkin(): PlayerSkinDefinition;
+  setIdleDelay(ms: number): void;
+  setControlsHeight(height: string): void;
+  isLive(): boolean;
+  seekToLive(): void;
   setVolume(volume: number): void;
   setMuted(muted: boolean): void;
   toggleMute(): void;

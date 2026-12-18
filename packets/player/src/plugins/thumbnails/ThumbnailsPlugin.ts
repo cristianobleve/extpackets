@@ -123,24 +123,36 @@ export class ThumbnailsPlugin implements ExtPlayerPlugin {
       const timeline = container.querySelector('.ext-player-timeline-container');
       if (!timeline) return;
 
-      const rect = timeline.getBoundingClientRect();
+      const targetEl = e.target as HTMLElement | null;
       if (
         container.clientWidth < 460 ||
         container.classList.contains('preset-audio') ||
         container.classList.contains('preset-background') ||
         container.classList.contains('size-xs') ||
         container.classList.contains('size-sm') ||
-        container.classList.contains('height-compact')
+        container.classList.contains('height-compact') ||
+        container.classList.contains('is-volume-open') ||
+        container.classList.contains('menu-open') ||
+        Boolean(
+          targetEl?.closest(
+            '.ext-player-volume-group, .ext-player-volume-popover, .ext-player-settings-menu, .ext-player-btn, .ext-player-controls-right'
+          )
+        )
       ) {
         this.previewCard.style.display = 'none';
+        const defaultTooltip = container.querySelector('.ext-player-timeline-tooltip') as HTMLElement | null;
+        if (defaultTooltip) defaultTooltip.style.opacity = '';
         return;
       }
 
+      const rect = timeline.getBoundingClientRect();
+      const overTimelineEl = Boolean(targetEl?.closest('.ext-player-timeline-container'));
       const isOverTimeline =
-        e.clientX >= rect.left &&
-        e.clientX <= rect.right &&
-        e.clientY >= rect.top - 25 &&
-        e.clientY <= rect.bottom + 25;
+        overTimelineEl ||
+        (e.clientX >= rect.left &&
+          e.clientX <= rect.right &&
+          e.clientY >= rect.top - 8 &&
+          e.clientY <= rect.bottom + 6);
 
       if (isOverTimeline) {
         if (this.player.options.src) {

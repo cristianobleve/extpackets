@@ -42,6 +42,12 @@ import {
   getPreset,
 } from './presets';
 import { usePlayer } from './core/usePlayer';
+import {
+  registerPlayerSkin,
+  unregisterPlayerSkin,
+  resolvePlayerSkin,
+  getRegisteredPlayerSkins,
+} from './core/skinsRegistry';
 
 // Core Infrastructure & Legacy ExtPlayer Constructor
 export { PlayerCore, PlayerCore as ExtPlayer };
@@ -88,10 +94,15 @@ if (typeof window !== 'undefined') {
     HlsjsVideoElement,
     NativeHlsVideoElement,
     VideoSkinElement,
+    registerPlayerSkin,
+    unregisterPlayerSkin,
+    resolvePlayerSkin,
+    getRegisteredPlayerSkins,
   });
 }
 
 export * from './core/types';
+export * from './core/skinsRegistry';
 export * from './core/featureFlags';
 export * from './core/Context';
 export * from './core/Store';

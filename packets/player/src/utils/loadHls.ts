@@ -193,6 +193,39 @@ export function mapHlsLevelsToQualityLevels(levels: Level[], includeAuto = true)
   return qualities;
 }
 
+export function computeMaxAutoLevelForBox(
+  levels: Level[],
+  width: number,
+  height: number,
+  dpr = 1,
+  minFloorHeight = 720
+): number {
+  if (!levels || levels.length === 0 || width <= 0 || height <= 0) {
+    return -1;
+  }
+
+  const effectiveDpr = Math.max(1, Math.min(2, dpr || 1));
+  const pixelArea = width * effectiveDpr * (height * effectiveDpr);
+  const floorArea = Math.ceil((minFloorHeight * 16) / 9) * minFloorHeight;
+  const maxArea = Math.max(pixelArea, floorArea);
+
+  let bestIndex = -1;
+  let bestArea = -1;
+  for (let i = 0; i < levels.length; i++) {
+    const lvl = levels[i];
+    const h = lvl.height || 0;
+    const w = lvl.width || (h > 0 ? Math.ceil((h * 16) / 9) : 0);
+    if (w <= 0 || h <= 0) continue;
+    const area = w * h;
+    if (area <= maxArea && area >= bestArea) {
+      bestArea = area;
+      bestIndex = i;
+    }
+  }
+
+  return bestIndex;
+}
+
 export interface HlsRecoveryCallbacks {
   onFatalError: (error: Error) => void;
   maxNetworkRetries?: number;

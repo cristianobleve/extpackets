@@ -26,6 +26,12 @@
         ],
         "createdAt": "2026-12-11T12:49:26.388Z",
         "reason": "agent verified: outer .ambient-hero already provides clamp(1.25rem, 3vw, 2.5rem) horizontal padding around .ambient-content"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-13T21:05:05.361Z",
+        "reason": "user confirmed: requested 'Metti un semplice Inter' for dashboard.html"
       }
     ]
   }

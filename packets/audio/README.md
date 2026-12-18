@@ -30,10 +30,10 @@ npm install @cristianobleve/audio
     playlist: [
       {
         id: 1,
-        title: 'The Odyssey',
+        title: 'Morning Signal',
         artist: 'ExtPackets Studio',
-        coverUrl: 'https://example.com/cover.jpg',
-        src: 'https://example.com/track.mp3'
+        coverUrl: 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?auto=format&fit=crop&w=900&q=80',
+        src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'
       }
     ]
   });

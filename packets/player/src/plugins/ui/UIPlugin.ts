@@ -1,12 +1,34 @@
-import { ExtPlayerInstance, ExtPlayerPlugin } from '../../core/types';
+import { ExtPlayerInstance, ExtPlayerPlugin, TitleOptions } from '../../core/types';
 import { formatTime } from '../../utils/time';
 import { createElement } from '../../utils/dom';
 import { PLAYER_ICONS } from '../../utils/icons';
 import './styles.css';
 
+const TITLE_STYLE_VAR_MAP: Array<[keyof TitleOptions, string]> = [
+  ['fontFamily', '--ext-title-font-family'],
+  ['fontSize', '--ext-title-font-size'],
+  ['letterSpacing', '--ext-title-letter-spacing'],
+  ['textTransform', '--ext-title-text-transform'],
+  ['color', '--ext-title-color'],
+  ['subtitleColor', '--ext-title-subtitle-color'],
+  ['badgeColor', '--ext-title-badge-color'],
+  ['badgeBackground', '--ext-title-badge-bg'],
+  ['background', '--ext-title-bg'],
+  ['border', '--ext-title-border'],
+  ['borderColor', '--ext-title-border-color'],
+  ['backdropFilter', '--ext-title-backdrop'],
+  ['borderRadius', '--ext-title-radius'],
+  ['cornerShape', '--ext-title-corner-shape'],
+  ['padding', '--ext-title-padding'],
+  ['boxShadow', '--ext-title-shadow'],
+  ['textShadow', '--ext-title-text-shadow'],
+  ['maxWidth', '--ext-title-max-width'],
+  ['inset', '--ext-title-inset'],
+];
+
 export class UIPlugin implements ExtPlayerPlugin {
   public name = 'ExtPlayerUI';
-  public version = '1.0.0';
+  public version = '1.2.0';
   
   private player!: ExtPlayerInstance;
   private root!: HTMLElement;
@@ -15,15 +37,24 @@ export class UIPlugin implements ExtPlayerPlugin {
   private posterEl!: HTMLElement;
   private posterImg!: HTMLImageElement;
   private overlayGradient!: HTMLElement;
-  private headerTitleBar?: HTMLElement;
+  private headerTitleBar!: HTMLElement;
+  private titleIslandEl!: HTMLElement;
+  private titleBadgeEl!: HTMLElement;
+  private titleTextEl!: HTMLElement;
+  private titleSubtitleEl!: HTMLElement;
+  private feedbackPill!: HTMLElement;
   private unmuteBanner?: HTMLElement;
   private bigPlayBtn!: HTMLElement;
   private controlsBar!: HTMLElement;
   private playPauseBtn!: HTMLElement;
+  private volumeGroup!: HTMLElement;
   private volumeBtn!: HTMLElement;
-  private volumeSlider!: HTMLInputElement;
+  private volumePopover!: HTMLElement;
+  private volumeSlider!: HTMLElement;
+  private volumeReadout!: HTMLElement;
   private currentTimeEl!: HTMLElement;
   private durationEl!: HTMLElement;
+  private liveBtn!: HTMLButtonElement;
   private timelineContainer!: HTMLElement;
   private timelineProgress!: HTMLElement;
   private timelineBuffered!: HTMLElement;
@@ -43,7 +74,22 @@ export class UIPlugin implements ExtPlayerPlugin {
   private activeQuality: string = 'Auto';
   private currentMenuView: 'main' | 'speed' | 'quality' = 'main';
   private hideControlsTimeout?: number;
+  private bufferingDelayTimer?: number;
+  private feedbackTimer?: number;
+  private feedbackAccumulatedSeek: number = 0;
+  private feedbackLastSeekDirection: -1 | 0 | 1 = 0;
+  private timeRafId?: number;
   private isHoveringControls: boolean = false;
+  private isScrubbingActive: boolean = false;
+  private controlsLockCount: number = 0;
+  private lastTouchAt: number = 0;
+  private lastCaptureReleaseAt: number = 0;
+  private lastPointerX: number = -1;
+  private lastPointerY: number = -1;
+  private lastIdleTransitionAt: number = 0;
+  private hideActionTooltip?: () => void;
+  private customTitleClasses: string[] = [];
+  private customTitleInlineKeys: string[] = [];
   private isPipSupported: boolean = false;
   private isCastSupported: boolean = false;
 
@@ -144,11 +190,25 @@ export class UIPlugin implements ExtPlayerPlugin {
     this.overlayGradient = createElement('div', 'ext-player-overlay-gradient');
     this.root.appendChild(this.overlayGradient);
 
-    // 2. Header Title Overlay
-    if (opts.title) {
-      this.headerTitleBar = createElement('div', `ext-player-header-title ${!opts.showTitle ? 'hidden' : ''}`, `<span>${opts.title}</span>`);
-      this.root.appendChild(this.headerTitleBar);
-    }
+    // 2. Granular Header Title Overlay (Always mounted so setTitle works at runtime)
+    this.headerTitleBar = createElement('div', 'ext-player-header-title');
+    this.titleIslandEl = createElement('div', 'ext-player-title-island');
+    this.titleBadgeEl = createElement('span', 'ext-player-title-badge');
+    const titleStack = createElement('div', 'ext-player-title-stack');
+    this.titleTextEl = createElement('span', 'ext-player-title-text');
+    this.titleSubtitleEl = createElement('span', 'ext-player-title-subtitle');
+    titleStack.appendChild(this.titleTextEl);
+    titleStack.appendChild(this.titleSubtitleEl);
+    this.titleIslandEl.appendChild(this.titleBadgeEl);
+    this.titleIslandEl.appendChild(titleStack);
+    this.headerTitleBar.appendChild(this.titleIslandEl);
+    this.root.appendChild(this.headerTitleBar);
+    this.applyTitleConfig();
+
+    // 2b. Video.js v10 Floating Feedback Pill (Seek / Volume / Rate / Status)
+    this.feedbackPill = createElement('div', 'ext-player-feedback-pill');
+    this.feedbackPill.setAttribute('aria-live', 'polite');
+    this.root.appendChild(this.feedbackPill);
 
     // 3. Unmute Banner Overlay
     if (opts.muted && opts.showUnmuteBanner) {
@@ -185,18 +245,35 @@ export class UIPlugin implements ExtPlayerPlugin {
     this.controlsBar = createElement('div', `ext-player-controls ${!opts.showControls ? 'hidden' : ''}`);
     this.controlsBar.innerHTML = `
       <div class="ext-player-controls-row">
-        <button class="ext-player-btn play-pause-btn" data-tooltip="Play (k)" aria-label="Play/Pause">${PLAYER_ICONS.play}</button>
-        
-        <div class="ext-player-volume-group">
-          <button class="ext-player-btn volume-btn" data-tooltip="Mute (m)" aria-label="Mute/Unmute">${PLAYER_ICONS.volumeHigh}</button>
+        <div class="ext-player-controls-left">
+          <button class="ext-player-btn play-pause-btn" data-tooltip="Play (k)" aria-label="Play/Pause">${PLAYER_ICONS.play}</button>
           
-          <!-- Vertical Volume Slider Popover (Video.js v10 style) -->
-          <div class="ext-player-volume-popover">
-            <input type="range" class="ext-player-volume-slider" min="0" max="1" step="0.05" value="1" orient="vertical">
+          <div class="ext-player-volume-group">
+            <button class="ext-player-btn volume-btn" data-tooltip="Mute (m)" aria-label="Mute/Unmute">${PLAYER_ICONS.volumeHigh}</button>
+            
+            <!-- Tactile Relative-Scaled Volume Control (Popover Capsule or Inline Rail) -->
+            <div class="ext-player-volume-popover">
+              <div
+                class="ext-player-volume-slider"
+                role="slider"
+                tabindex="0"
+                aria-label="Volume"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="100"
+                style="--ext-vol-fill: 100%;"
+              >
+                <div class="ext-player-volume-track">
+                  <div class="ext-player-volume-fill"></div>
+                  <div class="ext-player-volume-handle"></div>
+                </div>
+              </div>
+              <span class="ext-player-volume-readout" aria-hidden="true">100</span>
+            </div>
           </div>
+          
+          <span class="current-time ${!opts.showTime ? 'hidden' : ''}">0:00</span>
         </div>
-        
-        <span class="current-time ${!opts.showTime ? 'hidden' : ''}">0:00</span>
 
         <div class="ext-player-timeline-container">
           <div class="ext-player-timeline-track">
@@ -210,6 +287,11 @@ export class UIPlugin implements ExtPlayerPlugin {
         </div>
 
         <span class="remaining-time ${!opts.showTime ? 'hidden' : ''}">-0:00</span>
+
+        <button type="button" class="ext-player-live-btn" data-tooltip="Jump to live" aria-label="Live" style="display: none;">
+          <span class="ext-player-live-dot" aria-hidden="true"></span>
+          <span>LIVE</span>
+        </button>
 
         <div class="ext-player-controls-right">
           <span class="ext-player-badge drm-badge" style="display: none;">DRM</span>
@@ -225,10 +307,14 @@ export class UIPlugin implements ExtPlayerPlugin {
 
     // Cache element references
     this.playPauseBtn = this.controlsBar.querySelector('.play-pause-btn')!;
+    this.volumeGroup = this.controlsBar.querySelector('.ext-player-volume-group')!;
     this.volumeBtn = this.controlsBar.querySelector('.volume-btn')!;
+    this.volumePopover = this.controlsBar.querySelector('.ext-player-volume-popover')!;
     this.volumeSlider = this.controlsBar.querySelector('.ext-player-volume-slider')!;
+    this.volumeReadout = this.controlsBar.querySelector('.ext-player-volume-readout')!;
     this.currentTimeEl = this.controlsBar.querySelector('.current-time')!;
     this.durationEl = this.controlsBar.querySelector('.remaining-time')!;
+    this.liveBtn = this.controlsBar.querySelector('.ext-player-live-btn')!;
     this.timelineContainer = this.controlsBar.querySelector('.ext-player-timeline-container')!;
     this.timelineProgress = this.controlsBar.querySelector('.ext-player-timeline-progress')!;
     this.timelineBuffered = this.controlsBar.querySelector('.ext-player-timeline-buffered')!;
@@ -257,6 +343,7 @@ export class UIPlugin implements ExtPlayerPlugin {
 
     if (!opts.showControls || opts.controls === false || opts.preset === 'background') {
       this.controlsBar.classList.add('hidden');
+      this.root.classList.add('no-controls');
     } else if (Array.isArray(opts.controls)) {
       const ctrlList = opts.controls as string[];
       if (!ctrlList.includes('cast')) this.castBtn.style.display = 'none';
@@ -337,20 +424,25 @@ export class UIPlugin implements ExtPlayerPlugin {
           // Double-tap left/right edges to seek -10s / +10s
           if (now - lastTouchTapTime < 300 && Math.abs(e.clientX - lastTouchX) < 60) {
             lastTouchTapTime = 0;
+            const step = Math.abs(this.player.options.skipSeconds || 10);
             if (relX < 0.35) {
-              this.player.seek(this.player.getCurrentTime() - 10);
+              this.player.seek(this.player.getCurrentTime() - step);
+              this.showSeekFeedback(-step);
               this.handleUserActivity();
               return;
             } else if (relX > 0.65) {
-              this.player.seek(this.player.getCurrentTime() + 10);
+              this.player.seek(this.player.getCurrentTime() + step);
+              this.showSeekFeedback(step);
               this.handleUserActivity();
               return;
             }
           }
           lastTouchTapTime = now;
           lastTouchX = e.clientX;
+          this.lastTouchAt = now;
 
-          // First tap on hidden controls reveals them instead of pausing immediately
+          // First tap on hidden controls reveals them instead of pausing immediately.
+          // Second tap toggles controls cleanly or pauses if visible (v10 behavior).
           if (!this.root.classList.contains('user-active') && !this.player.isPaused()) {
             this.handleUserActivity();
             return;
@@ -386,16 +478,127 @@ export class UIPlugin implements ExtPlayerPlugin {
       this.root.addEventListener('dblclick', handleSurfaceDblClick, { signal });
     }
 
-    // Volume Popover toggle on hover/click
+    // Volume Mute toggle + Custom Vertical/Inline Slider + Wheel & Keyboard
+    let isDraggingVolume = false;
+    let isHoveringVolume = false;
+    const syncVolumeOpenState = () => {
+      const isFocused = this.volumeGroup.matches(':focus-within');
+      const open = isDraggingVolume || isHoveringVolume || isFocused;
+      this.root.classList.toggle('is-volume-open', open);
+      if (open) {
+        this.hideActionTooltip?.();
+      }
+    };
+
+    this.volumeGroup.addEventListener('mouseenter', () => {
+      isHoveringVolume = true;
+      syncVolumeOpenState();
+    }, { signal });
+    this.volumeGroup.addEventListener('mouseleave', () => {
+      isHoveringVolume = false;
+      syncVolumeOpenState();
+    }, { signal });
+    this.volumeGroup.addEventListener('focusin', () => syncVolumeOpenState(), { signal });
+    this.volumeGroup.addEventListener('focusout', () => {
+      window.setTimeout(() => syncVolumeOpenState(), 0);
+    }, { signal });
+
     this.volumeBtn.addEventListener('click', () => this.player.toggleMute(), { signal });
 
-    this.volumeSlider.addEventListener('input', (e) => {
-      const val = parseFloat((e.target as HTMLInputElement).value);
-      this.player.setVolume(val);
+    const getVolumeFraction = (clientX: number, clientY: number): number => {
+      const rect = this.volumeSlider.getBoundingClientRect();
+      if (rect.width <= 0 && rect.height <= 0) return this.player.getVolume();
+      const isHorizontal = rect.width > rect.height;
+      const ratio = isHorizontal
+        ? (clientX - rect.left) / Math.max(1, rect.width)
+        : (rect.bottom - clientY) / Math.max(1, rect.height);
+      return Math.max(0, Math.min(1, ratio));
+    };
+
+    this.volumeSlider.addEventListener('click', (e) => {
+      e.stopPropagation();
+    }, { signal });
+
+    this.volumeSlider.addEventListener('pointerdown', (e: PointerEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      isDraggingVolume = true;
+      this.controlsLockCount += 1;
+      this.volumeSlider.setAttribute('data-dragging', 'true');
+      this.root.classList.add('user-active');
+      syncVolumeOpenState();
+      this.syncControlsStateAttrs();
+      try {
+        this.volumeSlider.setPointerCapture(e.pointerId);
+      } catch (_) {}
+      this.player.setVolume(getVolumeFraction(e.clientX, e.clientY));
+    }, { signal });
+
+    this.volumeSlider.addEventListener('pointermove', (e: PointerEvent) => {
+      if (!isDraggingVolume) return;
+      this.player.setVolume(getVolumeFraction(e.clientX, e.clientY));
+    }, { signal });
+
+    const endVolumeDrag = (e: PointerEvent) => {
+      if (!isDraggingVolume) return;
+      isDraggingVolume = false;
+      this.controlsLockCount = Math.max(0, this.controlsLockCount - 1);
+      this.lastCaptureReleaseAt = Date.now();
+      this.volumeSlider.removeAttribute('data-dragging');
+      syncVolumeOpenState();
+      try {
+        if (this.volumeSlider.hasPointerCapture(e.pointerId)) {
+          this.volumeSlider.releasePointerCapture(e.pointerId);
+        }
+      } catch (_) {}
+      this.handleUserActivity();
+    };
+
+    this.volumeSlider.addEventListener('pointerup', endVolumeDrag, { signal });
+    this.volumeSlider.addEventListener('pointercancel', endVolumeDrag, { signal });
+    this.volumeSlider.addEventListener('lostpointercapture', () => {
+      this.lastCaptureReleaseAt = Date.now();
+      if (isDraggingVolume) {
+        isDraggingVolume = false;
+        this.controlsLockCount = Math.max(0, this.controlsLockCount - 1);
+        this.volumeSlider.removeAttribute('data-dragging');
+        syncVolumeOpenState();
+        this.syncControlsStateAttrs();
+      }
+    }, { signal });
+
+    this.volumeSlider.addEventListener('wheel', (e: WheelEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const base = this.player.isMuted() ? 0 : this.player.getVolume();
+      const step = e.deltaY < 0 ? 0.05 : -0.05;
+      this.player.setVolume(Math.max(0, Math.min(1, base + step)));
+      this.handleUserActivity();
+    }, { signal, passive: false });
+
+    this.volumeSlider.addEventListener('keydown', (e: KeyboardEvent) => {
+      const cur = this.player.isMuted() ? 0 : this.player.getVolume();
+      let next: number | null = null;
+      if (e.key === 'ArrowUp' || e.key === 'ArrowRight') next = Math.min(1, cur + 0.05);
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') next = Math.max(0, cur - 0.05);
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = 1;
+      if (next !== null) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.player.setVolume(next);
+        this.handleUserActivity();
+      }
+    }, { signal });
+
+    this.volumePopover.addEventListener('click', (e) => {
+      e.stopPropagation();
     }, { signal });
 
     // Unified Pointer Events Timeline Scrubber (Mouse + Touch + Pen)
     let isScrubbing = false;
+    let dragStartX = 0;
+    let hasExceededThreshold = false;
 
     const getPointerProgress = (clientX: number) => {
       const rect = this.timelineContainer.getBoundingClientRect();
@@ -419,6 +622,7 @@ export class UIPlugin implements ExtPlayerPlugin {
       const duration = this.player.getDuration();
       const time = pos * duration;
 
+      this.timelineContainer.style.setProperty('--ext-slider-fill', `${pos * 100}%`);
       this.timelineProgress.style.width = `${pos * 100}%`;
       this.timelineTooltip.textContent = formatTime(time);
       this.timelineTooltip.style.left = `${pos * 100}%`;
@@ -429,8 +633,14 @@ export class UIPlugin implements ExtPlayerPlugin {
       e.preventDefault();
       e.stopPropagation();
       isScrubbing = true;
+      this.isScrubbingActive = true;
+      this.controlsLockCount += 1;
+      dragStartX = e.clientX;
+      hasExceededThreshold = false;
       this.timelineContainer.classList.add('is-scrubbing');
+      this.timelineContainer.setAttribute('data-dragging', 'true');
       this.root.classList.add('user-active');
+      this.syncControlsStateAttrs();
       try {
         this.timelineContainer.setPointerCapture(e.pointerId);
       } catch (_) {}
@@ -439,6 +649,9 @@ export class UIPlugin implements ExtPlayerPlugin {
 
     this.timelineContainer.addEventListener('pointermove', (e: PointerEvent) => {
       if (isScrubbing) {
+        if (!hasExceededThreshold && Math.abs(e.clientX - dragStartX) >= 3) {
+          hasExceededThreshold = true;
+        }
         updateScrubberOnDrag(e.clientX);
       } else if (e.pointerType !== 'touch') {
         updateTooltipOnHover(e.clientX);
@@ -448,7 +661,11 @@ export class UIPlugin implements ExtPlayerPlugin {
     const endScrubbing = (e: PointerEvent) => {
       if (isScrubbing) {
         isScrubbing = false;
+        this.isScrubbingActive = false;
+        this.controlsLockCount = Math.max(0, this.controlsLockCount - 1);
+        this.lastCaptureReleaseAt = Date.now();
         this.timelineContainer.classList.remove('is-scrubbing');
+        this.timelineContainer.removeAttribute('data-dragging');
         try {
           if (this.timelineContainer.hasPointerCapture(e.pointerId)) {
             this.timelineContainer.releasePointerCapture(e.pointerId);
@@ -460,6 +677,24 @@ export class UIPlugin implements ExtPlayerPlugin {
 
     this.timelineContainer.addEventListener('pointerup', endScrubbing, { signal });
     this.timelineContainer.addEventListener('pointercancel', endScrubbing, { signal });
+    this.timelineContainer.addEventListener('lostpointercapture', () => {
+      this.lastCaptureReleaseAt = Date.now();
+      if (isScrubbing) {
+        isScrubbing = false;
+        this.isScrubbingActive = false;
+        this.controlsLockCount = Math.max(0, this.controlsLockCount - 1);
+        this.timelineContainer.classList.remove('is-scrubbing');
+        this.timelineContainer.removeAttribute('data-dragging');
+        this.syncControlsStateAttrs();
+      }
+    }, { signal });
+
+    // Live edge button click handler
+    this.liveBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.player.seekToLive();
+      this.handleUserActivity();
+    }, { signal });
 
     // Stop click propagation inside settings menu to prevent toggling play/pause or closing
     this.settingsMenu.addEventListener('click', (e) => {
@@ -494,8 +729,14 @@ export class UIPlugin implements ExtPlayerPlugin {
     }, { signal });
 
     document.addEventListener('click', (e) => {
-      if (!this.settingsMenu.contains(e.target as Node) && e.target !== this.settingsBtn) {
-        this.closeSettingsMenu();
+      if (!this.settingsMenu.classList.contains('visible')) return;
+      const targetNode = e.target as Node | null;
+      if (
+        targetNode &&
+        !this.settingsMenu.contains(targetNode) &&
+        !this.settingsBtn.contains(targetNode)
+      ) {
+        this.closeSettingsMenu(!this.root.contains(targetNode));
       }
     }, { signal });
 
@@ -524,14 +765,52 @@ export class UIPlugin implements ExtPlayerPlugin {
       this.player.toggleFullscreen();
     }, { signal });
 
-    // Activity tracker for hiding controls
-    if (this.player.options.showControls) {
-      this.root.addEventListener('mousemove', () => this.handleUserActivity(), { signal });
+    // Activity tracker for hiding controls (matches Video.js v10 pointer/touch/capture rules)
+    if (this.player.options.showControls && this.player.options.controls !== false && this.player.options.preset !== 'background') {
+      this.root.addEventListener('pointermove', (e: PointerEvent) => {
+        if (e.pointerType === 'touch') {
+          if (this.root.classList.contains('user-active')) {
+            this.handleUserActivity();
+          }
+          return;
+        }
+        const now = Date.now();
+        const samePoint = e.clientX === this.lastPointerX && e.clientY === this.lastPointerY;
+        const idleRecentlyToggled = now - this.lastIdleTransitionAt < 300;
+        if (samePoint && (!this.root.classList.contains('user-active') || idleRecentlyToggled)) {
+          return;
+        }
+        this.lastPointerX = e.clientX;
+        this.lastPointerY = e.clientY;
+        const targetEl = e.target as HTMLElement | null;
+        this.isHoveringControls = Boolean(
+          targetEl?.closest('.ext-player-controls, .ext-player-settings-menu')
+        );
+        this.handleUserActivity();
+      }, { signal });
       this.root.addEventListener('click', () => this.handleUserActivity(), { signal });
-      this.root.addEventListener('touchstart', () => this.handleUserActivity(), { signal, passive: true });
-      this.root.addEventListener('mouseleave', () => {
-        if (!this.player.isPaused() && !this.settingsMenu.classList.contains('visible') && !this.isHoveringControls) {
-          this.root.classList.remove('user-active');
+      this.root.addEventListener('touchstart', () => {
+        this.lastTouchAt = Date.now();
+        this.handleUserActivity();
+      }, { signal, passive: true });
+      this.root.addEventListener('focusin', () => {
+        if (Date.now() - this.lastTouchAt < 500) return;
+        this.handleUserActivity();
+      }, { signal });
+      this.root.addEventListener('keydown', () => this.handleUserActivity(), { signal });
+      this.root.addEventListener('mouseleave', (e: MouseEvent) => {
+        const now = Date.now();
+        if (now - this.lastTouchAt < 500) return;
+        if (now - this.lastCaptureReleaseAt < 100 && this.isPointInsideRoot(e.clientX, e.clientY)) return;
+        this.lastPointerX = -1;
+        this.lastPointerY = -1;
+        this.isHoveringControls = false;
+        if (
+          !this.player.isPaused() &&
+          !this.settingsMenu.classList.contains('visible') &&
+          this.controlsLockCount === 0
+        ) {
+          this.setControlsInactive();
         }
       }, { signal });
       this.handleUserActivity();
@@ -541,13 +820,34 @@ export class UIPlugin implements ExtPlayerPlugin {
     this.player.on('play', () => {
       this.scheduleRevealOnFirstFrame();
       this.updatePlayState();
+      this.handleUserActivity();
+      this.startTimeRaf();
       this.sampleContrast();
     });
     this.player.on('pause', () => {
+      this.stopTimeRaf();
       this.updatePlayState();
+      this.handleUserActivity();
       this.sampleContrast();
     });
-    this.player.on('ended', () => this.updatePlayState());
+    this.player.on('ended', () => {
+      this.stopTimeRaf();
+      this.updatePlayState();
+      this.handleUserActivity();
+    });
+    this.player.on('titlechange', () => {
+      this.applyTitleConfig();
+    });
+    this.player.on('skinchange', () => {
+      this.applyTitleConfig();
+      this.updateVolumeState(this.player.getVolume(), this.player.isMuted());
+    });
+    this.player.on('uiconfigchange', () => {
+      this.handleUserActivity();
+    });
+    this.player.on('livechange', ({ isLive, atLiveEdge }) => {
+      this.syncLiveButton(isLive, atLiveEdge);
+    });
     this.player.on('drmstatus', ({ status }) => {
       if (!this.drmBadge) return;
       this.drmBadge.style.display = 'inline-block';
@@ -575,9 +875,12 @@ export class UIPlugin implements ExtPlayerPlugin {
     });
     this.player.on('sourcechange', () => {
       this.cancelRevealFrame();
+      this.stopTimeRaf();
       this.contrastDisabled = false;
       this.isBuffering = this.root.classList.contains('is-buffering');
+      this.syncBufferingVisibility(this.isBuffering);
       this.root.classList.remove('has-started');
+      this.syncLiveButton(this.player.isLive(), false);
       const msgEl = this.errorOverlay.querySelector('.ext-player-error-message');
       if (msgEl) {
         msgEl.textContent = 'Unable to play video.';
@@ -594,14 +897,28 @@ export class UIPlugin implements ExtPlayerPlugin {
 
     this.player.on('buffering', ({ isBuffering }) => {
       this.isBuffering = isBuffering;
+      this.syncBufferingVisibility(isBuffering);
       this.updatePlayState();
     });
 
     const vEl = this.player.videoElement;
     if (vEl) {
       vEl.addEventListener('loadeddata', () => this.sampleContrast(), { signal });
-      vEl.addEventListener('playing', () => this.scheduleRevealOnFirstFrame(), { signal });
+      vEl.addEventListener('playing', () => {
+        this.scheduleRevealOnFirstFrame();
+        this.startTimeRaf();
+      }, { signal });
       vEl.addEventListener('seeked', () => this.sampleContrast(), { signal });
+    }
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          this.stopTimeRaf();
+        } else if (!this.player.isPaused()) {
+          this.startTimeRaf();
+        }
+      }, { signal });
     }
 
     if (typeof window !== 'undefined' && this.player.options.preset !== 'audio' && this.player.options.preset !== 'background') {
@@ -613,15 +930,11 @@ export class UIPlugin implements ExtPlayerPlugin {
     }
     
     this.player.on('timeupdate', ({ currentTime, duration, progressPercentage }) => {
-      this.currentTimeEl.textContent = formatTime(currentTime);
-      const remaining = Math.max(0, duration - currentTime);
-      this.durationEl.textContent = `-${formatTime(remaining)}`;
-      if (!isScrubbing) {
-        this.timelineProgress.style.width = `${progressPercentage}%`;
-      }
+      this.syncTimelineProgress(currentTime, duration, progressPercentage);
     });
 
     this.player.on('progress', ({ bufferedPercentage }) => {
+      this.timelineContainer.style.setProperty('--ext-slider-buffer', `${bufferedPercentage}%`);
       this.timelineBuffered.style.width = `${bufferedPercentage}%`;
     });
 
@@ -633,6 +946,10 @@ export class UIPlugin implements ExtPlayerPlugin {
         this.fullscreenBtn.innerHTML = PLAYER_ICONS.fullscreen;
         this.fullscreenBtn.setAttribute('data-tooltip', 'Fullscreen (f)');
       }
+      this.isHoveringControls = false;
+      this.lastPointerX = -1;
+      this.lastPointerY = -1;
+      this.handleUserActivity();
     });
 
     this.player.on('pipchange', ({ isPip }) => {
@@ -653,6 +970,8 @@ export class UIPlugin implements ExtPlayerPlugin {
       this.activeSpeed = rate;
       if (this.settingsMenu.classList.contains('visible')) {
         this.renderSettingsContent();
+      } else if (rate !== 1) {
+        this.showFeedback(`${rate}x`);
       }
     });
 
@@ -683,6 +1002,7 @@ export class UIPlugin implements ExtPlayerPlugin {
       currentTooltipTarget = null;
       if (this.actionTooltip) this.actionTooltip.classList.remove('visible');
     };
+    this.hideActionTooltip = hideTooltip;
 
     const showTooltipFor = (target: HTMLElement) => {
       if (currentTooltipTarget === target) return;
@@ -700,11 +1020,27 @@ export class UIPlugin implements ExtPlayerPlugin {
       const rootRect = this.root.getBoundingClientRect();
       if (!targetRect.width || !rootRect.width) return;
 
-      const centerX = targetRect.left + targetRect.width / 2 - rootRect.left;
-      const tooltipW = this.actionTooltip.offsetWidth || 80;
-      const halfW = tooltipW / 2;
-      const clampedX = Math.max(halfW + 12, Math.min(rootRect.width - halfW - 12, centerX));
-      this.actionTooltip.style.left = `${clampedX}px`;
+      const isReelRightStack =
+        this.root.getAttribute('data-controls-layout') === 'reel' &&
+        Boolean(target.closest('.ext-player-controls-right'));
+
+      if (isReelRightStack) {
+        const rightOffset = Math.max(12, rootRect.right - targetRect.left + 8);
+        const bottomOffset = Math.max(12, rootRect.bottom - (targetRect.top + targetRect.height / 2));
+        this.actionTooltip.style.left = 'auto';
+        this.actionTooltip.style.right = `${rightOffset}px`;
+        this.actionTooltip.style.bottom = `${bottomOffset}px`;
+        this.actionTooltip.setAttribute('data-placement', 'left');
+      } else {
+        this.actionTooltip.style.right = '';
+        this.actionTooltip.style.bottom = '';
+        this.actionTooltip.removeAttribute('data-placement');
+        const centerX = targetRect.left + targetRect.width / 2 - rootRect.left;
+        const tooltipW = this.actionTooltip.offsetWidth || 80;
+        const halfW = tooltipW / 2;
+        const clampedX = Math.max(halfW + 12, Math.min(rootRect.width - halfW - 12, centerX));
+        this.actionTooltip.style.left = `${clampedX}px`;
+      }
 
       if (tooltipTimeout) window.clearTimeout(tooltipTimeout);
       tooltipTimeout = window.setTimeout(() => {
@@ -715,8 +1051,21 @@ export class UIPlugin implements ExtPlayerPlugin {
     };
 
     this.root.addEventListener('mousemove', (e: MouseEvent) => {
+      if (!this.root.classList.contains('user-active') && !this.player.isPaused()) {
+        hideTooltip();
+        return;
+      }
       const target = (e.target as HTMLElement).closest('[data-tooltip]') as HTMLElement | null;
+      const hoveringVolumeUi = Boolean((e.target as HTMLElement).closest('.ext-player-volume-group'));
       if (target) {
+        if (hoveringVolumeUi && this.player.options.volumeLayout !== 'inline') {
+          hideTooltip();
+          return;
+        }
+        if (target === this.volumeBtn && this.player.options.volumeLayout === 'inline') {
+          hideTooltip();
+          return;
+        }
         if (target.hasAttribute('title')) {
           target.removeAttribute('title');
         }
@@ -744,22 +1093,272 @@ export class UIPlugin implements ExtPlayerPlugin {
     return true;
   }
 
+  private getIdleDelayMs(): number {
+    const raw = this.player.options.controlsHideDelay ?? this.player.options.idleDelay ?? 1600;
+    if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) {
+      return Math.max(250, Math.min(2147483647, Math.round(raw)));
+    }
+    return 1600;
+  }
+
+  private isPointInsideRoot(clientX: number, clientY: number): boolean {
+    const rect = this.root.getBoundingClientRect();
+    return clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom;
+  }
+
+  private syncControlsStateAttrs(): void {
+    const isVisible =
+      this.player.options.showControls !== false &&
+      (this.root.classList.contains('user-active') ||
+        this.player.isPaused() ||
+        this.root.classList.contains('menu-open') ||
+        this.controlsLockCount > 0);
+    this.root.setAttribute('data-user-active', this.root.classList.contains('user-active') ? 'true' : 'false');
+    this.root.setAttribute('data-controls-visible', isVisible ? 'true' : 'false');
+  }
+
+  private setControlsInactive(): void {
+    this.lastIdleTransitionAt = Date.now();
+    this.isHoveringControls = false;
+    this.hideActionTooltip?.();
+    this.root.classList.remove('user-active', 'is-volume-open');
+    this.syncControlsStateAttrs();
+  }
+
   private handleUserActivity(): void {
     if (!this.player.options.showControls) return;
     this.root.classList.add('user-active');
+    this.syncControlsStateAttrs();
     if (this.hideControlsTimeout) {
       window.clearTimeout(this.hideControlsTimeout);
     }
 
-    if (this.settingsMenu.classList.contains('visible') || this.isHoveringControls) {
+    if (
+      this.settingsMenu.classList.contains('visible') ||
+      this.isHoveringControls ||
+      this.controlsLockCount > 0
+    ) {
       return;
     }
 
+    const delay = this.getIdleDelayMs();
     this.hideControlsTimeout = window.setTimeout(() => {
-      if (!this.player.isPaused() && !this.settingsMenu.classList.contains('visible') && !this.isHoveringControls) {
-        this.root.classList.remove('user-active');
+      if (
+        !this.player.isPaused() &&
+        !this.settingsMenu.classList.contains('visible') &&
+        !this.isHoveringControls &&
+        this.controlsLockCount === 0
+      ) {
+        this.setControlsInactive();
       }
-    }, 3500);
+    }, delay);
+  }
+
+  private applyTitleConfig(): void {
+    if (!this.headerTitleBar) return;
+    const opts = this.player.options;
+    const cfg = opts.titleConfig || {};
+    const titleText = cfg.text !== undefined ? cfg.text : opts.title;
+    const subtitleText = cfg.subtitle || '';
+    const badgeText = cfg.badge || '';
+    const isEnabled = (cfg.visible ?? opts.showTitle) !== false && opts.preset !== 'background';
+    const hasContent = Boolean(titleText || subtitleText || badgeText);
+
+    this.headerTitleBar.classList.toggle('hidden', !isEnabled || !hasContent);
+
+    if (this.customTitleClasses.length > 0) {
+      this.headerTitleBar.classList.remove(...this.customTitleClasses);
+      this.customTitleClasses = [];
+    }
+    if (cfg.className) {
+      const nextClasses = cfg.className.trim().split(/\s+/).filter(Boolean);
+      if (nextClasses.length > 0) {
+        this.headerTitleBar.classList.add(...nextClasses);
+        this.customTitleClasses = nextClasses;
+      }
+    }
+
+    this.titleTextEl.textContent = titleText || '';
+    this.titleTextEl.style.display = titleText ? '' : 'none';
+    this.titleSubtitleEl.textContent = subtitleText;
+    this.titleSubtitleEl.style.display = subtitleText ? '' : 'none';
+    this.titleBadgeEl.textContent = badgeText;
+    this.titleBadgeEl.style.display = badgeText ? '' : 'none';
+
+    this.headerTitleBar.setAttribute('data-title-variant', cfg.variant || 'island');
+    this.headerTitleBar.setAttribute('data-title-position', cfg.position || 'top-left');
+    this.headerTitleBar.setAttribute('data-title-animation', cfg.animation || 'blur-slide');
+    this.headerTitleBar.setAttribute('data-title-visibility', cfg.visibility || 'auto');
+
+    for (const [optKey, cssVar] of TITLE_STYLE_VAR_MAP) {
+      const val = cfg[optKey];
+      if (typeof val === 'string' && val.trim()) {
+        this.headerTitleBar.style.setProperty(cssVar, val);
+      } else {
+        this.headerTitleBar.style.removeProperty(cssVar);
+      }
+    }
+
+    if (cfg.fontWeight !== undefined && cfg.fontWeight !== '') {
+      this.headerTitleBar.style.setProperty('--ext-title-font-weight', String(cfg.fontWeight));
+    } else {
+      this.headerTitleBar.style.removeProperty('--ext-title-font-weight');
+    }
+
+    if (typeof cfg.enterDurationMs === 'number' && Number.isFinite(cfg.enterDurationMs)) {
+      this.headerTitleBar.style.setProperty('--ext-title-enter-dur', `${Math.max(0, cfg.enterDurationMs)}ms`);
+    } else {
+      this.headerTitleBar.style.removeProperty('--ext-title-enter-dur');
+    }
+
+    if (typeof cfg.exitDurationMs === 'number' && Number.isFinite(cfg.exitDurationMs)) {
+      this.headerTitleBar.style.setProperty('--ext-title-exit-dur', `${Math.max(0, cfg.exitDurationMs)}ms`);
+    } else {
+      this.headerTitleBar.style.removeProperty('--ext-title-exit-dur');
+    }
+
+    if (typeof cfg.enterDelayMs === 'number' && Number.isFinite(cfg.enterDelayMs)) {
+      this.headerTitleBar.style.setProperty('--ext-title-enter-delay', `${Math.max(0, cfg.enterDelayMs)}ms`);
+    } else {
+      this.headerTitleBar.style.removeProperty('--ext-title-enter-delay');
+    }
+
+    for (const prop of this.customTitleInlineKeys) {
+      this.titleIslandEl.style.removeProperty(prop);
+    }
+    this.customTitleInlineKeys = [];
+    if (cfg.style) {
+      for (const [prop, value] of Object.entries(cfg.style)) {
+        if (typeof value === 'string') {
+          const cssProp = prop.includes('-') ? prop : prop.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
+          this.titleIslandEl.style.setProperty(cssProp, value);
+          this.customTitleInlineKeys.push(cssProp);
+        }
+      }
+    }
+  }
+
+  private syncBufferingVisibility(isBuffering: boolean): void {
+    if (this.bufferingDelayTimer) {
+      window.clearTimeout(this.bufferingDelayTimer);
+      this.bufferingDelayTimer = undefined;
+    }
+    if (!isBuffering) {
+      this.root.classList.remove('is-buffering-visible');
+      return;
+    }
+    const delay = this.isAudioPreset() ? 0 : Math.max(0, this.player.options.bufferingDelay ?? 350);
+    if (delay === 0) {
+      this.root.classList.add('is-buffering-visible');
+      return;
+    }
+    this.bufferingDelayTimer = window.setTimeout(() => {
+      if (this.isBuffering && !this.player.isPaused()) {
+        this.root.classList.add('is-buffering-visible');
+      }
+    }, delay);
+  }
+
+  private syncLiveButton(isLive: boolean, atLiveEdge: boolean): void {
+    if (!this.liveBtn) return;
+    if (!isLive || this.isAudioPreset()) {
+      this.liveBtn.style.display = 'none';
+      this.liveBtn.removeAttribute('data-live-edge');
+      if (!this.player.options.showTime) {
+        this.durationEl.classList.add('hidden');
+      } else {
+        this.durationEl.classList.remove('hidden');
+      }
+      return;
+    }
+    this.liveBtn.style.display = 'inline-flex';
+    if (atLiveEdge) {
+      this.liveBtn.setAttribute('data-live-edge', 'true');
+      this.liveBtn.setAttribute('data-tooltip', 'Live');
+    } else {
+      this.liveBtn.removeAttribute('data-live-edge');
+      this.liveBtn.setAttribute('data-tooltip', 'Jump to live');
+    }
+  }
+
+  private syncTimelineProgress(currentTime: number, duration: number, progressPercentage: number): void {
+    if (this.player.isLive()) {
+      const behindLive = Math.max(0, duration - currentTime);
+      this.currentTimeEl.textContent = formatTime(currentTime);
+      this.durationEl.textContent = behindLive > 2 ? `-${formatTime(behindLive)}` : 'LIVE';
+    } else {
+      this.currentTimeEl.textContent = formatTime(currentTime);
+      const remaining = Math.max(0, duration - currentTime);
+      this.durationEl.textContent = `-${formatTime(remaining)}`;
+    }
+
+    if (!this.isScrubbingActive) {
+      const pct = Math.max(0, Math.min(100, progressPercentage));
+      this.timelineContainer.style.setProperty('--ext-slider-fill', `${pct}%`);
+      this.timelineProgress.style.width = `${pct}%`;
+    }
+  }
+
+  private startTimeRaf(): void {
+    if (this.timeRafId !== undefined || typeof window === 'undefined' || (typeof document !== 'undefined' && document.hidden)) {
+      return;
+    }
+    const tick = () => {
+      if (this.player.isPaused() || (typeof document !== 'undefined' && document.hidden)) {
+        this.timeRafId = undefined;
+        return;
+      }
+      const cur = this.player.getCurrentTime();
+      const dur = this.player.getDuration();
+      const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
+      this.syncTimelineProgress(cur, dur, pct);
+      this.timeRafId = window.requestAnimationFrame(tick);
+    };
+    this.timeRafId = window.requestAnimationFrame(tick);
+  }
+
+  private stopTimeRaf(): void {
+    if (this.timeRafId !== undefined && typeof window !== 'undefined') {
+      window.cancelAnimationFrame(this.timeRafId);
+      this.timeRafId = undefined;
+    }
+  }
+
+  private showSeekFeedback(deltaSeconds: number): void {
+    if (this.player.options.showIndicators === false || this.isAudioPreset() || this.player.options.preset === 'background') {
+      return;
+    }
+    const dir: -1 | 1 = deltaSeconds >= 0 ? 1 : -1;
+    if (this.feedbackLastSeekDirection !== dir || this.feedbackTimer === undefined) {
+      this.feedbackAccumulatedSeek = deltaSeconds;
+    } else {
+      this.feedbackAccumulatedSeek += deltaSeconds;
+    }
+    this.feedbackLastSeekDirection = dir;
+    const absVal = Math.round(Math.abs(this.feedbackAccumulatedSeek));
+    const label = `${dir > 0 ? '+' : '-'}${absVal}s`;
+    this.showFeedback(label, dir > 0 ? 'right' : 'left');
+  }
+
+  private showFeedback(label: string, side: 'center' | 'left' | 'right' = 'center'): void {
+    if (!this.feedbackPill || this.player.options.showIndicators === false || this.isAudioPreset() || this.player.options.preset === 'background') {
+      return;
+    }
+    this.feedbackPill.textContent = label;
+    this.feedbackPill.setAttribute('data-side', side);
+    this.feedbackPill.classList.remove('visible');
+    void this.feedbackPill.offsetWidth;
+    this.feedbackPill.classList.add('visible');
+
+    if (this.feedbackTimer) {
+      window.clearTimeout(this.feedbackTimer);
+    }
+    this.feedbackTimer = window.setTimeout(() => {
+      this.feedbackPill.classList.remove('visible');
+      this.feedbackTimer = undefined;
+      this.feedbackAccumulatedSeek = 0;
+      this.feedbackLastSeekDirection = 0;
+    }, 750);
   }
 
   private sampleContrast(): void {
@@ -899,6 +1498,7 @@ export class UIPlugin implements ExtPlayerPlugin {
     } else {
       this.root.classList.remove('paused');
     }
+    this.syncControlsStateAttrs();
 
     if (this.isBuffering && this.isAudioPreset()) {
       this.playPauseBtn.classList.add('is-loading');
@@ -920,28 +1520,46 @@ export class UIPlugin implements ExtPlayerPlugin {
   }
 
   private updateVolumeState(volume: number, muted: boolean): void {
+    const effective = muted ? 0 : Math.max(0, Math.min(1, volume));
+    const pct = Math.round(effective * 100);
+    if (this.volumeSlider) {
+      this.volumeSlider.style.setProperty('--ext-vol-fill', `${pct}%`);
+      this.volumeSlider.setAttribute('aria-valuenow', String(pct));
+    }
+    if (this.volumeReadout) {
+      this.volumeReadout.textContent = String(pct);
+    }
+
     if (muted || volume === 0) {
       this.volumeBtn.innerHTML = PLAYER_ICONS.volumeMute;
       this.volumeBtn.setAttribute('data-tooltip', 'Unmute (m)');
-      this.volumeSlider.value = '0';
     } else if (volume <= 0.2) {
       this.volumeBtn.innerHTML = PLAYER_ICONS.volumeZero;
       this.volumeBtn.setAttribute('data-tooltip', 'Mute (m)');
-      this.volumeSlider.value = volume.toString();
     } else if (volume < 0.65) {
       this.volumeBtn.innerHTML = PLAYER_ICONS.volumeLow;
       this.volumeBtn.setAttribute('data-tooltip', 'Mute (m)');
-      this.volumeSlider.value = volume.toString();
     } else {
       this.volumeBtn.innerHTML = PLAYER_ICONS.volumeHigh;
       this.volumeBtn.setAttribute('data-tooltip', 'Mute (m)');
-      this.volumeSlider.value = volume.toString();
     }
   }
 
-  private closeSettingsMenu(): void {
+  private closeSettingsMenu(triggeredFromOutside = false): void {
+    const wasOpen =
+      this.settingsMenu.classList.contains('visible') ||
+      this.root.classList.contains('menu-open');
+    if (!wasOpen) return;
     this.settingsMenu.classList.remove('visible', 'anim-forward', 'anim-back');
     this.root.classList.remove('menu-open');
+    if (triggeredFromOutside) {
+      if (!this.player.isPaused() && !this.isHoveringControls && this.controlsLockCount === 0) {
+        this.setControlsInactive();
+      } else {
+        this.syncControlsStateAttrs();
+      }
+      return;
+    }
     this.handleUserActivity();
   }
 
@@ -955,6 +1573,7 @@ export class UIPlugin implements ExtPlayerPlugin {
       this.renderSettingsContent();
       this.settingsMenu.classList.add('visible');
       this.root.classList.add('menu-open');
+      this.syncControlsStateAttrs();
     }
   }
 
@@ -1110,6 +1729,7 @@ export class UIPlugin implements ExtPlayerPlugin {
 
   public destroy(): void {
     this.cancelRevealFrame();
+    this.stopTimeRaf();
     this.abortController.abort();
     if (this.resizeObserver) {
       this.resizeObserver.disconnect();
@@ -1121,12 +1741,23 @@ export class UIPlugin implements ExtPlayerPlugin {
     if (this.hideControlsTimeout) {
       window.clearTimeout(this.hideControlsTimeout);
     }
+    if (this.bufferingDelayTimer) {
+      window.clearTimeout(this.bufferingDelayTimer);
+    }
+    if (this.feedbackTimer) {
+      window.clearTimeout(this.feedbackTimer);
+    }
+
+    this.root.classList.remove('no-controls', 'user-active', 'menu-open', 'is-volume-open', 'is-buffering-visible');
+    this.root.removeAttribute('data-user-active');
+    this.root.removeAttribute('data-controls-visible');
 
     const elementsToRemove = [
       this.actionTooltip,
       this.posterEl,
       this.overlayGradient,
       this.headerTitleBar,
+      this.feedbackPill,
       this.unmuteBanner,
       this.bufferingSpinner,
       this.errorOverlay,
